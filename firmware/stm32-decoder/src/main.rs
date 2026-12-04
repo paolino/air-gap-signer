@@ -18,14 +18,14 @@
 //! per transaction:
 //!   DECODE-START name=<n>
 //!   MEASURE name=<n> input_bytes output_bytes cycles stack_bytes heap_peak_bytes heap_peak_allocator_bytes heap_high_water_bytes allocations
-//!   JSON name=<n> <review JSON>  or  REFUSED name=<n>  or  REFUSED name=<n> reason=too-large
+//!   JSON name=<n> <review JSON>  or  REFUSED name=<n> <reason>  or  REFUSED name=<n> reason=too-large
 //!   HEAP-AFTER name=<n> live_bytes=<still allocated once the review is dropped>
 //! DONE
 //! ```
 //!
-//! `JSON` and the plain `REFUSED` line are printed exactly as the Pi
-//! path's review tool prints them (`pi-review-json`), so the two compare
-//! with `diff`.
+//! `JSON` and `REFUSED` with the decoder's reason are printed exactly as
+//! the Pi path's review tool prints them (`pi-review-json`), so the two
+//! compare with `diff`.
 
 #![no_std]
 #![no_main]
@@ -64,8 +64,10 @@ const PAINT: u32 = 0xC0DE_CAFE;
 enum Review {
     /// The review JSON, exactly as the Pi's WASM module returns it.
     Shown(String),
-    /// Not a transaction the decoder reads; the Pi refuses it too.
-    NotATransaction,
+    /// Refused by the decoder for the reason it states (not a
+    /// transaction, or nested deeper than its limit); the Pi refuses it
+    /// for the same reason.
+    Refused(String),
     /// Longer than the receive buffer: refused before decoding.
     TooLarge,
 }
@@ -79,7 +81,7 @@ fn review(buffer: &mut [u8; MAX_TX_BYTES], tx: &[u8]) -> Review {
     received.copy_from_slice(tx);
     match cardano_tx::describe(received) {
         Ok(json) => Review::Shown(json.to_string()),
-        Err(_) => Review::NotATransaction,
+        Err(reason) => Review::Refused(reason),
     }
 }
 
@@ -341,8 +343,8 @@ fn main() -> ! {
             Review::Shown(json) => {
                 rprintln!("JSON name={} {}", name, json);
             }
-            Review::NotATransaction => {
-                rprintln!("REFUSED name={}", name);
+            Review::Refused(reason) => {
+                rprintln!("REFUSED name={} {}", name, reason);
             }
             Review::TooLarge => {
                 rprintln!("REFUSED name={} reason=too-large", name);
