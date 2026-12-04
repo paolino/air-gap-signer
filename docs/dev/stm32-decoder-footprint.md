@@ -94,8 +94,13 @@ How each number is obtained:
   scale and wait states unchanged.
 
 All figures below come from board run 10, firmware image
-`ca038ccd…5b47`. The same image rebuilt from the committed source has
-identical vector table, code and read-only data.
+`ca038ccd…5b47`. Rebuilt from the committed source in the same directory,
+the image has identical vector table, code and read-only data. Built in
+another directory from identical sources (checked with `diff`), the code
+is laid out differently, because cargo folds the absolute path of each
+path dependency into its symbol names; that image was not run on the
+board. Layout moves cycle counts by a few percent (below), not stack,
+heap or output.
 
 ## Flash
 
