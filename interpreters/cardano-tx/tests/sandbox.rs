@@ -1,17 +1,12 @@
 //! The built module, run inside the signer's sandbox, says the same as
 //! `describe` on the host — and refuses what is not a transaction.
 
+mod common;
+
+use common::module;
 use signer_core::wasm_sandbox::{Sandbox, SandboxError, REFUSAL_REASON_MAX};
 use std::fs;
 use std::path::PathBuf;
-
-fn module() -> Vec<u8> {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../target/wasm32-unknown-unknown/release/cardano_tx.wasm"
-    );
-    fs::read(path).expect("cardano_tx.wasm not found: run `just build-wasm` first")
-}
 
 #[test]
 fn the_sandboxed_module_matches_the_host_decoding() {

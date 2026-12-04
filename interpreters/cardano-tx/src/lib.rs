@@ -9,6 +9,8 @@
 
 extern crate alloc;
 
+mod nesting;
+
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
 use alloc::format;
@@ -19,8 +21,35 @@ use pallas_primitives::conway::DatumOption;
 use pallas_traverse::{MultiEraInput, MultiEraOutput, MultiEraPolicyAssets, MultiEraTx};
 use serde_json::{json, Map, Value};
 
+/// The deepest a transaction's CBOR may nest. Every signer refuses a
+/// deeper one before decoding it, with the same reason. 256 is eight
+/// times the deepest of 46,434 mainnet transactions surveyed in
+/// `docs/dev/stm32-decoder-footprint.md`, section Nesting.
+pub const MAX_NESTING: usize = 256;
+
+/// Refuse a transaction that nests deeper than [`MAX_NESTING`] levels,
+/// before decoding it, so that no signer runs out of stack, heap or fuel
+/// on hostile nesting.
+///
+/// The count covers the whole transaction: a leaf (integer, byte or text
+/// string, simple value, float) is level 0; an array, a map or a tag is
+/// one level above the deepest item it holds, map keys included; the
+/// content of a byte string tagged 24 (embedded CBOR, as in an inline
+/// datum) is the item inside that tag. A Plutus constructor `121([...])`
+/// is two levels. Input that is not well-formed CBOR is left to the
+/// decoder to refuse, but the depth it reaches still counts.
+pub fn check_nesting(cbor: &[u8]) -> Result<(), String> {
+    if nesting::exceeds::<MAX_NESTING>(cbor) {
+        return Err(format!(
+            "the transaction nests deeper than {MAX_NESTING} levels"
+        ));
+    }
+    Ok(())
+}
+
 /// The review JSON for a transaction's CBOR.
 pub fn describe(cbor: &[u8]) -> Result<Value, String> {
+    check_nesting(cbor)?;
     let tx = MultiEraTx::decode(cbor).map_err(|e| format!("not a Cardano transaction: {e}"))?;
     describe_tx(&tx)
 }
@@ -30,6 +59,7 @@ pub fn decode_conway(
     cbor: &[u8],
 ) -> Result<(pallas_primitives::conway::Tx<'_>, Range<usize>), String> {
     use pallas_codec::minicbor::Decoder;
+    check_nesting(cbor)?;
     let mut decoder = Decoder::new(cbor);
     let tx: pallas_primitives::conway::Tx = decoder
         .decode()
