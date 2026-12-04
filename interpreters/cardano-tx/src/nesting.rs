@@ -2,10 +2,14 @@
 //!
 //! Counting: a leaf (integer, byte or text string, simple value, float)
 //! is level 0; an array, a map or a tag is one level above the deepest
-//! item it holds (for a map, keys and values alike). A byte string tagged
-//! 24 holds embedded CBOR: its content is counted as the item inside the
-//! tag, so `[24(<<[0]>>)]` reaches level 3. The walk uses no recursion
-//! and no allocation: one frame per open level, at most `LIMIT` of them.
+//! item it holds (for a map, keys and values alike). A byte string right
+//! after a tag may hold embedded CBOR: its content is counted as the item
+//! inside the tag, so `[24(<<[0]>>)]` reaches level 3. Any tag, not only
+//! 24: pallas reads an inline datum or a reference script's bytes as CBOR
+//! whatever tag wraps them (`CborWrap`). A big integer's bytes (tags 2
+//! and 3) count only when they happen to be well-formed CBOR. The walk
+//! uses no recursion and no allocation: one frame per open level, at most
+//! `LIMIT` of them.
 //!
 //! What is not well-formed CBOR is left to the decoder to refuse, except
 //! that the depth already reached still counts. Embedded bytes that are
@@ -146,7 +150,6 @@ impl Walk<'_> {
     /// the outermost item is complete.
     fn item(&mut self) -> Result<bool, Stop> {
         let mut tags = 0;
-        let mut tag_24 = false;
         let (major, argument) = loop {
             let initial = self.byte()?;
             let (major, info) = (initial >> 5, initial & 0x1f);
@@ -170,12 +173,11 @@ impl Walk<'_> {
             if self.level() + tags > self.limit() {
                 return Err(Stop::TooDeep);
             }
-            tag_24 = argument == Some(24);
         };
         let level = self.level() + tags;
         match (major, argument) {
             (0 | 1 | 7, Some(_)) => {}
-            (2, Some(n)) if tag_24 => {
+            (2, Some(n)) if tags > 0 => {
                 self.skip(n)?;
                 let end = self.pos;
                 self.pos -= n as usize;
@@ -303,8 +305,9 @@ mod tests {
         assert_eq!(depth(&lists(5, &[0x00])), 5);
         assert_eq!(depth(&[0xa1, 0x00, 0x81, 0x00]), 2); // {0: [0]}
         assert_eq!(depth(&[0xa1, 0x81, 0x00, 0x00]), 2); // {[0]: 0}: keys count
-        assert_eq!(depth(&[0xc2, 0x41, 0x01]), 1); // tag 2 (big integer)
-                                                   // A Plutus constructor, 121([0]): the tag and the list.
+                                                         // Tag 2, a big integer: the tag.
+        assert_eq!(depth(&[0xc2, 0x41, 0x01]), 1);
+        // A Plutus constructor, 121([0]): the tag and the list.
         assert_eq!(depth(&[0xd8, 121, 0x81, 0x00]), 2);
         // Two tags on one item: two levels.
         assert_eq!(depth(&[0xc1, 0xc1, 0x00]), 2);
@@ -337,8 +340,30 @@ mod tests {
         // Embedded inside embedded.
         let inner = embedded(&[0x81, 0x00]);
         assert_eq!(depth(&embedded(&inner)), 3);
-        // A tag other than 24 does not open its byte string.
-        assert_eq!(depth(&[0xc2, 0x42, 0x81, 0x00]), 1);
+        // The decoder reads embedded CBOR under any tag, not only 24:
+        // 25(<<[0]>>), 0(<<[0]>>), 2(<<[0]>>), 1000(<<[0]>>).
+        assert_eq!(depth(&[0xd8, 25, 0x42, 0x81, 0x00]), 2);
+        assert_eq!(depth(&[0xc0, 0x42, 0x81, 0x00]), 2);
+        assert_eq!(depth(&[0xc2, 0x42, 0x81, 0x00]), 2);
+        assert_eq!(depth(&[0xd9, 0x03, 0xe8, 0x42, 0x81, 0x00]), 2);
+        // Only the byte string right after a tag: 1(2(<<[0]>>)) opens it,
+        // [h'810100'] does not.
+        assert_eq!(depth(&[0xc1, 0xc2, 0x42, 0x81, 0x00]), 3);
+        assert_eq!(depth(&[0x81, 0x43, 0x81, 0x81, 0x00]), 1);
+    }
+
+    #[test]
+    fn big_integers_that_are_not_cbor_stay_leaves() {
+        // 2(h'ff'): not an item; 2(h'0102'): 1 then a trailing byte;
+        // 3(h'1c'): an integer header without its bytes.
+        assert_eq!(depth(&[0xc2, 0x41, 0xff]), 1);
+        assert_eq!(depth(&[0xc2, 0x42, 0x01, 0x02]), 1);
+        assert_eq!(depth(&[0xc3, 0x41, 0x1c]), 1);
+        // A 64-byte magnitude of 0xff bytes, inside 8 lists.
+        let mut big = vec![0x81; 8];
+        big.extend([0xc2, 0x58, 64]);
+        big.extend([0xff; 64]);
+        assert_eq!(depth(&big), 9);
     }
 
     #[test]

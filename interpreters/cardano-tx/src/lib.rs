@@ -34,9 +34,10 @@ pub const MAX_NESTING: usize = 256;
 /// The count covers the whole transaction: a leaf (integer, byte or text
 /// string, simple value, float) is level 0; an array, a map or a tag is
 /// one level above the deepest item it holds, map keys included; the
-/// content of a byte string tagged 24 (embedded CBOR, as in an inline
-/// datum) is the item inside that tag. A Plutus constructor `121([...])`
-/// is two levels. Input that is not well-formed CBOR is left to the
+/// content of a byte string right after a tag, when it is well-formed
+/// CBOR, is the item inside that tag: embedded CBOR such as an inline
+/// datum or a reference script, which the decoder reads under any tag. A
+/// Plutus constructor `121([...])` is two levels. Input that is not well-formed CBOR is left to the
 /// decoder to refuse, but the depth it reaches still counts.
 pub fn check_nesting(cbor: &[u8]) -> Result<(), String> {
     if nesting::exceeds::<MAX_NESTING>(cbor) {

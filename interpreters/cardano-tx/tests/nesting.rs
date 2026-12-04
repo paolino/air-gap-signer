@@ -175,6 +175,57 @@ fn reference_script_tx(whole: usize) -> Vec<u8> {
     [&tx[..key], &entry, &tx[end..]].concat()
 }
 
+/// `tx` with the tag on its first embedded CBOR string (an inline datum,
+/// `82 01 d8 18`, or a reference script, `03 d8 18`) replaced by `tag`:
+/// the decoder reads the string's content whatever the tag.
+fn retagged(tx: &[u8], tag: &[u8]) -> Vec<u8> {
+    let at = (0..tx.len())
+        .find_map(|i| {
+            let rest = &tx[i..];
+            if rest.starts_with(&[0x82, 0x01, 0xd8, 0x18]) {
+                Some(i + 2)
+            } else if rest.starts_with(&[0x03, 0xd8, 0x18]) {
+                Some(i + 1)
+            } else {
+                None
+            }
+        })
+        .unwrap();
+    [&tx[..at], tag, &tx[at + 2..]].concat()
+}
+
+/// Tags other than 24 on an embedded string, as the reviewer's inputs.
+const OTHER_TAGS: [(&str, &[u8]); 3] = [("25", &[0xd8, 0x19]), ("0", &[0xc0]), ("2", &[0xc2])];
+
+/// Transactions whose nesting sits inside embedded CBOR tagged other
+/// than 24, all deeper than the limit.
+fn retagged_deep_inputs() -> Vec<(String, Vec<u8>)> {
+    let mut out = Vec::new();
+    for (tag, bytes) in OTHER_TAGS {
+        let over = MAX_NESTING + 1;
+        out.push((
+            format!("datum of lists, 257, tag {tag}"),
+            retagged(&inline_datum_tx(Shape::Lists, over), bytes),
+        ));
+        out.push((
+            format!("reference script, 257, tag {tag}"),
+            retagged(&reference_script_tx(over), bytes),
+        ));
+    }
+    let tag_25 = OTHER_TAGS[0].1;
+    for (what, name) in [
+        ("datum, 4,541, tag 25", "deep-datum-6000.cbor"),
+        ("datum, 14,925, tag 25", "deep-datum-16384.cbor"),
+    ] {
+        out.push((what.into(), retagged(&footprint_input(name), tag_25)));
+    }
+    out.push((
+        "reference script, 10,001, tag 25".into(),
+        retagged(&reference_script_tx(10_007), tag_25),
+    ));
+    out
+}
+
 fn assert_reviewed(tx: &[u8], what: &str) {
     describe(tx).unwrap_or_else(|e| panic!("{what}: review: {e}"));
     conway_preview(tx).unwrap_or_else(|e| panic!("{what}: Cardano preview: {e}"));
@@ -313,6 +364,102 @@ fn depth_reached_inside_malformed_embedded_cbor_is_refused_before_decoding() {
     // 250 open lists stay within the limit and are left to the decoder.
     let error = describe(&with_inline_datum(&[0x81; 250])).unwrap_err();
     assert_ne!(error, refusal());
+}
+
+#[test]
+fn embedded_cbor_under_any_tag_counts_like_tag_24() {
+    for (tag, bytes) in OTHER_TAGS {
+        assert_reviewed(
+            &retagged(&inline_datum_tx(Shape::Lists, MAX_NESTING), bytes),
+            &format!("datum at 256, tag {tag}"),
+        );
+        assert_reviewed(
+            &retagged(&reference_script_tx(MAX_NESTING), bytes),
+            &format!("reference script at 256, tag {tag}"),
+        );
+    }
+    for (what, tx) in retagged_deep_inputs() {
+        assert_refused(&tx, &what);
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+enum WitnessForm {
+    /// `{4: 258([datum])}`: four levels around the datum.
+    DatumSet,
+    /// `{4: [datum]}`: three levels around.
+    DatumList,
+    /// `{5: {[0, 0]: [redeemer, [0, 0]]}}` (Conway): four levels around.
+    RedeemerMap,
+    /// `{5: [[0, 0, redeemer, [0, 0]]]}`: four levels around.
+    RedeemerList,
+}
+
+/// The fixture with its witness set replaced by one datum or redeemer of
+/// lists, making the transaction `whole` levels deep.
+fn witness_data_tx(form: WitnessForm, whole: usize) -> Vec<u8> {
+    let tx = fixture();
+    let mut d = Decoder::new(&tx);
+    d.array().unwrap();
+    d.skip().unwrap();
+    let at = d.position();
+    d.skip().unwrap();
+    let end = d.position();
+    let units: &[u8] = &[0x82, 0x00, 0x00];
+    let witnesses = match form {
+        WitnessForm::DatumSet => [
+            &[0xa1, 0x04, 0xd9, 0x01, 0x02, 0x81][..],
+            &data(Shape::Lists, whole - 4),
+        ]
+        .concat(),
+        WitnessForm::DatumList => {
+            [&[0xa1, 0x04, 0x81][..], &data(Shape::Lists, whole - 3)].concat()
+        }
+        WitnessForm::RedeemerMap => [
+            &[0xa1, 0x05, 0xa1, 0x82, 0x00, 0x00, 0x82][..],
+            &data(Shape::Lists, whole - 4),
+            units,
+        ]
+        .concat(),
+        WitnessForm::RedeemerList => [
+            &[0xa1, 0x05, 0x81, 0x84, 0x00, 0x00][..],
+            &data(Shape::Lists, whole - 4),
+            units,
+        ]
+        .concat(),
+    };
+    [&tx[..at], &witnesses, &tx[end..]].concat()
+}
+
+#[test]
+fn witness_datums_and_redeemers_at_the_limit_are_reviewed_and_one_over_is_refused() {
+    for form in [
+        WitnessForm::DatumSet,
+        WitnessForm::DatumList,
+        WitnessForm::RedeemerMap,
+        WitnessForm::RedeemerList,
+    ] {
+        assert_reviewed(
+            &witness_data_tx(form, MAX_NESTING),
+            &format!("{form:?} at 256"),
+        );
+        assert_refused(
+            &witness_data_tx(form, MAX_NESTING + 1),
+            &format!("{form:?} at 257"),
+        );
+    }
+}
+
+#[test]
+fn the_wasm_path_refuses_embedded_cbor_under_any_tag() {
+    let sandbox = Sandbox::new().unwrap();
+    let module = sandbox.load_module(&common::module()).unwrap();
+    for (what, tx) in retagged_deep_inputs() {
+        match module.interpret(&tx) {
+            Err(SandboxError::Refused(reason)) => assert_eq!(reason, refusal(), "{what}"),
+            other => panic!("{what}: expected the refusal, got {other:?}"),
+        }
+    }
 }
 
 #[test]
