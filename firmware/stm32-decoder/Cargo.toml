@@ -1,0 +1,40 @@
+[package]
+name = "stm32-decoder"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "STM32H573 firmware that decodes Cardano transactions into the review JSON the Raspberry Pi signer shows"
+publish = false
+
+[dependencies]
+cardano-tx = { path = "../../interpreters/cardano-tx", default-features = false, features = ["alloc"] }
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+cortex-m-semihosting = "0.5"
+embedded-alloc = "0.6"
+rtt-target = "0.6"
+
+# Its own workspace: the no_std copies of pallas and serde_json below must
+# not reach the root workspace, whose host and Raspberry Pi builds keep the
+# crates.io versions. Cargo applies [patch] only at a workspace root.
+[workspace]
+
+# Produced by hardware/stm32-measurements/decoder-footprint/port/prepare-crates.sh
+# (`just build-stm32-decoder` runs it first).
+[patch.crates-io]
+pallas-codec = { path = "../../hardware/stm32-measurements/decoder-footprint/port/crates/pallas-codec-1.4.0" }
+pallas-crypto = { path = "../../hardware/stm32-measurements/decoder-footprint/port/crates/pallas-crypto-1.4.0" }
+pallas-addresses = { path = "../../hardware/stm32-measurements/decoder-footprint/port/crates/pallas-addresses-1.4.0" }
+pallas-primitives = { path = "../../hardware/stm32-measurements/decoder-footprint/port/crates/pallas-primitives-1.4.0" }
+pallas-traverse = { path = "../../hardware/stm32-measurements/decoder-footprint/port/crates/pallas-traverse-1.4.0" }
+serde_json = { path = "../../hardware/stm32-measurements/decoder-footprint/port/crates/serde_json-1.0.149" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+debug = true
+panic = "abort"
+
+[profile.dev]
+panic = "abort"

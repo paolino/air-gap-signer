@@ -1,0 +1,22 @@
+# The transactions compiled into the firmware, in the order it decodes them.
+# One per line: <name> <path from the repository root> <expectation>
+#   same-as-pi       the board's review line equals the Pi path's, byte for byte
+#   pi-out-of-fuel   the board shows a review; the Pi's sandbox runs out of fuel and refuses
+#   too-large        longer than the 16,384-byte receive buffer: refused by the board before decoding
+#   measured         decoded on the board for its cost only (inputs-heap-ladder.txt)
+# The name is the file name without .cbor, as the Pi's review tool prints it.
+0a0f9d4c3b15 interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor same-as-pi
+46581875a39e interpreters/cardano-tx/tests/fixtures/46581875a39e.cbor same-as-pi
+9d9da28fdba6 interpreters/cardano-tx/tests/fixtures/9d9da28fdba6.cbor same-as-pi
+f7f38dff538e interpreters/cardano-tx/tests/fixtures/f7f38dff538e.cbor same-as-pi
+size-limit-16384 hardware/stm32-measurements/decoder-footprint/inputs/size-limit-16384.cbor same-as-pi
+not-a-transaction hardware/stm32-measurements/decoder-footprint/inputs/not-a-transaction.cbor same-as-pi
+deep-datum-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor same-as-pi
+deep-metadata-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-2500.cbor same-as-pi
+distinct-5-byte-names-7998 firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor same-as-pi
+colliding-5-byte-names-7998 firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor same-as-pi
+distinct-5-byte-names-16384 firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor pi-out-of-fuel
+colliding-5-byte-names-16384 firmware/stm32-decoder/inputs/colliding-5-byte-names-16384.cbor pi-out-of-fuel
+distinct-4-byte-names-16383 firmware/stm32-decoder/inputs/distinct-4-byte-names-16383.cbor pi-out-of-fuel
+colliding-4-byte-names-16383 firmware/stm32-decoder/inputs/colliding-4-byte-names-16383.cbor pi-out-of-fuel
+over-size-16385 firmware/stm32-decoder/inputs/over-size-16385.cbor too-large

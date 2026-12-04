@@ -25,6 +25,18 @@ build-pi:
 build-panel-input:
     cargo build --locked -p panel-input --release --target thumbv8m.main-none-eabihf
 
+# Build the STM32H573 decoder firmware (no_std pallas and serde_json, fmt, clippy, image)
+build-stm32-decoder:
+    hardware/stm32-measurements/decoder-footprint/port/prepare-crates.sh
+    cd firmware/stm32-decoder && cargo fmt --check
+    cd firmware/stm32-decoder && cargo clippy --locked --release -- -D warnings
+    cd firmware/stm32-decoder && cargo build --locked --release
+
+# Run the decoder firmware on the STM32H573 board (BOARD_HOST, default sesimbra) and compare with the Pi
+stm32-decoder-on-board report="stm32-decoder-report.log": build-stm32-decoder build-wasm
+    hardware/stm32-measurements/decoder-footprint/scripts/run-on-board.sh firmware/stm32-decoder/target/thumbv8m.main-none-eabihf/release/stm32-decoder {{report}}
+    firmware/stm32-decoder/scripts/compare-with-pi.sh {{report}}
+
 # Run all tests
 test: build-wasm
     cargo test --workspace --exclude echo-hex
@@ -76,7 +88,7 @@ lean:
     fi
 
 # Full CI pipeline
-ci: format-check lint build build-wasm build-pi build-panel-input test lean gerbers schematic
+ci: format-check lint build build-wasm build-pi build-panel-input build-stm32-decoder test lean gerbers schematic
 
 # Build documentation
 build-docs:
