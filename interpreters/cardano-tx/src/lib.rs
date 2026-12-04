@@ -1,7 +1,19 @@
 //! Interpreter for Cardano transactions: decodes the transaction CBOR on
 //! the USB stick into the JSON the signer reviews. Same ABI as
 //! `echo-hex`: `alloc` and `interpret`, no imports.
+//!
+//! Without the default `std` feature it needs only an allocator, so the
+//! same decoder can be built into microcontroller firmware.
 
+#![cfg_attr(not(feature = "std"), no_std)]
+
+extern crate alloc;
+
+use alloc::borrow::Cow;
+use alloc::boxed::Box;
+use alloc::format;
+use alloc::string::{String, ToString};
+use core::ops::Range;
 use pallas_addresses::Address;
 use pallas_primitives::conway::DatumOption;
 use pallas_traverse::{MultiEraInput, MultiEraOutput, MultiEraPolicyAssets, MultiEraTx};
@@ -16,7 +28,7 @@ pub fn describe(cbor: &[u8]) -> Result<Value, String> {
 /// Decode a full Conway transaction and retain the ledger's original body bytes.
 pub fn decode_conway(
     cbor: &[u8],
-) -> Result<(pallas_primitives::conway::Tx<'_>, std::ops::Range<usize>), String> {
+) -> Result<(pallas_primitives::conway::Tx<'_>, Range<usize>), String> {
     use pallas_codec::minicbor::Decoder;
     let mut decoder = Decoder::new(cbor);
     let tx: pallas_primitives::conway::Tx = decoder
@@ -37,9 +49,9 @@ pub fn decode_conway(
 }
 
 /// Derive display fields, byte selection and the ledger transaction ID from one snapshot.
-pub fn conway_preview(cbor: &[u8]) -> Result<(Value, std::ops::Range<usize>, [u8; 32]), String> {
+pub fn conway_preview(cbor: &[u8]) -> Result<(Value, Range<usize>, [u8; 32]), String> {
     let (tx, body) = decode_conway(cbor)?;
-    let tx = MultiEraTx::Conway(Box::new(std::borrow::Cow::Owned(tx)));
+    let tx = MultiEraTx::Conway(Box::new(Cow::Owned(tx)));
     let digest = *tx.hash();
     let mut fields = describe_tx(&tx)?;
     fields["tx_id"] = json!(hex::encode(digest));
@@ -160,7 +172,7 @@ fn assets(
         let mut names = Map::new();
         for a in p.assets() {
             let raw = a.name();
-            let shown = match std::str::from_utf8(raw) {
+            let shown = match core::str::from_utf8(raw) {
                 Ok(s) if !s.is_empty() && s.chars().all(|c| (' '..='~').contains(&c)) => {
                     format!("{s} ({})", hex::encode(raw))
                 }
