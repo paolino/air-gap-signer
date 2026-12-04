@@ -7,7 +7,8 @@
 //! nothing). Signatures stay in memory until Done, and only while the
 //! review stays complete: undoing an accepted branch drops them.
 
-use crate::review::{ButtonEvent, Review, Row, View};
+use crate::key_menu::{KeyMenu, PublicSlots};
+use crate::review::{ButtonEvent, Review, Row, UnreadPage, View};
 use crate::spec::SignAlgorithm;
 
 /// A key the device holds.
@@ -22,6 +23,10 @@ pub struct Key {
 /// Keys able to sign, and signing with them.
 pub trait Signer {
     fn keys(&self) -> Vec<Key>;
+    /// Inventory is independent of the keys permitted to sign this request.
+    fn public_slots(&mut self) -> Result<PublicSlots, String> {
+        Err("public inventory unavailable".into())
+    }
     /// Sign `message` with the key in `slot`.
     fn sign(&mut self, slot: u8, message: &[u8]) -> Result<Vec<u8>, String>;
 }
@@ -43,16 +48,9 @@ pub enum Finish {
     Done(Vec<(u8, Vec<u8>)>),
 }
 
-/// What Keys mode offers; not wired to the secure element yet.
-const KEY_ACTIONS: [&str; 5] = [
-    "Set PIN",
-    "Create key",
-    "Restore key",
-    "Back up key",
-    "Export public key",
-];
-
 pub struct Session {
+    unread: Option<UnreadPage>,
+    key_menu: KeyMenu,
     review: Review,
     mode: Mode,
     message: Vec<u8>,
@@ -82,6 +80,8 @@ impl Session {
             .filter(|k| allowed.contains(&(k.slot, k.algorithm)))
             .collect();
         Self {
+            unread: None,
+            key_menu: KeyMenu::new(None, review.screen_rows()),
             review,
             mode: Mode::Review,
             message,
@@ -93,18 +93,33 @@ impl Session {
         }
     }
 
+    pub fn key_menu_mut(&mut self) -> &mut KeyMenu {
+        &mut self.key_menu
+    }
+
     pub fn mode(&self) -> Mode {
         self.mode
     }
 
     pub fn handle(&mut self, event: ButtonEvent, signer: &mut dyn Signer) -> Finish {
         self.notice = None;
+        if let Some(entry) = self.unread.take() {
+            self.unread = match event {
+                ButtonEvent::Confirm => self.review.advance_unread(entry),
+                ButtonEvent::Back | ButtonEvent::Mode | ButtonEvent::Reject => None,
+                _ => Some(entry),
+            };
+            return Finish::Continue;
+        }
         if event == ButtonEvent::Mode {
             self.mode = match self.mode {
                 Mode::Review => Mode::Sign,
                 Mode::Sign => Mode::Keys,
                 Mode::Keys => Mode::Review,
             };
+            if self.mode == Mode::Keys {
+                self.key_menu.refresh(signer.public_slots().ok());
+            }
             self.cursor = 0;
             self.top = 0;
             return Finish::Continue;
@@ -119,12 +134,13 @@ impl Session {
                 }
             }
             Mode::Sign => return self.sign_mode(event, signer),
-            Mode::Keys => match event {
-                ButtonEvent::Up | ButtonEvent::UpHeld => self.step(KEY_ACTIONS.len(), false),
-                ButtonEvent::Down | ButtonEvent::DownHeld => self.step(KEY_ACTIONS.len(), true),
-                ButtonEvent::Confirm => self.notice = Some("not available yet".into()),
-                _ => {}
-            },
+            Mode::Keys => {
+                if self.key_menu.needs_retry() && event == ButtonEvent::Confirm {
+                    self.key_menu.refresh(signer.public_slots().ok());
+                } else {
+                    self.key_menu.handle(event);
+                }
+            }
         }
         Finish::Continue
     }
@@ -150,7 +166,7 @@ impl Session {
                 self.signatures[self.cursor] = None;
             }
             ButtonEvent::Confirm if self.review.remaining() > 0 => {
-                self.notice = Some(format!("{} left to review", self.review.remaining()));
+                self.unread = self.review.first_unread();
             }
             ButtonEvent::Confirm => match signer.sign(self.keys[self.cursor].slot, &self.message) {
                 Ok(sig) => self.signatures[self.cursor] = Some(sig),
@@ -182,6 +198,9 @@ impl Session {
     }
 
     pub fn view(&self) -> View {
+        if let Some(entry) = &self.unread {
+            return self.review.unread_view(entry);
+        }
         let row = |i: usize, text: String| Row {
             text,
             selected: i == self.cursor,
@@ -194,17 +213,13 @@ impl Session {
                 .take(self.body_rows())
                 .collect()
         };
-        let status = |name: &str| match &self.notice {
-            Some(n) => format!("{name} {n}"),
-            None => name.to_string(),
-        };
         match self.mode {
             Mode::Review => self.review.view(),
             Mode::Sign => {
                 let left = match (self.keys.len(), self.review.remaining()) {
                     (0, _) => "no key".to_string(),
                     (_, 0) => "ready".to_string(),
-                    (_, n) => format!("{n} left"),
+                    (_, n) => format!("{n} left #5 read"),
                 };
                 let mut rows: Vec<Row> = self
                     .keys
@@ -225,16 +240,7 @@ impl Session {
                     rows: window(rows),
                 }
             }
-            Mode::Keys => View::Overview {
-                header: status("KEYS"),
-                rows: window(
-                    KEY_ACTIONS
-                        .iter()
-                        .enumerate()
-                        .map(|(i, a)| row(i, a.to_string()))
-                        .collect(),
-                ),
-            },
+            Mode::Keys => self.key_menu.view(),
         }
     }
 }
@@ -252,6 +258,9 @@ mod tests {
     }
 
     impl Signer for Fake {
+        fn public_slots(&mut self) -> Result<PublicSlots, String> {
+            Ok([None; 4])
+        }
         fn keys(&self) -> Vec<Key> {
             self.keys.clone()
         }
@@ -340,7 +349,34 @@ mod tests {
         to_sign(&mut s, &mut f);
         s.handle(ButtonEvent::Confirm, &mut f);
         assert!(f.signed.is_empty());
-        assert!(rows(&s).0.contains("left"), "{:?}", rows(&s));
+        assert!(matches!(s.view(), View::Detail { .. }));
+        s.handle(ButtonEvent::Back, &mut f);
+        assert!(rows(&s).0.contains("1 left"));
+        s.handle(ButtonEvent::Confirm, &mut f);
+        s.handle(ButtonEvent::Confirm, &mut f);
+        assert!(rows(&s).0.contains("ready"));
+        assert!(f.signed.is_empty());
+    }
+
+    #[test]
+    fn guided_reading_displays_every_page_and_returns_without_signing() {
+        let mut f = fake();
+        let address = "x".repeat(500);
+        let mut s = session(
+            serde_json::json!({"outputs":[{"address":address,"amount":"2 ADA"}]}),
+            &f,
+        );
+        to_sign(&mut s, &mut f);
+        assert!(rows(&s).0.contains("2 left"));
+        s.handle(ButtonEvent::Confirm, &mut f);
+        let mut shown = String::new();
+        while let View::Detail { rows, .. } = s.view() {
+            shown.extend(rows.iter().map(|line| line.trim_start()));
+            s.handle(ButtonEvent::Confirm, &mut f);
+        }
+        assert_eq!(shown, format!("address:{address}amount:2 ADA"));
+        assert!(rows(&s).0.contains("ready"));
+        assert!(f.signed.is_empty());
     }
 
     #[test]
@@ -464,18 +500,11 @@ mod tests {
     }
 
     #[test]
-    fn keys_mode_lists_its_actions() {
+    fn keys_mode_lists_device_slots() {
         let mut f = fake();
         let mut s = session(serde_json::json!({"fee": "1"}), &f);
         s.handle(ButtonEvent::Mode, &mut f);
         s.handle(ButtonEvent::Mode, &mut f);
-        let (_, r, _) = rows(&s);
-        assert_eq!(
-            r,
-            KEY_ACTIONS
-                .iter()
-                .map(|a| a.to_string())
-                .collect::<Vec<_>>()
-        );
+        assert_eq!(rows(&s).1, ["0: empty", "1: empty", "2: empty", "3: empty"]);
     }
 }

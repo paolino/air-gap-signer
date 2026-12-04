@@ -21,38 +21,94 @@ pub fn review_stick<H: Display + Buttons, U: UsbMount>(
     usb: &mut U,
     signer: &mut dyn Signer,
 ) -> Result<Signatures, Box<dyn std::error::Error>> {
+    review_stick_with_keys(hal, usb, signer, None)
+}
+
+pub type LocalKeys<H> =
+    fn(&mut H, &mut signer_core::key_menu::KeyMenu) -> Result<(), signer_hal::HalError>;
+
+/// A physical panel can take over its local Keys menu until Mode returns to review.
+pub fn review_stick_with_keys<H: Display + Buttons, U: UsbMount>(
+    hal: &mut H,
+    usb: &mut U,
+    signer: &mut dyn Signer,
+    local_keys: Option<LocalKeys<H>>,
+) -> Result<Signatures, Box<dyn std::error::Error>> {
     usb.mount_readonly()?;
     let contents = usb.read_contents();
     usb.unmount()?;
     let contents = contents?;
 
     let spec = SigningSpec::from_cbor(&contents.signing_spec_cbor)?;
-    hal.show_message(&spec.label)?;
-
-    let sandbox = Sandbox::new()?;
-    let json = sandbox
-        .load_module(&contents.interpreter_wasm)?
-        .interpret(&contents.payload)?;
-    let lines = json_to_lines(&serde_json::from_str(&json)?);
-    let message = extract_signable(&contents.payload, &spec.signable)?;
-
+    let (fields, message, allowed) = match spec.review_protocol {
+        Some(signer_core::spec::ReviewProtocol::CardanoConway) => {
+            use signer_core::spec::{
+                HashAlgorithm, OutputSpec, SignAlgorithm, Signable, SignableSource,
+            };
+            let (fields, body, digest) = cardano_tx::conway_preview(&contents.payload)?;
+            let expected = Signable::HashThenSign {
+                hash: HashAlgorithm::Blake2b256,
+                source: SignableSource::Range {
+                    offset: body.start,
+                    length: body.len(),
+                },
+            };
+            if spec.signable != expected
+                || spec.algorithm != SignAlgorithm::Ed25519
+                || spec.output != OutputSpec::SignatureOnly
+            {
+                return Err("request differs from the Cardano body signing rules".into());
+            }
+            hal.show_message("Cardano preview only")?;
+            // Recognition, PIN and phone approval must precede a real signing key.
+            (fields, digest.to_vec(), vec![])
+        }
+        None => {
+            hal.show_message(&spec.label)?;
+            let sandbox = Sandbox::new()?;
+            let json = sandbox
+                .load_module(&contents.interpreter_wasm)?
+                .interpret(&contents.payload)?;
+            let message = extract_signable(&contents.payload, &spec.signable)?;
+            (
+                serde_json::from_str(&json)?,
+                message,
+                vec![(spec.key_slot, spec.algorithm)],
+            )
+        }
+    };
     let (cols, rows) = hal.text_grid();
-    // Only the key the request names, with its algorithm, is offered.
-    let allowed = [(spec.key_slot, spec.algorithm)];
-    let mut session = Session::new(Review::new(lines, cols, rows)?, message, &allowed, signer);
+    let mut session = Session::new(
+        Review::new(json_to_lines(&fields), cols, rows)?,
+        message,
+        &allowed,
+        signer,
+    );
     loop {
         hal.show_review(&session.view())?;
-        if let Finish::Done(signatures) = session.handle(hal.wait_event()?, signer) {
+        let event = hal.wait_event()?;
+        if let Finish::Done(signatures) = session.handle(event, signer) {
             return Ok(signatures);
+        }
+        if let (signer_hal::ButtonEvent::Mode, signer_core::session::Mode::Keys, Some(open)) =
+            (event, session.mode(), local_keys)
+        {
+            open(hal, session.key_menu_mut())?;
+            session.handle(signer_hal::ButtonEvent::Mode, signer);
         }
     }
 }
 
-/// The Pi's signer until the secure element is wired: no keys, so
-/// nothing can be signed.
-pub struct NoKeys;
+/// Public inspection works independently of signing authorization.
+pub struct PiKeyInventory;
 
-impl Signer for NoKeys {
+impl Signer for PiKeyInventory {
+    #[cfg(target_os = "linux")]
+    fn public_slots(&mut self) -> Result<signer_core::key_menu::PublicSlots, String> {
+        crate::se051::Se051::open("/dev/i2c-1")
+            .and_then(|mut se| se.public_slots())
+            .map_err(|error| error.to_string())
+    }
     fn keys(&self) -> Vec<Key> {
         Vec::new()
     }
@@ -162,6 +218,7 @@ mod tests {
 
     fn spec_signing(label: &str, signable: Signable) -> Vec<u8> {
         SigningSpec {
+            review_protocol: None,
             label: label.into(),
             signable,
             algorithm: SignAlgorithm::Ed25519,
@@ -212,6 +269,48 @@ mod tests {
         key.received
     }
 
+    // Preprod block 5459076. The expected transaction ID comes from the chain.
+    #[test]
+    fn native_cardano_preview_uses_the_ledger_id_and_exposes_no_signing_key() {
+        use signer_core::spec::{HashAlgorithm, ReviewProtocol, SignableSource};
+        let payload = include_bytes!("../tests/fixtures/preprod-49e751bf.cbor");
+        let (fields, body, digest) = cardano_tx::conway_preview(payload).unwrap();
+        let tx_id = "49e751bf0bebce136f08cc72464ec040c5195a276f6e297946b076c90e48ce89";
+        assert_eq!(fields["tx_id"], tx_id);
+        assert_eq!(hex::encode(digest), tx_id);
+        let mut request = SigningSpec::from_cbor(&spec("Host-supplied title")).unwrap();
+        request.review_protocol = Some(ReviewProtocol::CardanoConway);
+        request.signable = Signable::HashThenSign {
+            hash: HashAlgorithm::Blake2b256,
+            source: SignableSource::Range {
+                offset: body.start,
+                length: body.len(),
+            },
+        };
+        let mut hal = Hal {
+            presses: VecDeque::from([ButtonEvent::Mode, ButtonEvent::Confirm]),
+            ..Default::default()
+        };
+        let mut key = OneKey::default();
+        let result = review_stick(
+            &mut hal,
+            &mut stick(payload, vec![], request.to_cbor().unwrap()),
+            &mut key,
+        )
+        .unwrap();
+        assert!(result.is_empty());
+        assert_eq!(hal.messages, ["Cardano preview only"]);
+        assert!(key.received.is_empty());
+        request.signable = Signable::Whole;
+        assert!(review_stick(
+            &mut hal,
+            &mut stick(payload, vec![], request.to_cbor().unwrap()),
+            &mut key
+        )
+        .is_err());
+        assert!(key.received.is_empty());
+    }
+
     #[test]
     fn the_key_signs_exactly_the_bytes_the_request_selects() {
         use signer_core::spec::{HashAlgorithm, SignableSource};
@@ -253,6 +352,7 @@ mod tests {
             ..Default::default()
         };
         let other_slot = SigningSpec {
+            review_protocol: None,
             label: "x".into(),
             signable: Signable::Whole,
             algorithm: SignAlgorithm::Ed25519,
@@ -273,6 +373,35 @@ mod tests {
             files: Some((payload.to_vec(), wasm, spec)),
             ..Default::default()
         }
+    }
+
+    #[test]
+    fn local_keys_returns_to_the_same_review_without_signing() {
+        use ButtonEvent::{Confirm, Down, Mode, Up};
+        let mut hal = Hal {
+            presses: VecDeque::from([Mode, Mode, Up, Confirm, Mode, Mode, Down, Confirm]),
+            ..Default::default()
+        };
+        let mut usb = stick(b"hi", echo_hex(), spec("Test payment"));
+        let mut signer = OneKey::default();
+        let result = review_stick_with_keys(
+            &mut hal,
+            &mut usb,
+            &mut signer,
+            Some(|hal, menu| {
+                menu.refresh(Some([None; 4]));
+                menu.enable_practice();
+                menu.handle(hal.wait_event()?);
+                assert!(menu.handle(hal.wait_event()?));
+                assert_eq!(hal.wait_event()?, Mode);
+                Ok(())
+            }),
+        )
+        .unwrap();
+        assert!(result.is_empty());
+        assert!(signer.received.is_empty());
+        assert_eq!(hal.views[0], hal.views[2]);
+        assert!(hal.presses.is_empty());
     }
 
     #[test]
@@ -321,9 +450,14 @@ mod tests {
         };
         use ButtonEvent::{Back, Confirm, Down, Mode, Open};
         let signed = vec![(0, SIG.to_vec())];
-        // Signing is refused while it is left.
-        let (decision, _) = headers(&[Mode, Confirm, Down, Confirm]);
+        // Opening an unread field from Sign, then leaving it, cannot sign.
+        let (decision, h) = headers(&[Mode, Confirm, Back, Down, Confirm]);
+        assert!(h[2].contains("#5 next"));
         assert_eq!(decision, vec![]);
+        // Reading the final page returns to Sign ready without signing.
+        let (decision, h) = headers(&[Mode, Confirm, Confirm, Down, Confirm]);
+        assert_eq!(decision, vec![]);
+        assert!(h[3].contains("ready"));
         // Read it in full, then sign.
         let (decision, h) = headers(&[Open, Back, Mode, Confirm, Down, Confirm]);
         assert_eq!(decision, signed);
