@@ -75,7 +75,9 @@ static INPUTS: &[(&str, &[u8])] = &[
 /// of 256 levels and one over (the item's own levels are 6 fewer for the
 /// datum, 2 for the metadatum, 3 for the native script), then as deep as
 /// their size allows: about 1,000 levels at 2500 bytes, 4,500 at 6000,
-/// 14,900 at 16384, all refused since the limit.
+/// 14,900 at 16384, all refused since the limit; last, the same nesting
+/// inside embedded CBOR tagged 25 or 0 instead of 24, which the decoder
+/// reads all the same (a reference script 249 levels deep is 255 in all).
 static HOSTILE: &[(&str, &[u8])] = &[
     (
         "deep-datum-levels-250",
@@ -124,6 +126,34 @@ static HOSTILE: &[(&str, &[u8])] = &[
     (
         "deep-metadata-16384",
         include_bytes!("../../inputs/deep-metadata-16384.cbor"),
+    ),
+    (
+        "deep-datum-levels-251-tag-25",
+        include_bytes!("../../inputs/deep-datum-levels-251-tag-25.cbor"),
+    ),
+    (
+        "deep-datum-levels-251-tag-0",
+        include_bytes!("../../inputs/deep-datum-levels-251-tag-0.cbor"),
+    ),
+    (
+        "deep-reference-levels-249-tag-25",
+        include_bytes!("../../inputs/deep-reference-levels-249-tag-25.cbor"),
+    ),
+    (
+        "deep-reference-levels-251-tag-25",
+        include_bytes!("../../inputs/deep-reference-levels-251-tag-25.cbor"),
+    ),
+    (
+        "deep-reference-levels-9929-tag-25",
+        include_bytes!("../../inputs/deep-reference-levels-9929-tag-25.cbor"),
+    ),
+    (
+        "deep-datum-6000-tag-25",
+        include_bytes!("../../inputs/deep-datum-6000-tag-25.cbor"),
+    ),
+    (
+        "deep-datum-16384-tag-25",
+        include_bytes!("../../inputs/deep-datum-16384-tag-25.cbor"),
     ),
 ];
 

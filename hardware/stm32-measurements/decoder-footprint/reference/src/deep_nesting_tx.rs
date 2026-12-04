@@ -1,7 +1,7 @@
 //! Build a transaction whose only purpose is to nest deeply, to measure
 //! the decoder on hostile input (the USB host is untrusted).
 //!
-//! `deep-nesting-tx <datum|metadata|native> <base.cbor> <out.cbor> <size | levels=d>`
+//! `deep-nesting-tx <datum|metadata|native|reference> <base.cbor> <out.cbor> <size | levels=d> [tag=t]`
 //!
 //! - `datum`: the base transaction's first output gets an inline datum
 //!   that is a list nested `d` levels deep around the integer 0.
@@ -10,11 +10,16 @@
 //! - `native`: the transaction's witness set becomes one native script
 //!   `d` levels deep (`d` odd): `all [all [... key hash]]`, two levels per
 //!   `all`.
+//! - `reference`: the first output gets that native script as its
+//!   reference script, `[0, script]` in embedded CBOR.
 //!
 //! With `<size>`, `d` is the largest depth that makes the transaction
 //! exactly `<size>` bytes; with `levels=d`, the depth is `d`. The whole
 //! transaction nests deeper than `d` by the levels around the item: 6 for
-//! the datum, 2 for the metadatum (a Shelley map), 3 for the native script.
+//! the datum and the reference script, 2 for the metadatum (a Shelley
+//! map), 3 for the native script. `tag=t` wraps the datum's or the
+//! reference script's embedded CBOR in tag `t` instead of 24: the decoder
+//! reads it whatever the tag.
 //!
 //! Like `size-limit-tx`, the result is synthetic: the witnesses no longer
 //! match the body, and the body does not carry the auxiliary data hash.
@@ -36,7 +41,21 @@ fn nested_list(depth: usize) -> Vec<u8> {
     out
 }
 
-fn with_datum(base: &Value, depth: usize) -> Value {
+/// CBOR for a native script `depth` levels deep (odd), written directly.
+fn native_script(depth: usize) -> Vec<u8> {
+    assert!(
+        depth % 2 == 1,
+        "a native script of all and a key hash has an odd depth"
+    );
+    let mut script = [0x82, 0x01, 0x81].repeat(depth / 2); // [1, [ ... ]]: all
+    script.extend([0x82, 0x00, 0x58, 28]); // [0, key hash]
+    script.extend([0x11; 28]);
+    script
+}
+
+/// The first output replaced by one paying 2 ADA to the same address,
+/// with `field` under `key` (2: datum option, 3: reference script).
+fn with_output_field(base: &Value, key: u8, field: Value) -> Value {
     let mut tx = base.clone();
     let Value::Array(parts) = &mut tx else {
         panic!("a transaction is an array")
@@ -56,16 +75,25 @@ fn with_datum(base: &Value, depth: usize) -> Value {
         Value::Array(fields) => fields[0].clone(),
         _ => panic!("unknown output shape"),
     };
-    let datum = Value::Array(vec![
-        Value::Integer(1.into()),
-        Value::Tag(24, Box::new(Value::Bytes(nested_list(depth)))),
-    ]);
     outs[0] = Value::Map(vec![
         (Value::Integer(0.into()), address),
         (Value::Integer(1.into()), Value::Integer(2_000_000.into())),
-        (Value::Integer(2.into()), datum),
+        (Value::Integer(key.into()), field),
     ]);
     tx
+}
+
+fn with_datum(base: &Value, depth: usize, tag: u64) -> Value {
+    let datum = Value::Array(vec![
+        Value::Integer(1.into()),
+        Value::Tag(tag, Box::new(Value::Bytes(nested_list(depth)))),
+    ]);
+    with_output_field(base, 2, datum)
+}
+
+fn with_reference_script(base: &Value, depth: usize, tag: u64) -> Value {
+    let script = [&[0x82, 0x00][..], &native_script(depth)].concat(); // [0, native]
+    with_output_field(base, 3, Value::Tag(tag, Box::new(Value::Bytes(script))))
 }
 
 /// The metadata is spliced in as raw bytes, for the same reason as
@@ -97,10 +125,6 @@ fn with_metadata(base: &Value, depth: usize) -> Vec<u8> {
 /// deep, spliced in as raw bytes like the metadata.
 fn with_native_script(base: &Value, depth: usize) -> Vec<u8> {
     const MARK: &[u8] = b"deep-native-mark";
-    assert!(
-        depth % 2 == 1,
-        "a native script of all and a key hash has an odd depth"
-    );
     let mut tx = base.clone();
     let Value::Array(parts) = &mut tx else {
         panic!("a transaction is an array")
@@ -116,38 +140,46 @@ fn with_native_script(base: &Value, depth: usize) -> Vec<u8> {
         .windows(encoded_mark.len())
         .position(|w| w == encoded_mark)
         .expect("placeholder present");
-    let mut script = [0x82, 0x01, 0x81].repeat(depth / 2); // [1, [ ... ]]: all
-    script.extend([0x82, 0x00, 0x58, 28]); // [0, key hash]
-    script.extend([0x11; 28]);
     let mut out = bytes[..at].to_vec();
-    out.extend(script);
+    out.extend(native_script(depth));
     out.extend_from_slice(&bytes[at + encoded_mark.len()..]);
     out
 }
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
-    let [kind, base, out, size] = args.as_slice() else {
-        eprintln!(
-            "usage: deep-nesting-tx <datum|metadata|native> <base.cbor> <out.cbor> <size | levels=d>"
-        );
-        process::exit(2);
+    let (kind, base, out, size, tag) = match args.as_slice() {
+        [kind, base, out, size] => (kind, base, out, size, 24),
+        [kind, base, out, size, tag] if tag.starts_with("tag=") => (
+            kind,
+            base,
+            out,
+            size,
+            tag[4..].parse().expect("a tag number"),
+        ),
+        _ => {
+            eprintln!(
+                "usage: deep-nesting-tx <datum|metadata|native|reference> <base.cbor> <out.cbor> <size | levels=d> [tag=t]"
+            );
+            process::exit(2);
+        }
     };
     let base: Value =
         ciborium::from_reader(&fs::read(base).expect("readable")[..]).expect("CBOR transaction");
     let build = |depth| match kind.as_str() {
-        "datum" => encode(&with_datum(&base, depth)),
+        "datum" => encode(&with_datum(&base, depth, tag)),
         "metadata" => with_metadata(&base, depth),
         "native" => with_native_script(&base, depth),
+        "reference" => encode(&with_reference_script(&base, depth, tag)),
         _ => {
-            eprintln!("kind is datum, metadata or native");
+            eprintln!("kind is datum, metadata, native or reference");
             process::exit(2);
         }
     };
     let depth = match size.strip_prefix("levels=") {
         Some(levels) => levels.parse().expect("a number of levels"),
-        None if kind == "native" => {
-            eprintln!("native takes levels=d");
+        None if kind == "native" || kind == "reference" => {
+            eprintln!("{kind} takes levels=d");
             process::exit(2);
         }
         None => {
@@ -166,5 +198,8 @@ fn main() {
     };
     let bytes = build(depth);
     fs::write(out, &bytes).expect("writable");
-    println!("{out}: {} bytes, {kind} nested {depth} levels", bytes.len());
+    println!(
+        "{out}: {} bytes, {kind} nested {depth} levels, tag {tag}",
+        bytes.len()
+    );
 }

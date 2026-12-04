@@ -20,10 +20,11 @@ fn main() {
     };
     let wasm = fs::read(wasm).expect("readable WASM module");
     let sandbox = Sandbox::new().expect("sandbox");
+    // Each call to `interpret` instantiates the module afresh, as on the Pi.
+    let module = sandbox.load_module(&wasm).expect("loadable module");
     for path in txs {
         let name = Path::new(path).file_stem().unwrap().to_string_lossy();
         let cbor = fs::read(path).expect("readable transaction");
-        let module = sandbox.load_module(&wasm).expect("loadable module");
         match module.interpret(&cbor) {
             Ok(json) => println!("JSON name={name} {json}"),
             Err(SandboxError::Refused(reason)) => println!("REFUSED name={name} {reason}"),

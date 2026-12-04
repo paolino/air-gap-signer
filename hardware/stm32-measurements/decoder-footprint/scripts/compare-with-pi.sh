@@ -35,6 +35,13 @@ inputs=(
   "$here/inputs/deep-datum-6000.cbor"
   "$here/inputs/deep-datum-16384.cbor"
   "$here/inputs/deep-metadata-16384.cbor"
+  "$here/inputs/deep-datum-levels-251-tag-25.cbor"
+  "$here/inputs/deep-datum-levels-251-tag-0.cbor"
+  "$here/inputs/deep-reference-levels-249-tag-25.cbor"
+  "$here/inputs/deep-reference-levels-251-tag-25.cbor"
+  "$here/inputs/deep-reference-levels-9929-tag-25.cbor"
+  "$here/inputs/deep-datum-6000-tag-25.cbor"
+  "$here/inputs/deep-datum-16384-tag-25.cbor"
 )
 
 pi=$(mktemp)
