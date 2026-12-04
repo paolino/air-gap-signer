@@ -11,11 +11,13 @@
 //! CONTROL stack / CONTROL heap  known stack and heap use, measured the same way as the decoder
 //! per input, at the reset clock (32 MHz, instruction cache off):
 //!   MEASURE name=<n> input_bytes output_bytes cycles stack_bytes heap_peak_bytes heap_peak_allocator_bytes heap_high_water_bytes allocations
-//!   JSON name=<n> <review JSON exactly as the decoder returns it>   or   REFUSED name=<n>
+//!   JSON name=<n> <review JSON exactly as the decoder returns it>   or   REFUSED name=<n> <reason>
 //!   HEAP-AFTER name=<n> live_bytes=<still allocated after the output is dropped>
 //! CLOCK, SPIN-*                 instruction cache on, oscillator undivided (64 MHz), checked again
 //! TIME name=<n> ok cycles       per input, at that clock
-//! HOSTILE-START, MEASURE, HOSTILE-JSON or HOSTILE-REFUSED   per nested input (see HOSTILE)
+//! HOSTILE-START, CHECK, MEASURE, HOSTILE-JSON or HOSTILE-REFUSED   per nested input (see HOSTILE),
+//!   at 64 MHz; CHECK name=<n> within_limit cycles stack_bytes heap_peak_bytes is the nesting
+//!   check alone
 //! DONE
 //! ```
 //!
@@ -69,11 +71,36 @@ static INPUTS: &[(&str, &[u8])] = &[
     ),
 ];
 
-/// Inputs nested as deeply as their size allows (`deep-nesting-tx`), mildest
-/// first: at 2500 bytes (about 1000 levels) and 6000 bytes (about 4500) the
-/// Pi decodes them; at 16384 bytes (about 14900) its sandbox refuses them
-/// for lack of fuel.
+/// Deeply nested inputs (`deep-nesting-tx`): first at the decoder's limit
+/// of 256 levels and one over (the item's own levels are 6 fewer for the
+/// datum, 2 for the metadatum, 3 for the native script), then as deep as
+/// their size allows: about 1,000 levels at 2500 bytes, 4,500 at 6000,
+/// 14,900 at 16384, all refused since the limit.
 static HOSTILE: &[(&str, &[u8])] = &[
+    (
+        "deep-datum-levels-250",
+        include_bytes!("../../inputs/deep-datum-levels-250.cbor"),
+    ),
+    (
+        "deep-datum-levels-251",
+        include_bytes!("../../inputs/deep-datum-levels-251.cbor"),
+    ),
+    (
+        "deep-metadata-levels-254",
+        include_bytes!("../../inputs/deep-metadata-levels-254.cbor"),
+    ),
+    (
+        "deep-metadata-levels-255",
+        include_bytes!("../../inputs/deep-metadata-levels-255.cbor"),
+    ),
+    (
+        "deep-native-levels-253",
+        include_bytes!("../../inputs/deep-native-levels-253.cbor"),
+    ),
+    (
+        "deep-native-levels-10001",
+        include_bytes!("../../inputs/deep-native-levels-10001.cbor"),
+    ),
     (
         "deep-datum-2500",
         include_bytes!("../../inputs/deep-datum-2500.cbor"),
@@ -191,6 +218,19 @@ fn decode(cbor: &[u8]) -> Result<String, String> {
 #[inline(never)]
 fn decode(cbor: &[u8]) -> Result<String, String> {
     Err(core::hint::black_box(cbor).len().to_string())
+}
+
+/// The nesting check alone, as `describe` runs it before decoding.
+#[cfg(not(feature = "without-decoder"))]
+#[inline(never)]
+fn check(cbor: &[u8]) -> bool {
+    cardano_tx::check_nesting(cbor).is_ok()
+}
+
+#[cfg(feature = "without-decoder")]
+#[inline(never)]
+fn check(cbor: &[u8]) -> bool {
+    core::hint::black_box(cbor).is_empty()
 }
 
 /// What one call cost: cycles, deepest stack, heap held at once.
@@ -349,8 +389,8 @@ fn main() -> ! {
             Ok(json) => {
                 rprintln!("JSON name={} {}", name, json);
             }
-            Err(_) => {
-                rprintln!("REFUSED name={}", name);
+            Err(reason) => {
+                rprintln!("REFUSED name={} {}", name, reason);
             }
         }
         drop(out);
@@ -377,17 +417,27 @@ fn main() -> ! {
         rprintln!("TIME name={} ok={} cycles={}", name, out.is_ok(), c.cycles);
     }
 
-    // Last, because one of them may exhaust the heap and end the run.
+    // Last, because before the nesting limit one of them exhausted the heap
+    // and ended the run. Still at 64 MHz with the instruction cache on.
     for (name, cbor) in HOSTILE {
         rprintln!("HOSTILE-START name={}", name);
+        let (ok, c) = measure(|| check(cbor));
+        rprintln!(
+            "CHECK name={} within_limit={} cycles={} stack_bytes={} heap_peak_bytes={}",
+            name,
+            ok,
+            c.cycles,
+            c.stack,
+            c.heap_peak
+        );
         let (out, c) = measure(|| decode(cbor));
         report(name, cbor, &out, &c);
         match &out {
             Ok(json) => {
                 rprintln!("HOSTILE-JSON name={} {}", name, json);
             }
-            Err(_) => {
-                rprintln!("HOSTILE-REFUSED name={}", name);
+            Err(reason) => {
+                rprintln!("HOSTILE-REFUSED name={} {}", name, reason);
             }
         }
     }
