@@ -1,0 +1,18 @@
+# Standalone workspace: the firmware builds for thumbv8m.main-none-eabihf,
+# the host command for the development machine. Not a member of the
+# repository root workspace.
+[workspace]
+resolver = "2"
+members = ["core", "host", "firmware"]
+default-members = ["core", "host"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+debug = 2

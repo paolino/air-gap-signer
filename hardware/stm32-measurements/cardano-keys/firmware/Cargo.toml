@@ -1,0 +1,22 @@
+[package]
+name = "cardano-keys-firmware"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "STM32H573 measurement firmware for Cardano key derivation and signing"
+
+[[bin]]
+name = "cardano-keys-firmware"
+test = false
+bench = false
+
+[dependencies]
+cardano-key-core = { path = "../core" }
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+cortex-m-semihosting = "0.5"
+rtt-target = "0.6"
+embassy-stm32 = { version = "*", features = ["stm32h573ii", "unstable-pac", "rt"] }
+curve25519-dalek = { version = "4", default-features = false }
+hmac = { version = "0.12", default-features = false }
+sha2 = { version = "0.10", default-features = false }

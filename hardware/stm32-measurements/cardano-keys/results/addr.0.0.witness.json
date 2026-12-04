@@ -1,0 +1,5 @@
+{
+    "type": "TxWitness ConwayEra",
+    "description": "Key Witness ShelleyEra",
+    "cborHex": "82582073fea80d424276ad0978d4fe5310e8bc2d485f5f6bb3bf87612989f112ad5a7d584059325e73d5618b376e025b4d08ae034bda06fada16165a27a623c3c48d38868f1800930a30785a009c192c43c1900770029c9fbc6a840b9b1b6fbb98e81cf10f"
+}
