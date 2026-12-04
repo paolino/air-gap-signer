@@ -129,7 +129,7 @@ fn metadatum_tx(form: MetadataForm, shape: Shape, whole: usize) -> Vec<u8> {
 fn native_script(levels: usize) -> Vec<u8> {
     let alls = (levels - 1) / 2;
     let mut out = [0x82, 0x01, 0x81].repeat(alls);
-    if levels % 2 == 0 {
+    if levels.is_multiple_of(2) {
         out.extend([0x82, 0x01, 0x80]);
     } else {
         out.extend([0x82, 0x00, 0x58, 28]);
