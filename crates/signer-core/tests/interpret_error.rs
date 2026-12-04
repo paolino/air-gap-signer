@@ -8,6 +8,11 @@ use signer_core::wasm_sandbox::{Sandbox, SandboxError, REFUSAL_REASON_MAX};
 /// returns 1024, `interpret` returns `interpret`, and `interpret_error`,
 /// when given, returns that pointer.
 fn module(interpret: i32, interpret_error: Option<i32>, data: &[u8]) -> Vec<u8> {
+    module_at(16, interpret, interpret_error, data)
+}
+
+/// Like [`module`], with `data` at offset `at`.
+fn module_at(at: i32, interpret: i32, interpret_error: Option<i32>, data: &[u8]) -> Vec<u8> {
     fn leb_u32(mut n: u32, out: &mut Vec<u8>) {
         loop {
             let byte = (n & 0x7f) as u8;
@@ -76,7 +81,9 @@ fn module(interpret: i32, interpret_error: Option<i32>, data: &[u8]) -> Vec<u8> 
         code.extend(returns(f.2));
     }
     section(10, code, &mut wasm);
-    let mut segment = vec![1, 0, 0x41, 16, 0x0b]; // memory 0 at i32.const 16
+    let mut segment = vec![1, 0, 0x41]; // one segment, memory 0, at i32.const
+    leb_i32(at, &mut segment);
+    segment.push(0x0b);
     leb_u32(data.len() as u32, &mut segment);
     segment.extend(data);
     section(11, segment, &mut wasm);
@@ -183,4 +190,23 @@ fn a_reason_that_is_not_utf8_is_an_error() {
         interpret(&wasm),
         Err(SandboxError::InvalidUtf8(_))
     ));
+}
+
+#[test]
+fn a_reason_within_the_bound_but_past_the_memory_end_is_refused_unread() {
+    // Eight bytes before the end of the page: the length (100, within the
+    // bound) is readable, the 100 bytes it announces are not there.
+    let end = 65_536;
+    let mut data = 100u32.to_le_bytes().to_vec();
+    data.extend(b"abcd");
+    let wasm = module_at(end - 8, 0, Some(end - 8), &data);
+    assert!(matches!(
+        interpret(&wasm),
+        Err(SandboxError::OutputOverflow(100))
+    ));
+    // The same place with a length that fits ends exactly at the memory's end.
+    let mut data = 4u32.to_le_bytes().to_vec();
+    data.extend(b"abcd");
+    let wasm = module_at(end - 8, 0, Some(end - 8), &data);
+    assert!(matches!(interpret(&wasm), Err(SandboxError::Refused(r)) if r == "abcd"));
 }

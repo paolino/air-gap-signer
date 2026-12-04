@@ -226,17 +226,23 @@ with the same stated reason. The count is over the whole transaction:
 
 Counting the whole transaction, rather than each datum and metadatum,
 needs no knowledge of where each era puts them and covers native scripts
-too. A datum therefore gets 256 less the levels around it:
+too. A nested item therefore gets 256 less the levels around it, which
+depend on the CBOR form the transaction uses:
 
-| Where | Levels around it | Its own depth allowed |
-|---|---:|---:|
-| inline datum (transaction, body, outputs, output, datum option, tag 24) | 6 | 250 |
-| datum in the witness set (transaction, witness set, tag 258, list) | 4 | 252 |
-| redeemer (transaction, witness set, redeemer map, value list) | 4 | 252 |
-| metadatum (transaction, tag 259, auxiliary data, metadata map) | 4 | 252 |
+| Where | Form | Levels around it | Its own depth allowed |
+|---|---|---:|---:|
+| inline datum | output map, datum option, tag 24 | 6 | 250 |
+| datum in the witness set | set, tag 258 / plain list | 4 / 3 | 252 / 253 |
+| redeemer | map (Conway) / list of entries | 4 / 4 | 252 |
+| metadatum | tag 259 (Alonzo on) / `[metadata, scripts]` (Mary) / map (Shelley) | 4 / 3 / 2 | 252 / 253 / 254 |
+| native script in the witness set | set, tag 258 / plain list | 4 / 3 | 252 / 253 |
+| native script as a reference script | output map, tag 24, `[0, script]` | 6 | 250 |
 
-`deep-nesting-tx`'s levels are the datum's own depth: its 1,041-level
-datum is a transaction 1,047 levels deep.
+`deep-nesting-tx`'s levels are the nested item's own depth; its metadata
+uses the Shelley map, so its 1,047-level metadatum is a transaction 1,049
+levels deep, and its 1,041-level datum one 1,047 levels deep. The tests
+(`interpreters/cardano-tx/tests/nesting.rs`) build each case at a whole
+transaction of 256 levels (reviewed) and 257 (refused).
 
 ### Why 256: mainnet
 
@@ -255,7 +261,7 @@ plus the 300 most recent blocks.
 | datum in the witness set | 17,151 | 10 | 14 | 19 |
 | redeemer | 25,599 | 2 | 10 | 27 |
 | metadatum | 52,624 | 0 | 5 | 11 |
-| native script | 6,321 | 3 | 3 | 5 |
+| native script (witness set and auxiliary data; reference scripts only in the whole count) | 6,321 | 3 | 3 | 5 |
 
 The deepest, 31 levels, are seven transactions whose redeemer nests 27
 levels in a recursive structure (one constructor pattern repeated four

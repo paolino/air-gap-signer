@@ -1,11 +1,9 @@
 //! Transactions nested deeper than `MAX_NESTING` levels are refused before
 //! decoding, with a stated reason; at the limit they are reviewed as
 //! before. Each input is the mainnet fixture `0a0f9d4c3b15` with one part
-//! replaced, so the levels around the nested item are known:
-//!
-//! - inline datum: transaction, body, outputs, output, datum option, tag 24;
-//! - metadatum: transaction, tag 259, auxiliary data, metadata map;
-//! - native script: transaction, witness set, script list (tag 258 adds one).
+//! replaced, and each builder takes the depth of the whole transaction:
+//! it puts the nested item under a known number of levels, which depends
+//! on the CBOR form chosen.
 
 mod common;
 
@@ -15,9 +13,6 @@ use serde_json::Value;
 use signer_core::wasm_sandbox::{Sandbox, SandboxError};
 use std::fs;
 use std::path::PathBuf;
-
-const INLINE_DATUM_AROUND: usize = 6;
-const METADATUM_AROUND: usize = 4;
 
 fn fixture() -> Vec<u8> {
     let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/0a0f9d4c3b15.cbor");
@@ -71,28 +66,49 @@ fn header(major: u8, n: usize) -> Vec<u8> {
     }
 }
 
-/// The fixture with its first inline datum replaced by `datum`.
-fn with_inline_datum(datum: &[u8]) -> Vec<u8> {
-    let tx = fixture();
-    // datum option [1, 24(bytes)]: 82 01 d8 18, then the byte string.
-    let at = tx
-        .windows(4)
-        .position(|w| w == [0x82, 0x01, 0xd8, 0x18])
-        .unwrap()
-        + 4;
-    let mut d = Decoder::new(&tx[at..]);
-    let old = d.bytes().unwrap().len();
-    let end = at + d.position();
-    assert_eq!(
-        end - old,
-        at + header(2, old).len(),
-        "one byte-string header"
-    );
-    [&tx[..at], &header(2, datum.len()), datum, &tx[end..]].concat()
+/// Where the fixture's inline datum is: the start of its datum option
+/// entry (the key 2) and the end of its tag-24 byte string.
+fn datum_entry(tx: &[u8]) -> (usize, usize) {
+    // key 2, datum option [1, 24(bytes)]: 02 82 01 d8 18, then the bytes.
+    let key = tx
+        .windows(5)
+        .position(|w| w == [0x02, 0x82, 0x01, 0xd8, 0x18])
+        .unwrap();
+    let mut d = Decoder::new(&tx[key + 5..]);
+    d.bytes().unwrap();
+    (key, key + 5 + d.position())
 }
 
-/// The fixture with its auxiliary data replaced by `259({0: {0: metadatum}})`.
-fn with_metadatum(metadatum: &[u8]) -> Vec<u8> {
+/// The fixture with its inline datum's bytes replaced by `datum`, under
+/// six levels: transaction, body, outputs, output, datum option, tag 24.
+fn with_inline_datum(datum: &[u8]) -> Vec<u8> {
+    let tx = fixture();
+    let (key, end) = datum_entry(&tx);
+    let entry = [
+        &[0x02, 0x82, 0x01, 0xd8, 0x18],
+        &header(2, datum.len())[..],
+        datum,
+    ]
+    .concat();
+    [&tx[..key], &entry, &tx[end..]].concat()
+}
+
+/// An inline datum of `shape` making the transaction `whole` levels deep.
+fn inline_datum_tx(shape: Shape, whole: usize) -> Vec<u8> {
+    with_inline_datum(&data(shape, whole - 6))
+}
+
+#[derive(Clone, Copy, Debug)]
+enum MetadataForm {
+    /// Alonzo onwards: `259({0: {label: metadatum}})`, four levels around.
+    Tagged,
+    /// Shelley: `{label: metadatum}`, two levels around.
+    Map,
+}
+
+/// The fixture with its auxiliary data replaced by one metadatum of
+/// `shape` under label 0, making the transaction `whole` levels deep.
+fn metadatum_tx(form: MetadataForm, shape: Shape, whole: usize) -> Vec<u8> {
     let tx = fixture();
     let mut d = Decoder::new(&tx);
     assert_eq!(d.array().unwrap(), Some(4));
@@ -100,18 +116,39 @@ fn with_metadatum(metadatum: &[u8]) -> Vec<u8> {
         d.skip().unwrap();
     }
     let at = d.position();
-    [
-        &tx[..at],
-        &[0xd9, 0x01, 0x03, 0xa1, 0x00, 0xa1, 0x00],
-        metadatum,
-    ]
-    .concat()
+    let (around, prefix): (usize, &[u8]) = match form {
+        MetadataForm::Tagged => (4, &[0xd9, 0x01, 0x03, 0xa1, 0x00, 0xa1, 0x00]),
+        MetadataForm::Map => (2, &[0xa1, 0x00]),
+    };
+    [&tx[..at], prefix, &data(shape, whole - around)].concat()
 }
 
-/// The fixture with its witness set replaced by one native script,
-/// `all` nested `alls` times around a key hash; with `as_set`, the script
-/// list is tagged 258.
-fn with_native_script(alls: usize, as_set: bool) -> Vec<u8> {
+/// A native script `levels` deep: `all [all [... k]]`, two levels per
+/// `all`; the innermost is a key hash (one level) or, for an even depth,
+/// an empty `all []` (two levels).
+fn native_script(levels: usize) -> Vec<u8> {
+    let alls = (levels - 1) / 2;
+    let mut out = [0x82, 0x01, 0x81].repeat(alls);
+    if levels % 2 == 0 {
+        out.extend([0x82, 0x01, 0x80]);
+    } else {
+        out.extend([0x82, 0x00, 0x58, 28]);
+        out.extend([0x11; 28]);
+    }
+    out
+}
+
+#[derive(Clone, Copy, Debug)]
+enum ScriptsForm {
+    /// `{1: [script]}`: three levels around.
+    List,
+    /// `{1: 258([script])}`: four levels around.
+    Set,
+}
+
+/// The fixture with its witness set replaced by one native script, making
+/// the transaction `whole` levels deep.
+fn witness_script_tx(form: ScriptsForm, whole: usize) -> Vec<u8> {
     let tx = fixture();
     let mut d = Decoder::new(&tx);
     d.array().unwrap();
@@ -119,15 +156,28 @@ fn with_native_script(alls: usize, as_set: bool) -> Vec<u8> {
     let at = d.position();
     d.skip().unwrap();
     let end = d.position();
-    let mut witnesses = vec![0xa1, 0x01];
-    if as_set {
-        witnesses.extend([0xd9, 0x01, 0x02]);
-    }
-    witnesses.push(0x81);
-    witnesses.extend([0x82, 0x01, 0x81].repeat(alls)); // [1, [script]]: all
-    witnesses.extend([0x82, 0x00, 0x58, 28]); // [0, key hash]: pubkey
-    witnesses.extend([0x11; 28]);
+    let (around, prefix): (usize, &[u8]) = match form {
+        ScriptsForm::List => (3, &[0xa1, 0x01, 0x81]),
+        ScriptsForm::Set => (4, &[0xa1, 0x01, 0xd9, 0x01, 0x02, 0x81]),
+    };
+    let witnesses = [prefix, &native_script(whole - around)].concat();
     [&tx[..at], &witnesses, &tx[end..]].concat()
+}
+
+/// The fixture with its inline datum replaced by a reference script,
+/// `3: 24(<<[0, native script]>>)`: six levels around the native script
+/// (transaction, body, outputs, output, tag 24, the script's list).
+fn reference_script_tx(whole: usize) -> Vec<u8> {
+    let tx = fixture();
+    let (key, end) = datum_entry(&tx);
+    let script = [&[0x82, 0x00][..], &native_script(whole - 6)].concat();
+    let entry = [&[0x03, 0xd8, 0x18], &header(2, script.len())[..], &script].concat();
+    [&tx[..key], &entry, &tx[end..]].concat()
+}
+
+fn assert_reviewed(tx: &[u8], what: &str) {
+    describe(tx).unwrap_or_else(|e| panic!("{what}: review: {e}"));
+    conway_preview(tx).unwrap_or_else(|e| panic!("{what}: Cardano preview: {e}"));
 }
 
 fn assert_refused(tx: &[u8], what: &str) {
@@ -147,42 +197,58 @@ fn the_limit_is_256_levels() {
 #[test]
 fn an_inline_datum_at_the_limit_is_reviewed_and_one_over_is_refused() {
     for shape in [Shape::Lists, Shape::Maps, Shape::Constructors] {
-        let depth = MAX_NESTING - INLINE_DATUM_AROUND;
-        let datum = data(shape, depth);
-        let review = describe(&with_inline_datum(&datum))
-            .unwrap_or_else(|e| panic!("{shape:?} at the limit: {e}"));
-        let shown: Vec<_> = review["outputs"]
+        let tx = inline_datum_tx(shape, MAX_NESTING);
+        assert_reviewed(&tx, &format!("{shape:?} at 256"));
+        let datum = data(shape, MAX_NESTING - 6);
+        let shown: Vec<_> = describe(&tx).unwrap()["outputs"]
             .as_array()
             .unwrap()
             .iter()
-            .filter_map(|o| o.get("inline_datum"))
+            .filter_map(|o| o.get("inline_datum").cloned())
             .collect();
-        assert_eq!(shown, [&hex::encode(&datum)], "{shape:?}");
+        assert_eq!(shown, [hex::encode(&datum)], "{shape:?}");
         assert_refused(
-            &with_inline_datum(&data(shape, depth + 1)),
-            &format!("{shape:?} one over"),
+            &inline_datum_tx(shape, MAX_NESTING + 1),
+            &format!("{shape:?} at 257"),
         );
     }
 }
 
 #[test]
 fn a_metadatum_at_the_limit_is_reviewed_and_one_over_is_refused() {
-    for shape in [Shape::Lists, Shape::Maps] {
-        let depth = MAX_NESTING - METADATUM_AROUND;
-        describe(&with_metadatum(&data(shape, depth)))
-            .unwrap_or_else(|e| panic!("{shape:?} at the limit: {e}"));
-        assert_refused(
-            &with_metadatum(&data(shape, depth + 1)),
-            &format!("{shape:?} one over"),
-        );
+    for form in [MetadataForm::Tagged, MetadataForm::Map] {
+        for shape in [Shape::Lists, Shape::Maps] {
+            let what = format!("{form:?} {shape:?}");
+            assert_reviewed(
+                &metadatum_tx(form, shape, MAX_NESTING),
+                &format!("{what} at 256"),
+            );
+            assert_refused(
+                &metadatum_tx(form, shape, MAX_NESTING + 1),
+                &format!("{what} at 257"),
+            );
+        }
     }
 }
 
 #[test]
 fn a_native_script_at_the_limit_is_reviewed_and_one_over_is_refused() {
-    // 3 levels around, 2 per `all`, 1 for the key hash: 126 alls is 256.
-    describe(&with_native_script(126, false)).unwrap();
-    assert_refused(&with_native_script(126, true), "257 levels");
+    for form in [ScriptsForm::List, ScriptsForm::Set] {
+        assert_reviewed(
+            &witness_script_tx(form, MAX_NESTING),
+            &format!("{form:?} at 256"),
+        );
+        assert_refused(
+            &witness_script_tx(form, MAX_NESTING + 1),
+            &format!("{form:?} at 257"),
+        );
+    }
+}
+
+#[test]
+fn a_reference_script_inside_tag_24_counts_like_the_rest() {
+    assert_reviewed(&reference_script_tx(MAX_NESTING), "at 256");
+    assert_refused(&reference_script_tx(MAX_NESTING + 1), "at 257");
 }
 
 #[test]
@@ -203,9 +269,9 @@ fn the_measured_deep_inputs_are_refused() {
 
 #[test]
 fn a_native_script_10001_levels_deep_is_refused() {
-    let tx = with_native_script(5000, false);
+    let tx = witness_script_tx(ScriptsForm::List, 10_004);
     assert!(tx.len() > 16_000);
-    assert_refused(&tx, "10,001 levels");
+    assert_refused(&tx, "10,001-level script");
 }
 
 #[test]
@@ -226,28 +292,62 @@ fn the_largest_well_formed_input_is_still_reviewed() {
 }
 
 #[test]
+fn depth_reached_before_the_input_is_cut_off_is_refused_before_decoding() {
+    // The transaction ends inside the metadatum's lists, past the 257th
+    // level: the decoder would fail on the missing bytes; the check
+    // refuses first.
+    let tx = metadatum_tx(MetadataForm::Tagged, Shape::Lists, MAX_NESTING + 1);
+    assert_refused(&tx[..tx.len() - 1], "cut after the 257th level");
+    // Cut before the 257th level, the decoder's own error stands.
+    let cut = &tx[..tx.len() - 3];
+    assert!(describe(cut)
+        .unwrap_err()
+        .starts_with("not a Cardano transaction"));
+}
+
+#[test]
+fn depth_reached_inside_malformed_embedded_cbor_is_refused_before_decoding() {
+    // An inline datum of 251 opening lists and nothing else: not a datum,
+    // but its 251st list is the transaction's 257th level.
+    assert_refused(&with_inline_datum(&[0x81; 251]), "251 open lists");
+    // 250 open lists stay within the limit and are left to the decoder.
+    let error = describe(&with_inline_datum(&[0x81; 250])).unwrap_err();
+    assert_ne!(error, refusal());
+}
+
+#[test]
 fn the_wasm_path_reviews_and_refuses_the_same_transactions_for_the_same_reason() {
     let sandbox = Sandbox::new().unwrap();
     let module = sandbox.load_module(&common::module()).unwrap();
 
-    let at_limit = with_inline_datum(&data(Shape::Lists, MAX_NESTING - INLINE_DATUM_AROUND));
+    let at_limit = inline_datum_tx(Shape::Lists, MAX_NESTING);
     let json = module.interpret(&at_limit).unwrap();
     assert_eq!(
         serde_json::from_str::<Value>(&json).unwrap(),
         describe(&at_limit).unwrap()
     );
 
-    let over = |shape| with_inline_datum(&data(shape, MAX_NESTING - INLINE_DATUM_AROUND + 1));
+    let over = MAX_NESTING + 1;
     let refused = [
-        ("datum of lists, 257", over(Shape::Lists)),
-        ("datum of maps, 257", over(Shape::Maps)),
-        ("datum of constructors, 257", over(Shape::Constructors)),
+        ("datum of lists, 257", inline_datum_tx(Shape::Lists, over)),
+        ("datum of maps, 257", inline_datum_tx(Shape::Maps, over)),
+        (
+            "datum of constructors, 257",
+            inline_datum_tx(Shape::Constructors, over),
+        ),
         (
             "metadatum, 257",
-            with_metadatum(&data(Shape::Maps, MAX_NESTING - METADATUM_AROUND + 1)),
+            metadatum_tx(MetadataForm::Tagged, Shape::Maps, over),
         ),
-        ("native script, 257", with_native_script(126, true)),
-        ("native script, 10,001", with_native_script(5000, false)),
+        (
+            "native script, 257",
+            witness_script_tx(ScriptsForm::Set, over),
+        ),
+        ("reference script, 257", reference_script_tx(over)),
+        (
+            "native script, 10,001",
+            witness_script_tx(ScriptsForm::List, 10_004),
+        ),
         ("datum, 4,541", footprint_input("deep-datum-6000.cbor")),
         ("datum, 14,925", footprint_input("deep-datum-16384.cbor")),
         (
