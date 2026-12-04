@@ -184,7 +184,9 @@ and after the decoder change has the same SHA-256, `987c7ad3…7ad44`.
 The USB host is untrusted, so a transaction can be built to be expensive.
 Plutus data (inline datums) and metadata nest; `deep-nesting-tx` builds
 transactions whose inline datum, or metadata, is a list nested as deeply
-as the size allows.
+as the size allows. Native scripts nest too (`all [all [...]]`).
+
+### Before the bound
 
 | Input | Levels | Pi (WASM sandbox) | Board |
 |---|---:|---|---|
@@ -202,13 +204,69 @@ its own stack of frames in a vector on the heap, and that vector doubles
 as the nesting deepens. Some recursion remains elsewhere: the stack grows
 too, from 11,432 bytes to 31,920 at 1,041 levels. On the Pi, nesting of 4,541 levels is shown and
 7,541 refused (the sandbox's 10 million fuel units run out); the exact
-threshold was not located.
+threshold was not located. A native script nested 10,001 levels (16,489 B)
+was shown by the host decoder and by the Pi's WASM path alike.
 
 So for depths between roughly 1,000 and 7,500 levels the two signers
-differ: the Pi shows a review, the board stops. Making them agree needs a
-depth bound that both apply before decoding, which is a decision for the
-review binding ([issue 10](https://github.com/paolino/air-gap-signer/issues/10)).
-Real datums are a few levels deep.
+differ: the Pi shows a review, the board stops.
+
+### The bound: 256 levels
+
+Both signers now refuse, before decoding, a transaction whose CBOR nests
+deeper than **256 levels** ([issue 59](https://github.com/paolino/air-gap-signer/issues/59)),
+with the same stated reason. The count is over the whole transaction:
+
+- a leaf (integer, byte or text string, simple value, float) is level 0;
+- an array, a map or a tag is one level above the deepest item it holds;
+  map keys count like values; a Plutus constructor `121([...])` is two
+  levels, the tag and its list;
+- a byte string under tag 24 holds embedded CBOR (an inline datum, a
+  reference script): its content is counted as the item inside the tag;
+- the transaction is refused if any item is deeper than 256.
+
+Counting the whole transaction, rather than each datum and metadatum,
+needs no knowledge of where each era puts them and covers native scripts
+too. A datum therefore gets 256 less the levels around it:
+
+| Where | Levels around it | Its own depth allowed |
+|---|---:|---:|
+| inline datum (transaction, body, outputs, output, datum option, tag 24) | 6 | 250 |
+| datum in the witness set (transaction, witness set, tag 258, list) | 4 | 252 |
+| redeemer (transaction, witness set, redeemer map, value list) | 4 | 252 |
+| metadatum (transaction, tag 259, auxiliary data, metadata map) | 4 | 252 |
+
+`deep-nesting-tx`'s levels are the datum's own depth: its 1,041-level
+datum is a transaction 1,047 levels deep.
+
+### Why 256: mainnet
+
+46,434 mainnet transactions, every transaction of 3,550 sampled
+blocks (3,292 of them hold transactions), read as raw CBOR from the public Koios API (`/blocks`, `/block_txs`, `/tx_cbor`)
+on 2026-12-04 and measured with the count above
+([`survey/`](https://github.com/paolino/air-gap-signer/tree/main/hardware/stm32-measurements/decoder-footprint/survey)).
+Blocks were drawn at random (seeds 59 and 60): 3,100 over the Alonzo era
+to the tip (block 14,285,728) and 150 over the Shelley to Mary eras,
+plus the 300 most recent blocks.
+
+| Measure | Items | Median | 99th percentile | Deepest |
+|---|---:|---:|---:|---:|
+| whole transaction | 46,434 | 7 | 18 | **31** |
+| inline datum | 11,933 | 5 | 12 | 22 |
+| datum in the witness set | 17,151 | 10 | 14 | 19 |
+| redeemer | 25,599 | 2 | 10 | 27 |
+| metadatum | 52,624 | 0 | 5 | 11 |
+| native script | 6,321 | 3 | 3 | 5 |
+
+The deepest, 31 levels, are seven transactions whose redeemer nests 27
+levels in a recursive structure (one constructor pattern repeated four
+times, as in `fc24d0f20c46cefd0c505df63c85a34ee44f4e6e463c8956ea652f8027782f8a`):
+such depth grows with the data. 256 is eight times the deepest seen and a
+quarter of the 1,041 levels the board already reviewed before the bound.
+
+### After the bound
+
+To be measured on the board: stack and heap high-water at 256 levels,
+the refusal at 257, and the check's own stack cost.
 
 ## What had to change
 
@@ -298,6 +356,18 @@ cargo run -p decoder-footprint-reference --bin size-limit-tx -- \
 cargo run -p decoder-footprint-reference --bin deep-nesting-tx -- \
   datum interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor $D/inputs/deep-datum-2500.cbor 2500
 # likewise metadata, and sizes 6000 and 16384
+```
+
+The mainnet survey behind the bound (network access to the public Koios
+API; the report's two runs used tips 14,285,701 and 14,285,728, and a
+different tip draws different blocks):
+
+```sh
+py="nix shell nixpkgs#python3 -c python3 -I"
+$py $D/survey/nesting_survey.py seed59 59 600 150 300
+$py $D/survey/nesting_survey.py seed60 60 2500 0 0
+cat seed59/results.jsonl seed60/results.jsonl > all.jsonl
+$py $D/survey/summarize.py all.jsonl   # summary-2026-12-04.txt
 ```
 
 ## Inputs
