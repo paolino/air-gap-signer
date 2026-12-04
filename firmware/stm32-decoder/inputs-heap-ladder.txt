@@ -1,0 +1,11 @@
+# Transactions of one output carrying as many assets as fit (policies of 256
+# one-byte names), at growing sizes, to find where the board's heap runs
+# out: it stops at most-assets-11999 (board run of 2026-12-04). Build with
+# STM32_DECODER_INPUTS=inputs-heap-ladder.txt. Format as in inputs.txt.
+most-assets-5999 firmware/stm32-decoder/inputs/most-assets-5999.cbor measured
+most-assets-6998 firmware/stm32-decoder/inputs/most-assets-6998.cbor measured
+most-assets-8000 firmware/stm32-decoder/inputs/most-assets-8000.cbor measured
+most-assets-8998 firmware/stm32-decoder/inputs/most-assets-8998.cbor measured
+most-assets-9998 firmware/stm32-decoder/inputs/most-assets-9998.cbor measured
+most-assets-11000 firmware/stm32-decoder/inputs/most-assets-11000.cbor measured
+most-assets-11999 firmware/stm32-decoder/inputs/most-assets-11999.cbor measured
