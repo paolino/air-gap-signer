@@ -1,0 +1,5 @@
+image                  flash-bytes static-ram-bytes
+baseline                    10736       4168
+sign-only                   95092       4168
+phrase-to-signature        142984       4168
+cardano-keys-firmware      213940       4504

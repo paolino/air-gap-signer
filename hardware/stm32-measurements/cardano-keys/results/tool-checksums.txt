@@ -1,0 +1,3 @@
+# Release binaries used for the known-answer comparison (sha256, as published with each release)
+2752e0e4d96f30dad3da06bb96d0be4fab5055bb97048e5b0a7ccebc1218aba7  cardano-address-4.1.0-linux.tar.gz
+08c8dc4efec91bbd0802906d6e8da7ce90394c1dc6f303bc2889702a3825f12b  cardano-cli-11.7.0.0-x86_64-linux.tar.gz

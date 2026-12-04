@@ -1,0 +1,33 @@
+Controls: each check below was run against a deliberately wrong input or a
+mutated build, to show that it can fail. Recorded 2026-12-04.
+
+known-answer/compare.sh (expected.txt from cardano-address 4.1.0 and cardano-cli 11.7.0.0)
+  host report, unchanged                                   exit 0   22 of 22 lines equal
+  board log (results/board-run.log), unchanged             exit 0   22 of 22 lines equal
+  host report, first signature digit 5 -> 6                exit 1   1 line differs
+  host report, root_xsk line removed                       exit 1   1 line missing
+  board log, one character of addr_xvk.0.1442 changed     exit 1
+  build with child index hashed big-endian                 exit 1   36 lines differ (all derived keys,
+                                                                    addresses, signature; CIP-3 lines equal)
+  build signing with the clamped scalar (RFC 8032 style)   exit 0   no difference: see note below
+
+  Note on the clamped scalar: clamping clears the three low bits and bit 255
+  and sets bit 254. A CIP-3 root scalar already has that form, and each
+  derivation step adds 8*zL < 2^227, so along CIP-1852 paths the derived
+  scalar keeps it. Clamping is therefore a no-op for these keys and the
+  comparison cannot see it; this is a property of the keys, not a defect of
+  the check.
+
+cargo test -p cardano-key-core (published vectors and the cardano-cli signature)
+  unchanged                                  3 passed
+  child index hashed big-endian              golden_derivation_and_address FAILED, signature_matches_cardano_cli FAILED
+  nonce prefix taken from the chain code     signature_matches_cardano_cli FAILED
+  PBKDF2 with 2048 rounds instead of 4096    all 3 FAILED
+
+Board instruments (results/board-run.log)
+  stack scanner, deliberate live copy of a secret       residue.control.live-copy.child.kl=1
+  stack scanner, same copy after its frame returned     residue.control.after-return.child.kl=0
+      (the scanner's own frame reuses that stack: counts are lower bounds)
+  every scan taken right after a fresh paint             0, 19 of 19 lines
+  timing instrument, variable-time double scalar         spread 21,992 cycles across 8 keys; the per-key
+      multiplication from curve25519-dalek               value repeats in both passes within 4 cycles

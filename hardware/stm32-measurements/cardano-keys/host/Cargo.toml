@@ -1,0 +1,10 @@
+[package]
+name = "cardano-keys-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Prints the same derivation and signature lines as the board firmware, on the development machine"
+
+[dependencies]
+cardano-key-core = { path = "../core" }
+hex = "0.4"

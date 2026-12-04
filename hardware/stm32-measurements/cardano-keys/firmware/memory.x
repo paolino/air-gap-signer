@@ -1,0 +1,7 @@
+/* STM32H573IIK3Q (STM32H573I-DK): 2 MiB flash, SRAM1 256 KiB.
+   Only SRAM1 is used so the stack scan never touches SRAM2/SRAM3. */
+MEMORY
+{
+  FLASH : ORIGIN = 0x08000000, LENGTH = 2048K
+  RAM   : ORIGIN = 0x20000000, LENGTH = 256K
+}

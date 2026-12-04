@@ -1,0 +1,119 @@
+1796387570.662273013      Finished in 2.22s
+1796387570.675834640 board.sysclk-source=PLL1_P board.pll1.source=HSI board.pll1.prediv=DIV16 board.pll1.mul=MUL125 board.pll1.divp=DIV2 board.icache=true board.flash-latency=5
+1796387570.677737563 12:32:50.674: board.stack-region=0x20001198..0x20040000 board.stack-bytes=257640
+1796387570.679435109 12:32:50.674: clock-check.mark0 cycles=0
+1796387572.698565821 12:32:52.696: clock-check.mark1 cycles=500000000
+1796387582.709285810 12:33:02.706: clock-check.mark2 cycles=3000000000
+1796387582.711534875 12:33:02.706: known-answer.begin
+1796387584.124396996 12:33:04.122: cip3.master=c065afd2832cd8b087c4d9ab7011f481ee1e0721e78ea5dd609f3ab3f156d245d176bd8fd4ec60b4731c3918a2a72a0226c0cd119ec35b47e4d55884667f552a23f7fdcd4a10c6cd2c7393ac61d877873e248f417634aa3d812af327ffe9d620
+1796387585.440780629 12:33:05.438: cip3.master.passphrase-foo=70531039904019351e1afb361cd1b312a4d0565d4ff9f8062d38acf4b15cce41d7b5738d9c893feea55512a3004acb0d222c35d3e3d5cde943a15a9824cbac59443cf67e589614076ba01e354b1a432e0e6db3b59e37fc56b5fb0222970a010e
+1796387586.760272639 12:33:06.758: root_xsk=root_xsk1vzrzr76vqyqlavclduhawqvtae2pq8lk0424q7t8rzfjyhhp530zxv2fwq5a3pd4vdzqtu6s2zxdjhww8xg4qwcs7y5dqne5k7mz27p6rcaath83rl20nz0v9nwdaga9fkufjuucza8vmny8qpkzwstk5qh7s88m
+1796387586.761870017 12:33:06.758: acct_xsk.0=acct_xsk12phl7y4uv58mne08me5szrwly2gn6jasqmkvcrndq762q68p5302z24gdf365klhll2a5f357k7nc4kpaq7j6agr5m22jq4jwlfv6l505h7dg64an4rdfk9f028nge0zcn508jw6m8lkdq36zc0v4h9xqsm27syf
+1796387586.763565319 12:33:06.758: acct_xsk.1=acct_xsk1ppjrs9d7yh6qzmzng34nyh5ysx4uzewz09ndyjudgep0x6lp530vzh0gmwrt53p3h55l8ect5cw95ejpgj667eawewrcmrf2ajda4mzxlzpf2w63cwazlp9226pr4m6s35lawkmrqv8gf8ycl0ernjf69vyva4mc
+1796387586.765398972 12:33:06.758: acct_xvk.0=acct_xvk1eame4ge0x5yrwpuqs5eyw89kfmjpgfkfh02xzdx6c2k9k2swcr5clf0u634tm82x6nv2j750x3j7938g70ya4k0lv6pr59s7etw2vpqgfmule
+1796387586.767192419 12:33:06.758: stake_xvk.0=stake_xvk19szpe8r2va4v2nf9ut7uu3x9vkq7x94wgwkuf3alzlery9xcmzf2h0k8k29kz4pafv2qrgdmtduewu9hnawtf8h8c5u7tehyavz8xecls0yr8
+1796387586.768731577 12:33:06.758: addr_xsk.0.0=addr_xsk1hqf6v2lvhfn5mr3fe6g8ac6n8a3z6s0p24mg6kre8jadxulp530y07wjp2ml0zcz8gk0xc7zy96qp2xxtr0arjq9038k9dhkw3k3cswawhs4fkjp00kwc4wd6fynyaz5zw8ssggs9974apatyhs4ltg4puw0nn7y
+1796387586.770350315 12:33:06.758: addr_xvk.0.0=addr_xvk1w0l2sr2zgfm26ztc6nl9xy8ghsk5sh6ldwemlpmp9xylzy4dtf7a6a0p2ndyz7lva32um5jfxf69gyu0pqs3q2tat6r6kf0pt7k32rcuhjq9l
+1796387586.772325334 12:33:06.758: enterprise.testnet.0.0=addr_test1vz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzerspjrlsz
+1796387586.774690507 12:33:06.758: base.testnet.0.0.stake.0=addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwq2ytjqp
+1796387586.776350733 12:33:06.758: addr_xsk.0.1=addr_xsk1up30yhwmkujfkjd2rvy99z7qg7mdpqd8n7vehsyvfq20zulp530weme6mjk3yuqkynms9tr23wqczk94npvnp4r8l2vrq36l8vudk8lh4vfx72yymwg9n7sfe2pmu6ut6qjsgf4wkcser0wesc290w9ujykv4t85
+1796387586.777795433 12:33:06.758: addr_xvk.0.1=addr_xvk17cn2hzr7kh6qk5pyv0x09mz6wvgkwmhfuh24cjfqtx3kds956jsl02cjdu5gfkust8aqnj5rhe4ch5p9qsn2ad3pjx7anps527uteygezrt4z
+1796387586.779504982 12:33:06.759: enterprise.testnet.0.1=addr_test1vz7svwszky8gcmhrfza7a89z9u0dfzd3l7h23sqlc5yml7cymk3qm
+1796387586.780621615 12:33:06.759: base.testnet.0.1.stake.0=addr_test1qz7svwszky8gcmhrfza7a89z9u0dfzd3l7h23sqlc5yml7ejcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwqcqrvr0
+1796387586.865287925 12:33:06.863: addr_xsk.0.1442=addr_xsk14qtc6t6wfzk4jvdp0k8d9jp0xtlmhkh8el98nfnqwr5kqulp530vmhqefsml4rsntysxu057jecdq0l3gmzs6c8nv5mvjn5aesmklzqepr3e4n4ca0p23tm57dwkw4ws46cz2mmdx3jnxtxy8zqyfekftvz8x0yj
+1796387586.866793610 12:33:06.863: addr_xvk.0.1442=addr_xvk1l7vftt4ayg29thue83m2crav65wqzak2v9v7lryjnnphq88rsrr3jz8rnt8t367z4zhhfu6ava2apt4sy4hk6dr9xvkvgwyqgnnvjkcyq26mk
+1796387586.868443557 12:33:06.863: enterprise.testnet.0.1442=addr_test1vrlrt7d6ssjdr6kjykk5xtvcwdhysw3455ukq58mlakmwtqsh96f9
+1796387586.869909948 12:33:06.863: base.testnet.0.1442.stake.0=addr_test1qrlrt7d6ssjdr6kjykk5xtvcwdhysw3455ukq58mlakmwtpjcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwqhznv7v
+1796387586.871570675 12:33:06.863: witness.0.0.vkey=73fea80d424276ad0978d4fe5310e8bc2d485f5f6bb3bf87612989f112ad5a7d
+1796387586.872793247 12:33:06.863: witness.0.0.signature=59325e73d5618b376e025b4d08ae034bda06fada16165a27a623c3c48d38868f1800930a30785a009c192c43c1900770029c9fbc6a840b9b1b6fbb98e81cf10f
+1796387586.874269396 12:33:06.863: witness.0.0.verifies=true
+1796387586.875689690 12:33:06.863: known-answer.end
+1796387586.876988817 12:33:06.863: time.phrase-to-entropy.12-words.cycles=36605 time.phrase-to-entropy.12-words.microseconds=146
+1796387588.182304388 12:33:08.180: time.master-key.pbkdf2-4096.cycles=335685310 time.master-key.pbkdf2-4096.microseconds=1342741
+1796387588.184286680 12:33:08.180: time.derive.account.3-hardened.cycles=498386 time.derive.account.3-hardened.microseconds=1993
+1796387588.185556221 12:33:08.180: time.derive.one-soft.cycles=838234 time.derive.one-soft.microseconds=3352
+1796387588.186840769 12:33:08.180: time.derive.one-soft.second.cycles=838244 time.derive.one-soft.second.microseconds=3352
+1796387588.187796950 12:33:08.180: time.derive.one-hardened.cycles=165537 time.derive.one-hardened.microseconds=662
+1796387588.188737090 12:33:08.180: time.public-key.cycles=673098 time.public-key.microseconds=2692
+1796387588.189498834 12:33:08.180: time.sign.32-byte-message.cycles=1397379 time.sign.32-byte-message.microseconds=5589
+1796387588.190645313 12:33:08.180: time.verify.cycles=1904406 time.verify.microseconds=7617
+1796387588.191710478 12:33:08.180: time.verify.result=true
+1796387589.599646248 12:33:09.596: time.phrase-to-signature.cycles=339295469 time.phrase-to-signature.microseconds=1357181
+1796387589.601632018 12:33:09.596: time.phrase-to-signature.same-signature=true
+1796387589.603280942 12:33:09.596: constant-time.begin keys=8
+1796387589.604885914 12:33:09.596: constant-time.derive-hardened.key-order.cycles=[165527, 165527, 165527, 165527, 165527, 165527, 165527, 165527]
+1796387589.607116725 12:33:09.596: constant-time.derive-hardened.reverse-order.cycles=[165527, 165527, 165527, 165527, 165527, 165527, 165527, 165527]
+1796387589.608466827 12:33:09.596: constant-time.derive-hardened.spread=0
+1796387589.701537861 12:33:09.699: constant-time.derive-soft.key-order.cycles=[838231, 838231, 838231, 838231, 838231, 838231, 838231, 838233]
+1796387589.703014412 12:33:09.699: constant-time.derive-soft.reverse-order.cycles=[838231, 838231, 838231, 838231, 838231, 838231, 838231, 838284]
+1796387589.704751262 12:33:09.699: constant-time.derive-soft.spread=53
+1796387589.706237260 12:33:09.699: constant-time.public-key.key-order.cycles=[672878, 672878, 672878, 672878, 672878, 672878, 672878, 672878]
+1796387589.707983538 12:33:09.699: constant-time.public-key.reverse-order.cycles=[672878, 672878, 672878, 672878, 672878, 672878, 672878, 672878]
+1796387589.709511886 12:33:09.699: constant-time.public-key.spread=0
+1796387589.904889003 12:33:09.903: constant-time.sign.key-order.cycles=[1397333, 1397333, 1397333, 1397333, 1397333, 1397333, 1397333, 1397333]
+1796387589.906295231 12:33:09.903: constant-time.sign.reverse-order.cycles=[1397333, 1397333, 1397333, 1397335, 1397333, 1397333, 1397333, 1397333]
+1796387589.908263848 12:33:09.903: constant-time.sign.spread=2
+1796387590.109270445 12:33:10.107: constant-time.control.vartime-double-scalar-mul.key-order.cycles=[1660648, 1667683, 1664449, 1645691, 1658134, 1662644, 1665111, 1658081]
+1796387590.110858125 12:33:10.107: constant-time.control.vartime-double-scalar-mul.reverse-order.cycles=[1660648, 1667681, 1664449, 1645695, 1658134, 1662644, 1665111, 1658081]
+1796387590.112088922 12:33:10.107: constant-time.control.vartime-double-scalar-mul.spread=21992
+1796387606.171005264 12:33:26.168: constant-time.master-key.key-order.cycles=[335685312, 335685315, 335685312, 335685318]
+1796387606.172851100 12:33:26.168: constant-time.master-key.reverse-order.cycles=[335685316, 335685317, 335685320, 335685310]
+1796387606.174766857 12:33:26.168: constant-time.master-key.spread=10
+1796387606.176142106 12:33:26.168: constant-time.phrase-to-entropy.15-words.key-order.cycles=[42504, 42916]
+1796387606.177927698 12:33:26.168: constant-time.phrase-to-entropy.15-words.reverse-order.cycles=[42518, 42068]
+1796387606.179297618 12:33:26.168: constant-time.phrase-to-entropy.15-words.spread=848
+1796387606.180828680 12:33:26.168: constant-time.end
+1796387606.182232544 12:33:26.168: stack.idle.bytes=328
+1796387607.586539891 12:33:27.584: stack.master-key.bytes=2272
+1796387607.588481237 12:33:27.584: stack.derive-two-soft.bytes=2516
+1796387607.590477595 12:33:27.584: stack.sign.bytes=2988
+1796387607.592084581 12:33:27.584: residue.control.before.child.kl=0
+1796387607.593367707 12:33:27.584: residue.control.after-return.child.kl=0
+1796387607.594794183 12:33:27.584: residue.control.live-copy.child.kl=1
+1796387607.596258370 12:33:27.584: residue.master-key.before.entropy=0
+1796387607.597514966 12:33:27.584: residue.master-key.before.root.kl=0
+1796387607.599243080 12:33:27.584: residue.master-key.before.root.kr=0
+1796387607.600564498 12:33:27.584: residue.master-key.before.root.chain-code=0
+1796387609.001450498 12:33:28.999: residue.master-key.entropy=1
+1796387609.003476412 12:33:28.999: residue.master-key.root.kl=1
+1796387609.005146717 12:33:28.999: residue.master-key.root.kr=1
+1796387609.006679343 12:33:28.999: residue.master-key.root.chain-code=1
+1796387609.104595344 12:33:29.103: residue.derive-two-soft.before.account.kl=0
+1796387609.106266320 12:33:29.103: residue.derive-two-soft.before.account.kr=0
+1796387609.108159054 12:33:29.103: residue.derive-two-soft.before.account.chain-code=0
+1796387609.109709393 12:33:29.103: residue.derive-two-soft.before.child.kl=0
+1796387609.111185502 12:33:29.103: residue.derive-two-soft.before.child.kr=0
+1796387609.112332121 12:33:29.103: residue.derive-two-soft.before.child.chain-code=0
+1796387609.113647598 12:33:29.103: residue.derive-two-soft.account.kl=0
+1796387609.114968575 12:33:29.103: residue.derive-two-soft.account.kr=0
+1796387609.116278862 12:33:29.103: residue.derive-two-soft.account.chain-code=0
+1796387609.118114127 12:33:29.103: residue.derive-two-soft.child.kl=1
+1796387609.119249746 12:33:29.103: residue.derive-two-soft.child.kr=1
+1796387609.120244499 12:33:29.103: residue.derive-two-soft.child.chain-code=1
+1796387609.121407418 12:33:29.103: residue.sign.before.child.kl=0
+1796387609.123077142 12:33:29.103: residue.sign.before.child.kr=0
+1796387609.124157977 12:33:29.103: residue.sign.before.child.chain-code=0
+1796387609.125441223 12:33:29.103: residue.sign.before.child.scalar-reduced=0
+1796387609.207599795 12:33:29.206: residue.sign.child.kl=0
+1796387609.209282514 12:33:29.206: residue.sign.child.kr=0
+1796387609.210980931 12:33:29.206: residue.sign.child.chain-code=0
+1796387609.212398160 12:33:29.206: residue.sign.child.scalar-reduced=0
+1796387609.213935274 12:33:29.206: residue.after-wipe.child.kl=0
+1796387609.214987445 12:33:29.206: residue.after-wipe.child.kr=0
+1796387609.216292542 12:33:29.206: residue.after-wipe.child.chain-code=0
+1796387609.217769483 12:33:29.206: residue.after-wipe.child.scalar-reduced=0
+1796387609.219141266 12:33:29.206: hash-unit.sha512-128-bytes.cycles=3324 software.sha512-128-bytes.cycles=39584 hash-unit.sha512.equals-software=true
+1796387609.220604151 12:33:29.206: hash-unit.hmac-sha512-iteration.cycles=5940 software.hmac-sha512-iteration.cycles=40940 hash-unit.hmac.equals-software=true
+1796387610.726087554 12:33:30.723: hash-unit.master-key.cip3.cycles=47092481 hash-unit.master-key.cip3.microseconds=188369 hash-unit.master-key.cip3.equals-software=true
+1796387612.243225774 12:33:32.241: hash-unit.master-key.cip3.passphrase-foo.cycles=47092484 hash-unit.master-key.cip3.passphrase-foo.microseconds=188369 hash-unit.master-key.cip3.passphrase-foo.equals-software=true
+1796387613.862728763 12:33:33.860: hash-unit.master-key.golden.cycles=47092465 hash-unit.master-key.golden.microseconds=188369 hash-unit.master-key.golden.equals-software=true
+1796387613.864921943 12:33:33.860: residue.hash-unit-master-key.before.entropy=0
+1796387613.866646019 12:33:33.860: residue.hash-unit-master-key.before.root.kl=0
+1796387613.868128660 12:33:33.860: residue.hash-unit-master-key.before.root.kr=0
+1796387613.869473803 12:33:33.860: residue.hash-unit-master-key.before.root.chain-code=0
+1796387614.067974888 12:33:34.066: residue.hash-unit-master-key.entropy=0
+1796387614.070020249 12:33:34.066: residue.hash-unit-master-key.root.kl=1
+1796387614.072180276 12:33:34.066: residue.hash-unit-master-key.root.kr=1
+1796387614.073555385 12:33:34.066: residue.hash-unit-master-key.root.chain-code=2
+1796387614.075261537 12:33:34.066: measurement.end
+1796387614.169809285 Firmware exited successfully
