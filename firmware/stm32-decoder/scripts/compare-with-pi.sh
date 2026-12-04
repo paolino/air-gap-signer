@@ -5,7 +5,9 @@
 #   same-as-pi      the board's JSON or REFUSED line equals, byte for byte,
 #                   what the Pi path prints: cardano_tx.wasm run in the
 #                   signer's own sandbox (pi-review-json);
-#   pi-out-of-fuel  the Pi path refuses, the board shows a review;
+#   pi-out-of-fuel  the Pi path refuses because its sandbox ran out of fuel
+#                   (that error, not another), and the board shows a whole
+#                   review: valid JSON of exactly the length it measured;
 #   too-large       the board refuses for size, having allocated nothing.
 #
 # Exits non-zero on any departure, on a report that lacks a result for some
@@ -38,7 +40,15 @@ sed -E 's/^[0-9:.]+: //' "$report" | tr -d '\r' >"$tmp/report"
 grep -qx DONE "$tmp/report" || { echo "the report does not end with DONE" >&2; exit 1; }
 grep -E '^(JSON|REFUSED) ' "$tmp/report" >"$tmp/board" || true
 cargo run --quiet --locked -p decoder-footprint-reference --bin pi-review-json -- \
-  "$wasm" "${paths[@]}" >"$tmp/pi" 2>/dev/null
+  "$wasm" "${paths[@]}" >"$tmp/pi" 2>"$tmp/pi.err"
+# The Pi tool writes each refusal's reason to stderr, starting `<name>: `
+# and running over several lines: one file per input.
+mkdir "$tmp/reason"
+awk -v dir="$tmp/reason" -v names="${names[*]}" '
+  BEGIN { n = split(names, list, " "); for (i = 1; i <= n; i++) known[list[i]] = 1 }
+  { split($0, head, ": "); if (head[1] in known) current = head[1] }
+  current != "" { print > (dir "/" current) }
+' "$tmp/pi.err"
 mapfile -t board <"$tmp/board"
 mapfile -t pi <"$tmp/pi"
 
@@ -61,11 +71,21 @@ for i in "${!names[@]}"; do
       fi
       ;;
     pi-out-of-fuel)
-      if [[ $p == "REFUSED name=$n" && $b == "JSON name=$n "* ]]; then
-        echo "PI-OUT-OF-FUEL $n: the Pi refuses, the board shows ${#b} bytes"
-      else
-        echo "UNEXPECTED $n: pi '${p:0:60}', board '${b:0:60}'" >&2
+      review=${b#"JSON name=$n "}
+      measured=$(grep -E "^MEASURE name=$n " "$tmp/report" | sed -E 's/.* output_bytes=([0-9]+) .*/\1/')
+      length=$(printf '%s' "$review" | wc -c)
+      if [[ $p != "REFUSED name=$n" ]]; then
+        echo "UNEXPECTED $n: the Pi did not refuse: '${p:0:60}'" >&2
         failed=1
+      elif ! grep -q 'all fuel consumed by WebAssembly' "$tmp/reason/$n" 2>/dev/null; then
+        echo "UNEXPECTED $n: the Pi refused, not for fuel: $(head -c 200 "$tmp/reason/$n" 2>/dev/null)" >&2
+        failed=1
+      elif [[ $b != "JSON name=$n "* ]] || [[ $length != "$measured" ]] \
+        || ! printf '%s' "$review" | python3 -c 'import json, sys; json.load(sys.stdin)' 2>/dev/null; then
+        echo "UNEXPECTED $n: the board's review is not whole JSON of its measured ${measured:-?} bytes ($length bytes)" >&2
+        failed=1
+      else
+        echo "PI-OUT-OF-FUEL $n: the Pi runs out of fuel, the board shows a $length-byte review"
       fi
       ;;
     too-large)

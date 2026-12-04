@@ -97,7 +97,7 @@ transaction by the expectation listed there:
 | Expectation | Check |
 |---|---|
 | `same-as-pi` | the board's `JSON` or `REFUSED` line equals the Pi path's (`cardano_tx.wasm` in the signer's sandbox, through `pi-review-json`), byte for byte |
-| `pi-out-of-fuel` | the Pi path refuses, the board shows a review |
+| `pi-out-of-fuel` | the Pi path refuses with its sandbox's fuel error (any other reason fails), and the board's review is valid JSON of exactly the length the board measured for it |
 | `too-large` | the board refuses for size, with 0 allocations |
 
 It fails if the report does not reach `DONE`, if the number of results
@@ -145,18 +145,17 @@ not compared.
 
 ## Identity with the Pi
 
-`just stm32-decoder-on-board` on board run 4:
+`compare-with-pi.sh` on the report of board run 4 (the run itself went
+through `just stm32-decoder-on-board`):
 
 ```
-PI-OUT-OF-FUEL distinct-5-byte-names-16384: the Pi refuses, the board shows 39824 bytes
-PI-OUT-OF-FUEL colliding-5-byte-names-16384: the Pi refuses, the board shows 39825 bytes
-PI-OUT-OF-FUEL distinct-4-byte-names-16383: the Pi refuses, the board shows 40983 bytes
-PI-OUT-OF-FUEL colliding-4-byte-names-16383: the Pi refuses, the board shows 40984 bytes
+PI-OUT-OF-FUEL distinct-5-byte-names-16384: the Pi runs out of fuel, the board shows a 39786-byte review
+PI-OUT-OF-FUEL colliding-5-byte-names-16384: the Pi runs out of fuel, the board shows a 39786-byte review
+PI-OUT-OF-FUEL distinct-4-byte-names-16383: the Pi runs out of fuel, the board shows a 40945-byte review
+PI-OUT-OF-FUEL colliding-4-byte-names-16383: the Pi runs out of fuel, the board shows a 40945-byte review
 TOO-LARGE over-size-16385: refused by the board before decoding (0 allocations); the Pi JSON
 IDENTICAL: 10 inputs, 81763 bytes of review output
 ```
-
-(The byte counts after "shows" are of the whole report line.)
 
 | Input | Bytes | Pi | Board |
 |---|---:|---|---|
@@ -186,6 +185,9 @@ board's run 4 report, or to an input, and the script run again:
 | the size-refused input reported with 5 allocations | `UNEXPECTED over-size-16385`, exit 1 |
 | report cut before `DONE` | `the report does not end with DONE`, exit 1 |
 | one byte of an input: `9d9da28fdba6` fee 700,000 to 700,001 lovelace, restored afterwards and its hash checked | `DIFFERENT`, exit 1 |
+| the board's review of `colliding-4-byte-names-16383` replaced by the word `invalid`, its measurement kept | `UNEXPECTED ... not whole JSON of its measured 40945 bytes (7 bytes)`, exit 1 |
+| the same review with its last character `}` changed to `x`: same length, not JSON | `UNEXPECTED ... (40945 bytes)`, exit 1 |
+| `colliding-4-byte-names-16383.cbor` emptied, restored afterwards and its hash checked: the Pi refuses it with `NullPointer` | `UNEXPECTED ... the Pi refused, not for fuel: ... NullPointer`, exit 1 |
 | nothing changed | `IDENTICAL: 10 inputs, 81763 bytes`, exit 0 |
 
 The Pi path's reasons, from the reference tool's error output: `wasm trap:
@@ -203,7 +205,8 @@ build changed. Control: the same build with one character of
 ## Measurements
 
 Board run 4, image `e30abceb…0a35b62` built by `just build-stm32-decoder`
-from commit `c3ce3c1`. Read from the chip: `DBGMCU_IDCODE` `0x10076484`,
+from commit `c3ce3c1` (the image built from the repaired head is byte for
+byte the same: only comments, scripts and this page changed). Read from the chip: `DBGMCU_IDCODE` `0x10076484`,
 2,048 KiB of flash. The firmware switches the internal oscillator to
 64 MHz and turns the instruction cache on (voltage scale and 3 flash wait
 states unchanged), then spins 256 million cycles between two report
@@ -330,13 +333,15 @@ measured too:
 | 2,323 of 5 bytes | 16,384 | 15,525,432 cycles, 243 ms | 284,345,925 cycles, 4.44 s | 18.3 |
 | 2,710 of 4 bytes | 16,383 | 18,841,202 cycles, 294 ms | 335,925,345 cycles, 5.25 s | 17.8 |
 
-Same output and the same heap with or without collisions (the review is
-identical in length, and the 7,998-byte pair is identical to the Pi's).
+The two transactions of a pair carry different asset names, so their
+reviews differ in content; they have the same length and the same heap
+use, and at 7,998 bytes each review is identical to the Pi's.
 
 The cost of collisions grows with the square of the number of names
-(doubling 1,125 to 2,323 multiplies the extra time by 4.2). The worst case
-of this shape within the size limit, 2,710 colliding names, takes
-5.25 s; the board finishes it, with the heap above. Spreading names over
+(doubling 1,125 to 2,323 multiplies the extra time by 4.2). The slowest of
+the cases measured, 2,710 colliding names (the most names one policy can
+carry within the size limit), takes 5.25 s; the board finishes it, with
+the heap above. Spreading names over
 several policies or outputs makes separate maps and costs less.
 
 ## Not verified
