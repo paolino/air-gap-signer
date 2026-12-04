@@ -51,3 +51,4 @@ nav:
       - Phases: dev/phases.md
       - Prototype Rig: dev/prototype-rig.md
       - STM32 Decoder Footprint: dev/stm32-decoder-footprint.md
+      - STM32 Decoder Firmware: dev/stm32-decoder-firmware.md
