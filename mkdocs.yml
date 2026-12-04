@@ -50,3 +50,4 @@ nav:
       - Getting Started: dev/getting-started.md
       - Phases: dev/phases.md
       - Prototype Rig: dev/prototype-rig.md
+      - STM32 Cardano Key Signing: dev/stm32-cardano-key-signing.md
