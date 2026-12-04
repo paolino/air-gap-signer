@@ -9,6 +9,8 @@
 
 extern crate alloc;
 
+mod nesting;
+
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
 use alloc::format;
@@ -19,8 +21,36 @@ use pallas_primitives::conway::DatumOption;
 use pallas_traverse::{MultiEraInput, MultiEraOutput, MultiEraPolicyAssets, MultiEraTx};
 use serde_json::{json, Map, Value};
 
+/// The deepest a transaction's CBOR may nest. Every signer refuses a
+/// deeper one before decoding it, with the same reason. 256 is eight
+/// times the deepest of 46,434 mainnet transactions surveyed in
+/// `docs/dev/stm32-decoder-footprint.md`, section Nesting.
+pub const MAX_NESTING: usize = 256;
+
+/// Refuse a transaction that nests deeper than [`MAX_NESTING`] levels,
+/// before decoding it, so that no signer runs out of stack, heap or fuel
+/// on hostile nesting.
+///
+/// The count covers the whole transaction: a leaf (integer, byte or text
+/// string, simple value, float) is level 0; an array, a map or a tag is
+/// one level above the deepest item it holds, map keys included; the
+/// content of a byte string right after a tag, when it is well-formed
+/// CBOR, is the item inside that tag: embedded CBOR such as an inline
+/// datum or a reference script, which the decoder reads under any tag. A
+/// Plutus constructor `121([...])` is two levels. Input that is not well-formed CBOR is left to the
+/// decoder to refuse, but the depth it reaches still counts.
+pub fn check_nesting(cbor: &[u8]) -> Result<(), String> {
+    if nesting::exceeds::<MAX_NESTING>(cbor) {
+        return Err(format!(
+            "the transaction nests deeper than {MAX_NESTING} levels"
+        ));
+    }
+    Ok(())
+}
+
 /// The review JSON for a transaction's CBOR.
 pub fn describe(cbor: &[u8]) -> Result<Value, String> {
+    check_nesting(cbor)?;
     let tx = MultiEraTx::decode(cbor).map_err(|e| format!("not a Cardano transaction: {e}"))?;
     describe_tx(&tx)
 }
@@ -30,6 +60,7 @@ pub fn decode_conway(
     cbor: &[u8],
 ) -> Result<(pallas_primitives::conway::Tx<'_>, Range<usize>), String> {
     use pallas_codec::minicbor::Decoder;
+    check_nesting(cbor)?;
     let mut decoder = Decoder::new(cbor);
     let tx: pallas_primitives::conway::Tx = decoder
         .decode()
@@ -201,6 +232,8 @@ pub fn ada(lovelace: u64) -> String {
 /// The interpreter ABI the signer's sandbox calls.
 #[cfg(target_arch = "wasm32")]
 mod abi {
+    use core::sync::atomic::{AtomicI32, Ordering};
+
     /// Reserve `size` bytes of linear memory for the host to write into.
     #[no_mangle]
     pub extern "C" fn alloc(size: i32) -> i32 {
@@ -210,20 +243,45 @@ mod abi {
         ptr as i32
     }
 
+    /// The sandbox reads at most this many bytes of a refusal reason
+    /// (`signer_core::wasm_sandbox::REFUSAL_REASON_MAX`).
+    const REASON_MAX: usize = 1024;
+
+    /// The last refusal's reason, as returned by `interpret_error`.
+    static REFUSAL: AtomicI32 = AtomicI32::new(0);
+
     /// Decode the transaction at `ptr..ptr+len` and return a pointer to
     /// its review JSON, prefixed by its length as a little-endian u32.
     /// Anything that is not a transaction returns 0, which the sandbox
-    /// reports as a failure: an error never reaches the review.
+    /// reports as a refusal with the reason from `interpret_error`: an
+    /// error never reaches the review.
     #[no_mangle]
     pub extern "C" fn interpret(ptr: i32, len: i32) -> i32 {
         let cbor = unsafe { core::slice::from_raw_parts(ptr as *const u8, len.max(0) as usize) };
-        let Ok(json) = super::describe(cbor) else {
-            return 0;
-        };
-        let text = json.to_string().into_bytes();
+        match super::describe(cbor) {
+            Ok(json) => prefixed(json.to_string().as_bytes()),
+            Err(reason) => {
+                let mut cut = reason.len().min(REASON_MAX);
+                while !reason.is_char_boundary(cut) {
+                    cut -= 1;
+                }
+                REFUSAL.store(prefixed(&reason.as_bytes()[..cut]), Ordering::Relaxed);
+                0
+            }
+        }
+    }
+
+    /// The reason `interpret` last returned 0, prefixed by its length as a
+    /// little-endian u32; 0 before any refusal.
+    #[no_mangle]
+    pub extern "C" fn interpret_error() -> i32 {
+        REFUSAL.load(Ordering::Relaxed)
+    }
+
+    fn prefixed(text: &[u8]) -> i32 {
         let mut out = Vec::with_capacity(4 + text.len());
         out.extend_from_slice(&(text.len() as u32).to_le_bytes());
-        out.extend_from_slice(&text);
+        out.extend_from_slice(text);
         let ptr = out.as_mut_ptr();
         core::mem::forget(out);
         ptr as i32

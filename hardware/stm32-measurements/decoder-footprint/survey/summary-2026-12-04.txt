@@ -1,0 +1,31 @@
+transactions measured: 46434; not measured (error): 0
+whole: 46434 items in 46434 transactions; median 7, 99th percentile 18, max 31
+  depth histogram: {4: 13437, 5: 2822, 6: 685, 7: 12377, 8: 1009, 9: 930, 10: 1153, 11: 422, 12: 1291, 13: 2971, 14: 335, 15: 850, 16: 5432, 17: 2007, 18: 629, 19: 32, 20: 11, 21: 4, 22: 24, 24: 3, 25: 1, 28: 2, 31: 7}
+  deepest: 31 tx fc24d0f20c46cefd0c505df63c85a34ee44f4e6e463c8956ea652f8027782f8a block 10518971
+  deepest: 31 tx b8fa941645ee662b2f75937b1c7c511b53f11649bec4a56b00d6e6ad00003ad7 block 10592992
+  deepest: 31 tx 870ad5bafd07bea5ac4d0255b9a98121deb087e419f8875c39e05203cf5f549c block 10430715
+inline_datum: 11933 items in 7473 transactions; median 5, 99th percentile 12, max 22
+  depth histogram: {0: 231, 1: 532, 2: 2536, 3: 405, 4: 2097, 5: 321, 6: 1553, 7: 580, 8: 211, 9: 91, 10: 2671, 12: 639, 13: 27, 14: 6, 15: 4, 16: 23, 18: 4, 22: 2}
+  deepest: 22 tx 21f87ec3cb75e235ba9e03cb4bdbdbcd10ffb96aa8630fcf7081d8d22c5430cb block 14285565
+  deepest: 22 tx 162e695598459629a5a5f5b73715e13efb8dc11b4bb737059ff342845e1a279d block 14285661
+  deepest: 18 tx aca0d2a838ac546511d0de3566b75ba3f5b9775f8283d47f7585c5374ec2ae25 block 10798664
+witness_datum: 17151 items in 11286 transactions; median 10, 99th percentile 14, max 19
+  depth histogram: {0: 47, 1: 14, 2: 1829, 3: 583, 4: 1550, 5: 103, 6: 565, 7: 49, 8: 502, 10: 4814, 12: 898, 13: 3933, 14: 2247, 15: 4, 16: 12, 19: 1}
+  deepest: 19 tx 4a4a21e7d6465f095d13f5f5d0dcfeabaa718733a5436d1e8acee69c034d7666 block 10669921
+  deepest: 16 tx f547f39a639dda61ad591c160cc2ea4fe3da0a44d63fb08b10914d962642d4f1 block 14285465
+  deepest: 16 tx ed0cf73a2b8ebe7087cb223d4903dd37c2b074ee080708cf3909b7c34b3b4ef5 block 12625693
+redeemer: 25599 items in 12681 transactions; median 2, 99th percentile 10, max 27
+  depth histogram: {0: 862, 1: 663, 2: 18415, 3: 949, 4: 1187, 5: 1108, 6: 342, 7: 333, 8: 272, 9: 11, 10: 1372, 11: 51, 12: 20, 13: 6, 21: 1, 27: 7}
+  deepest: 27 tx fc24d0f20c46cefd0c505df63c85a34ee44f4e6e463c8956ea652f8027782f8a block 10518971
+  deepest: 27 tx b8fa941645ee662b2f75937b1c7c511b53f11649bec4a56b00d6e6ad00003ad7 block 10592992
+  deepest: 27 tx 870ad5bafd07bea5ac4d0255b9a98121deb087e419f8875c39e05203cf5f549c block 10430715
+metadata: 52624 items in 14509 transactions; median 0, 99th percentile 5, max 11
+  depth histogram: {0: 41240, 1: 1284, 2: 8224, 3: 385, 4: 475, 5: 937, 6: 66, 8: 11, 11: 2}
+  deepest: 11 tx ccf2f882e407f73d87472d700df0379e2302dc5330170221260939b85ae4d88b block 7147640
+  deepest: 11 tx 2939c02488530c4a2a6c05201402f5d2f2dfb0865632c5f194b67af699fb2ed9 block 7131092
+  deepest: 8 tx f778c9475177786dcb45fea8e92857243a35a94c9fce90d013c4dc0de968e79f block 10323634
+native_script: 6321 items in 2648 transactions; median 3, 99th percentile 3, max 5
+  depth histogram: {1: 645, 3: 5617, 5: 59}
+  deepest: 5 tx fd2328a495450a7123d01477062692bdb0609b842618811a320cc48ad7ee469f block 10008728
+  deepest: 5 tx f4801b1b2862c1e14b5630c92dfc2429a98909e603bda15705c02ffdec079132 block 9857776
+  deepest: 5 tx f2c09e33ac181ef0c2b4d9c5012d2c20e9a927e3a122ebb9535e54e9ad978a8a block 10304586

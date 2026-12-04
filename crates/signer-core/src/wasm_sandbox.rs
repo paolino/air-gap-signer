@@ -7,6 +7,9 @@ const FUEL_LIMIT: u64 = 10_000_000;
 /// Memory cap: 16 MB.
 const MAX_MEMORY_BYTES: usize = 16 * 1024 * 1024;
 
+/// The longest refusal reason the sandbox reads from a module, in bytes.
+pub const REFUSAL_REASON_MAX: usize = 1024;
+
 #[derive(Debug, Error)]
 pub enum SandboxError {
     #[error("WASM engine error: {0}")]
@@ -19,6 +22,9 @@ pub enum SandboxError {
     OutputOverflow(usize),
     #[error("invalid UTF-8 in WASM output")]
     InvalidUtf8(#[from] std::string::FromUtf8Error),
+    /// The module refused the payload and said why (its `interpret_error`).
+    #[error("{0}")]
+    Refused(String),
 }
 
 /// Sandboxed WASM interpreter engine.
@@ -59,6 +65,25 @@ fn new_store(engine: &Engine) -> Result<Store<StoreLimits>, SandboxError> {
     Ok(store)
 }
 
+/// The bytes at `ptr` in `memory`: a 4-byte little-endian length, then
+/// that many bytes, at most `max`. Anything outside the memory, or longer
+/// than `max`, is an `OutputOverflow` and nothing is copied.
+fn prefixed(memory: &[u8], ptr: i32, max: usize) -> Result<Vec<u8>, SandboxError> {
+    let start = ptr as u32 as usize;
+    let header = memory
+        .get(start..start.saturating_add(4))
+        .ok_or(SandboxError::OutputOverflow(start.saturating_add(4)))?;
+    let len = u32::from_le_bytes(header.try_into().expect("four bytes")) as usize;
+    if len > max {
+        return Err(SandboxError::OutputOverflow(len));
+    }
+    let body = start + 4;
+    memory
+        .get(body..body.saturating_add(len))
+        .map(<[u8]>::to_vec)
+        .ok_or(SandboxError::OutputOverflow(len))
+}
+
 /// A loaded WASM module ready to execute.
 pub struct SandboxModule<'a> {
     engine: &'a Engine,
@@ -72,7 +97,12 @@ impl SandboxModule<'_> {
     /// - `memory`: linear memory
     /// - `alloc(size) -> ptr`: allocate `size` bytes, return pointer
     /// - `interpret(ptr, len) -> ptr`: interpret payload, return pointer to
-    ///   length-prefixed (4 bytes LE) UTF-8 JSON string
+    ///   length-prefixed (4 bytes LE) UTF-8 JSON string, or 0 to refuse it
+    ///
+    /// It may export `interpret_error() -> ptr`: after a refusal, a pointer
+    /// to the length-prefixed UTF-8 reason (at most [`REFUSAL_REASON_MAX`]
+    /// bytes), returned as [`SandboxError::Refused`]; 0, or no such export,
+    /// gives [`SandboxError::NullPointer`].
     pub fn interpret(&self, payload: &[u8]) -> Result<String, SandboxError> {
         let linker: Linker<StoreLimits> = Linker::new(self.engine);
         let mut store = new_store(self.engine)?;
@@ -102,25 +132,20 @@ impl SandboxModule<'_> {
             .map_err(|_| SandboxError::MissingExport("interpret".into()))?;
         let result_ptr = interpret.call(&mut store, (payload_ptr, payload.len() as i32))?;
         if result_ptr == 0 {
-            return Err(SandboxError::NullPointer);
+            // A refusal: the optional `interpret_error() -> ptr` says why.
+            let Ok(reason) = instance.get_typed_func::<(), i32>(&mut store, "interpret_error")
+            else {
+                return Err(SandboxError::NullPointer);
+            };
+            let reason_ptr = reason.call(&mut store, ())?;
+            if reason_ptr == 0 {
+                return Err(SandboxError::NullPointer);
+            }
+            let text = prefixed(memory.data(&store), reason_ptr, REFUSAL_REASON_MAX)?;
+            return Err(SandboxError::Refused(String::from_utf8(text)?));
         }
-
-        // Read length-prefixed result: 4 bytes LE length, then UTF-8 JSON
-        let mem_data = memory.data(&store);
-        let result_offset = result_ptr as usize;
-        if result_offset + 4 > mem_data.len() {
-            return Err(SandboxError::OutputOverflow(result_offset + 4));
-        }
-        let len = u32::from_le_bytes(
-            mem_data[result_offset..result_offset + 4]
-                .try_into()
-                .unwrap(),
-        ) as usize;
-        if result_offset + 4 + len > mem_data.len() {
-            return Err(SandboxError::OutputOverflow(len));
-        }
-        let json_bytes = mem_data[result_offset + 4..result_offset + 4 + len].to_vec();
-        Ok(String::from_utf8(json_bytes)?)
+        let json = prefixed(memory.data(&store), result_ptr, usize::MAX)?;
+        Ok(String::from_utf8(json)?)
     }
 
     /// Call `assemble(payload_ptr, payload_len, sig_ptr, sig_len) -> ptr` on the WASM module.
