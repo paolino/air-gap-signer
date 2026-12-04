@@ -11,17 +11,29 @@
 //! that the depth already reached still counts. Embedded bytes that are
 //! not one well-formed item are skipped, and the walk goes on after them.
 
-/// An open array, map or embedded CBOR string.
+/// An open array, map or embedded CBOR string: 12 bytes on a 32-bit
+/// target, so the walk's stack stays small next to the decoder's.
 #[derive(Clone, Copy)]
 struct Frame {
-    /// Items still expected; `None` until the break of an indefinite length.
-    remaining: Option<u64>,
+    /// Items still expected, saturated at `u32::MAX` (the input ends long
+    /// before); unused for an indefinite length.
+    remaining: u32,
     /// Where this frame's innermost embedded string ends.
     end: usize,
     /// The level of this frame's own array, map or tag.
-    level: usize,
+    level: u16,
+    /// Open until its break byte.
+    indefinite: bool,
     embedded: bool,
 }
+
+const CLOSED: Frame = Frame {
+    remaining: 0,
+    end: 0,
+    level: 0,
+    indefinite: false,
+    embedded: false,
+};
 
 /// What the walk found before the end of the input.
 enum Stop {
@@ -33,15 +45,13 @@ enum Stop {
 
 /// Whether some item of `cbor` nests deeper than `LIMIT` levels.
 pub(crate) fn exceeds<const LIMIT: usize>(cbor: &[u8]) -> bool {
-    let mut walk = Walk::<LIMIT> {
+    const { assert!(LIMIT <= u16::MAX as usize) };
+    // Borrowed by the walk rather than moved into it: one copy on the stack.
+    let mut frames = [CLOSED; LIMIT];
+    let mut walk = Walk {
         cbor,
         pos: 0,
-        frames: [Frame {
-            remaining: None,
-            end: 0,
-            level: 0,
-            embedded: false,
-        }; LIMIT],
+        frames: &mut frames,
         open: 0,
     };
     loop {
@@ -58,20 +68,25 @@ pub(crate) fn exceeds<const LIMIT: usize>(cbor: &[u8]) -> bool {
     }
 }
 
-struct Walk<'a, const LIMIT: usize> {
+struct Walk<'a> {
     cbor: &'a [u8],
     pos: usize,
-    frames: [Frame; LIMIT],
+    /// One per level that can be open; its length is the limit.
+    frames: &'a mut [Frame],
     open: usize,
 }
 
-impl<const LIMIT: usize> Walk<'_, LIMIT> {
+impl Walk<'_> {
+    fn limit(&self) -> usize {
+        self.frames.len()
+    }
+
     fn top(&self) -> Option<&Frame> {
         self.open.checked_sub(1).map(|i| &self.frames[i])
     }
 
     fn level(&self) -> usize {
-        self.top().map_or(0, |f| f.level)
+        self.top().map_or(0, |f| usize::from(f.level))
     }
 
     /// Reading stops at the end of the innermost embedded string.
@@ -114,11 +129,15 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
         Ok(Some(value))
     }
 
-    fn push(&mut self, frame: Frame) -> Result<(), Stop> {
-        if frame.level > LIMIT || self.open == LIMIT {
+    /// Open a frame at `level`, unless that is deeper than the limit.
+    fn push(&mut self, level: usize, frame: Frame) -> Result<(), Stop> {
+        if level > self.limit() || self.open == self.limit() {
             return Err(Stop::TooDeep);
         }
-        self.frames[self.open] = frame;
+        self.frames[self.open] = Frame {
+            level: level as u16,
+            ..frame
+        };
         self.open += 1;
         Ok(())
     }
@@ -133,7 +152,7 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
             let (major, info) = (initial >> 5, initial & 0x1f);
             if initial == 0xff {
                 return match self.top() {
-                    Some(f) if f.remaining.is_none() && tags == 0 => {
+                    Some(f) if f.indefinite && tags == 0 => {
                         self.open -= 1;
                         self.completed()
                     }
@@ -148,7 +167,7 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
                 return Err(Stop::Malformed);
             }
             tags += 1;
-            if self.level() + tags > LIMIT {
+            if self.level() + tags > self.limit() {
                 return Err(Stop::TooDeep);
             }
             tag_24 = argument == Some(24);
@@ -160,14 +179,13 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
                 self.skip(n)?;
                 let end = self.pos;
                 self.pos -= n as usize;
-                return self
-                    .push(Frame {
-                        remaining: Some(1),
-                        end,
-                        level,
-                        embedded: true,
-                    })
-                    .map(|()| true);
+                let frame = Frame {
+                    remaining: 1,
+                    end,
+                    embedded: true,
+                    ..CLOSED
+                };
+                return self.push(level, frame).map(|()| true);
             }
             (2 | 3, Some(n)) => self.skip(n)?,
             (2 | 3, None) => loop {
@@ -186,13 +204,13 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
             (4 | 5, count) => {
                 let pairs = u64::from(major == 5) + 1;
                 let remaining = count.map(|n| n.saturating_mul(pairs));
-                let end = self.end();
-                self.push(Frame {
-                    remaining,
-                    end,
-                    level: level + 1,
-                    embedded: false,
-                })?;
+                let frame = Frame {
+                    remaining: remaining.map_or(0, |n| n.min(u64::from(u32::MAX)) as u32),
+                    end: self.end(),
+                    indefinite: remaining.is_none(),
+                    ..CLOSED
+                };
+                self.push(level + 1, frame)?;
                 if remaining != Some(0) {
                     return Ok(true);
                 }
@@ -207,14 +225,12 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
     fn completed(&mut self) -> Result<bool, Stop> {
         while let Some(i) = self.open.checked_sub(1) {
             let frame = &mut self.frames[i];
-            match &mut frame.remaining {
-                None => return Ok(true),
-                Some(n) => {
-                    *n -= 1;
-                    if *n > 0 {
-                        return Ok(true);
-                    }
-                }
+            if frame.indefinite {
+                return Ok(true);
+            }
+            frame.remaining -= 1;
+            if frame.remaining > 0 {
+                return Ok(true);
             }
             if frame.embedded {
                 // Bytes after the embedded item are not decoded.
@@ -233,7 +249,7 @@ impl<const LIMIT: usize> Walk<'_, LIMIT> {
         };
         self.pos = self.frames[i].end;
         self.open = i + 1;
-        self.frames[i].remaining = Some(1);
+        self.frames[i].remaining = 1;
         matches!(self.completed(), Ok(true))
     }
 }
@@ -374,6 +390,12 @@ mod tests {
         assert!(!exceeds::<3>(&cbor));
         // A byte string claiming more than the input holds.
         assert!(!exceeds::<0>(&[0x5b, 0xff, 0, 0, 0, 0, 0, 0, 0, 1]));
+    }
+
+    #[test]
+    fn one_open_level_costs_at_most_16_bytes_of_stack() {
+        // 12 on the 32-bit board; the walk keeps MAX_NESTING of them.
+        assert!(core::mem::size_of::<super::Frame>() <= 16);
     }
 
     #[test]
