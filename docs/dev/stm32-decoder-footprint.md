@@ -11,11 +11,12 @@ page answers with numbers measured on the STM32H573I-DK board
 
 | | Measured | Board | Share |
 |---|---:|---:|---:|
-| Flash added by the decoder (`opt-level = "s"`) | 333,500 B (326 KiB) | 2,048 KiB | 16 % |
+| Flash added by the decoder (`opt-level = "s"`), nesting check included | 335,144 B (327 KiB) | 2,048 KiB | 16 % |
 | Heap needed, largest well-formed transaction (16,384 B) | 320,024 B (313 KiB) | 640 KiB RAM | 49 % |
 | Stack, deepest, well-formed transactions | 11,432 B | | 2 % |
-| Decode time, 16,384-byte transaction, 64 MHz, instruction cache on | 105 ms | | |
-| Decode time, 1,492-byte mainnet transaction, same clock | 5.9 ms | | |
+| Stack, deepest, transactions nested to the 256-level limit | 12,936 B | | 2 % |
+| Decode time, 16,384-byte transaction, 64 MHz, instruction cache on | 110 ms | | |
+| Decode time, 1,492-byte mainnet transaction, same clock | 6.4 ms | | |
 
 The changes it needs:
 
@@ -25,14 +26,14 @@ The changes it needs:
    mechanical rewrite plus six small patches, listed in
    [What had to change](#what-had-to-change). Upstream pallas does not
    build without `std` today.
-2. **A bound on nesting, decided for both signers.** Transactions whose
-   datum or metadata nests a few thousand levels deep, well inside the
-   16,384-byte limit and still decoded and shown by the Pi, exhaust the
-   board's 640 KiB and stop the firmware with an allocation failure. At
-   about 1,040 levels the board still decodes them, but they already take
-   298 KB of heap and 32 KB of stack. A hostile USB host can therefore
-   stop the controller before any review is shown, and today the two
-   signers disagree on such inputs: see [Nesting](#nesting).
+2. **A bound on nesting, the same for both signers.** Transactions whose
+   datum or metadata nested a few thousand levels deep, well inside the
+   16,384-byte limit and still decoded and shown by the Pi, exhausted the
+   board's 640 KiB and stopped the firmware with an allocation failure. The
+   decoder now refuses, before decoding, any transaction nested deeper
+   than 256 levels, with the same stated reason on the board and on the
+   Pi; at the limit the board needs 12,936 B of stack and 64,064 B of
+   heap. See [Nesting](#nesting).
 
 The other route, a small WASM interpreter in the firmware, was not
 measured: the brief asks for it only if the native route does not fit or
@@ -106,13 +107,15 @@ heap or output.
 
 | Build | Code | Read-only data | Total flash | Decoder's share |
 |---|---:|---:|---:|---:|
-| `opt-level = "s"` | 318,452 | 95,276 | 415,712 | **333,500** |
-| `opt-level = "z"` | 267,384 | 96,724 | 366,092 | 283,880 |
-| `opt-level = 3` | 538,392 | 109,732 | 650,108 | 567,896 |
-| stub instead of decoder, `"s"` | 9,116 | 71,112 | 82,212 | |
+| `opt-level = "s"` | 320,160 | 120,140 | 442,284 | **335,144** |
+| `opt-level = "z"` | 269,012 | 121,580 | 392,576 | 285,436 |
+| `opt-level = 3` | 540,056 | 134,564 | 676,604 | 569,464 |
+| stub instead of decoder, `"s"` | 9,400 | 95,756 | 107,140 | |
 
-Bytes; the read-only data includes the 68,413 bytes of test inputs,
-present in the stub build too. Of the 311 KiB of code at `"s"`, `cargo bloat` attributes
+Bytes; the read-only data includes the 92,745 bytes of test inputs,
+present in the stub build too. The nesting check added 1,644 bytes to the
+decoder's share at `"s"` (333,500 before it). The breakdown that follows
+was taken before the check. Of the 311 KiB of code at `"s"`, `cargo bloat` attributes
 217 KiB to `pallas_traverse`: with link-time optimisation the decoders of
 every era's transaction body, witness set, certificate, governance action
 and protocol-parameter update are inlined there, because `describe` reads
@@ -124,14 +127,21 @@ any era. Then the core library 39 KiB (formatting, strings), minicbor
 
 | Transaction | Input | Output JSON | Stack | Heap peak | Allocator peak | High-water | Allocations | Cycles at 32 MHz | Time at 32 MHz | Cycles at 64 MHz, cache on | Time at 64 MHz |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `0a0f9d4c3b15` | 1,492 | 1,986 | 11,432 | 13,090 | 13,196 | 13,408 | 252 | 547,021 | 17.1 ms | 375,129 | 5.86 ms |
-| `46581875a39e` | 272 | 423 | 10,632 | 3,495 | 3,540 | 3,576 | 75 | 152,350 | 4.76 ms | 107,682 | 1.68 ms |
-| `9d9da28fdba6` | 193 | 226 | 10,792 | 2,979 | 3,008 | 3,096 | 51 | 89,029 | 2.78 ms | 65,381 | 1.02 ms |
-| `f7f38dff538e` | 287 | 422 | 10,632 | 3,513 | 3,556 | 3,605 | 84 | 242,621 | 7.58 ms | 174,350 | 2.72 ms |
-| size limit | 16,384 | 33,604 | 11,432 | 219,825 | 221,472 | 320,024 | 3,753 | 10,145,673 | 317 ms | 6,709,228 | 105 ms |
-| not a transaction | 17 | refused | 5,968 | 196 | 200 | 200 | 7 | 9,472 | 0.30 ms | 7,241 | 0.11 ms |
+| `0a0f9d4c3b15` | 1,492 | 1,986 | 11,432 | 13,090 | 13,196 | 13,408 | 252 | 607,006 | 19.0 ms | 409,387 | 6.40 ms |
+| `46581875a39e` | 272 | 423 | 10,632 | 3,495 | 3,540 | 3,576 | 75 | 166,952 | 5.22 ms | 117,050 | 1.83 ms |
+| `9d9da28fdba6` | 193 | 226 | 10,792 | 2,979 | 3,008 | 3,096 | 51 | 100,282 | 3.13 ms | 72,724 | 1.14 ms |
+| `f7f38dff538e` | 287 | 422 | 10,632 | 3,513 | 3,556 | 3,605 | 84 | 248,109 | 7.75 ms | 183,110 | 2.86 ms |
+| size limit | 16,384 | 33,604 | 11,432 | 219,825 | 221,472 | 320,024 | 3,753 | 10,958,286 | 342 ms | 7,068,979 | 110 ms |
+| not a transaction | 17 | refused | 8,816 | 196 | 200 | 200 | 7 | 11,937 | 0.37 ms | 9,018 | 0.14 ms |
 
 Bytes unless stated. Time is cycles divided by the nominal 32 or 64 MHz.
+Measured with the nesting check (board run of 2026-12-04, image from
+commit `e3297cc`). Before the check, stack and heap were the same to the
+byte, except 5,968 bytes of stack for the input that is not a transaction
+(the check's own 3,232 bytes now come first); the check adds 2 to 13 % to the time
+(the build-to-build variation alone is up to 3 %), from
+547,021 cycles at 32 MHz for `0a0f9d4c3b15` and 10,145,673 for the
+size-limit transaction.
 
 - The four mainnet transactions are the decoder's test fixtures. The
   size-limit transaction is built from `0a0f9d4c3b15` by repeating its
@@ -158,26 +168,30 @@ Bytes unless stated. Time is cycles divided by the nominal 32 or 64 MHz.
 ## Output identical to the Raspberry Pi
 
 `scripts/compare-with-pi.sh` takes the board's report and compares, byte
-for byte, every `JSON` or `REFUSED` line with what the Pi path prints:
-the `cardano_tx.wasm` that `just build-wasm` builds, run in the signer's own sandbox
+for byte, every `JSON` or `REFUSED` line, with the refusal's stated
+reason, against what the Pi path prints: the `cardano_tx.wasm` that
+`just build-wasm` builds, run in the signer's own sandbox
 (`signer_core::wasm_sandbox`, through `reference/src/pi_review_json.rs`).
+It covers the six ordinary inputs and the twelve nested ones.
 
 ```
-IDENTICAL: 6 inputs, 36816 bytes of review output
+IDENTICAL: 18 inputs (10 refused), 44083 bytes of review output
 ```
 
-(run 10; the same on run 2). It can fail:
+(board run of 2026-12-04, with the nesting check). It can fail:
 
 - one byte of the board's output changed (`0.327115` to `0.327116` in the
   size-limit fee): `DIFFERENT`, the diff shows that line;
 - one byte of an input changed (fee `700000` to `700001` in
-  `9d9da28fdba6.cbor`, restored afterwards, hash checked): `DIFFERENT`.
+  `9d9da28fdba6.cbor`, restored afterwards, hash checked): `DIFFERENT`;
+- one refusal's reason changed (`256` to `255` for
+  `deep-native-levels-10001`): `DIFFERENT`.
 
-The two nested transactions the board decodes (below) were compared the
-same way, by hand: identical, 6,030 bytes.
-
-The Pi's module is unchanged by this work: `cardano_tx.wasm` built before
-and after the decoder change has the same SHA-256, `987c7ad3…7ad44`.
+The Pi's module states a refusal's reason since the nesting check (the
+sandbox's `interpret_error`, below): before, the Pi path printed a bare
+`REFUSED`. The review of the four mainnet fixtures is byte-identical
+before and after the check, on the host (`describe`) and through the
+sandbox: 3,642 and 3,153 bytes.
 
 ## Nesting
 
@@ -271,8 +285,47 @@ quarter of the 1,041 levels the board already reviewed before the bound.
 
 ### After the bound
 
-To be measured on the board: stack and heap high-water at 256 levels,
-the refusal at 257, and the check's own stack cost.
+`deep-nesting-tx ... levels=d` builds inputs at the limit and one over;
+the firmware runs the check alone (`CHECK`) and then the whole decoder
+(`MEASURE`) on each, at 64 MHz with the instruction cache on. Board run
+of 2026-12-04, image from commit `e3297cc`:
+
+| Input | Whole transaction | Board | Stack | Heap high-water | Time |
+|---|---:|---|---:|---:|---:|
+| datum, 250 levels | 256 | shown | 12,936 | 64,064 | 16.1 ms |
+| datum, 251 levels | 257 | refused | 9,048 | 82 | 0.94 ms |
+| metadatum, 254 levels | 256 | shown | 11,824 | 41,168 | 12.1 ms |
+| metadatum, 255 levels | 257 | refused | 9,048 | 82 | 1.38 ms |
+| native script, 253 levels | 256 | shown | 11,432 | 28,944 | 11.2 ms |
+| native script, 10,001 levels | 10,004 | refused | 9,048 | 82 | 1.56 ms |
+| datum, 1,041 / 4,541 / 14,925 levels | | refused | 9,048 | 82 | 0.94 ms |
+| metadatum, 1,047 / 4,547 / 14,931 levels | | refused | 9,048 | 82 | 1.38 ms |
+
+Bytes; time is the decoder's cycles at 64 MHz. Every refusal reads `the
+transaction nests deeper than 256 levels`, and every line, shown or
+refused, is identical to the Pi path's (see
+[Output identical](#output-identical-to-the-raspberry-pi)). The 82 bytes
+of heap are one allocation, the reason's text. Before the bound the board reviewed the
+1,041-level datum with 31,920 bytes of stack and 297,960 of heap and
+stopped from 4,541 levels; it now stops on none.
+
+The check alone, at 256 levels: 3,232 bytes of stack, no heap, 92,030
+cycles (1.4 ms). It walks the CBOR without recursion and without
+allocating, keeping one 12-byte frame per open level, 256 at most; it
+runs before the decoder and returns, so the deepest stack of an ordinary
+transaction is unchanged (11,432 bytes). A first version kept 32-byte
+frames and copied them once: 16,528 bytes, which raised every
+transaction's stack to 22,120 bytes; the board run caught it.
+
+On the Pi the same check runs in both paths: inside `cardano_tx.wasm` for
+a request without a review protocol, where the sandbox now carries the
+module's reason (`interpret_error`, bounded to 1 KiB) instead of a bare
+failure, and natively in `conway_preview` for the Cardano review. Both
+end in `Cannot review this stick: the transaction nests deeper than 256
+levels` (the Pi's display code, read, not run on a Pi). The 14,925-level inputs that ran the sandbox out of fuel are now
+refused with that reason. The check runs before decoding: decoding first
+on the host, in a test, overflowed a 2 MiB thread stack on the
+14,925-level datum.
 
 ## What had to change
 
@@ -362,6 +415,10 @@ cargo run -p decoder-footprint-reference --bin size-limit-tx -- \
 cargo run -p decoder-footprint-reference --bin deep-nesting-tx -- \
   datum interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor $D/inputs/deep-datum-2500.cbor 2500
 # likewise metadata, and sizes 6000 and 16384
+# at the nesting limit and one over (whole transaction 256 and 257)
+for l in 250 251; do cargo run -p decoder-footprint-reference --bin deep-nesting-tx -- \
+  datum interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor $D/inputs/deep-datum-levels-$l.cbor levels=$l; done
+# likewise metadata levels=254 and 255, native levels=253 and 10001
 ```
 
 The mainnet survey behind the bound (network access to the public Koios
@@ -392,6 +449,12 @@ $py $D/survey/summarize.py all.jsonl   # summary-2026-12-04.txt
 | `inputs/deep-metadata-6000.cbor` | `ebbf313cec741838103bf917f66789794e8a3a473ce49be8e04c8e6a5ad010cc` |
 | `inputs/deep-datum-16384.cbor` | `090eff8204fbb7f78d7312da8a62a4a327549e289beac3007b65e2c83d7ba8ee` |
 | `inputs/deep-metadata-16384.cbor` | `3f9e4bb589a44f44f8b99f61b95c22e43504da00565c8c8043a939062ff0d94e` |
+| `inputs/deep-datum-levels-250.cbor` | `802bec4f83fdf663fabd78d1d3a14aaf15f47d751c6c5a256e92ab150247568a` |
+| `inputs/deep-datum-levels-251.cbor` | `237910c2bec5a57c591d44aebe5b763bcf13eeaac4e53eab789e9ebcece0ddca` |
+| `inputs/deep-metadata-levels-254.cbor` | `6460d9ebee7fa7dfd340d45ca199e2c47b92710262db5302dba8ecb23f74169f` |
+| `inputs/deep-metadata-levels-255.cbor` | `4bd31b4c643b65ac1c2db9a7e7508c230e7b8cceebda4ad796a53d55ce29828e` |
+| `inputs/deep-native-levels-253.cbor` | `c0c26a6dc7ac61759ac610e9cad926422326a1a124c630d4d5e031f9fa8a25de` |
+| `inputs/deep-native-levels-10001.cbor` | `e939308db092e0249ce44c9a7be57886abde7997162376c40360a84195a21f8e` |
 
 The four fixtures are public mainnet transactions (their names are the
 start of their transaction IDs); every other input is derived from
@@ -414,8 +477,16 @@ start of their transaction IDs); every other input is derived from
   signing add their own flash and RAM; not measured here. The firmware
   ran as a plain application loaded by the debugger, without Secure
   Manager or TrustZone.
-- **Thresholds.** The nesting depth where the board stops (between 1,047
-  and 4,541 levels) and where the Pi's fuel runs out (between 4,541 and
-  7,541) were not located precisely.
+- **Thresholds without the bound.** The nesting depth where the board
+  stopped (between 1,047 and 4,541 levels) and where the Pi's fuel ran out
+  (between 4,541 and 7,541) were not located precisely; the bound now
+  refuses both long before.
+- **Worst case under the limit.** At 256 levels the board was measured
+  with lists of one element (datum, metadatum) and a chain of `all`
+  scripts. A transaction that is both 256 levels deep and wide at every
+  level, up to 16,384 bytes, was not tried.
+- **The Pi itself.** The Pi path is the signer's sandbox and the native
+  `conway_preview`, run on the development host; the refusal text on the
+  Pi's screen follows from its display code, not from a run on a Pi.
 - **Not in CI.** CI runs `just ci`, which builds neither this firmware nor
   the port; a pallas upgrade can break the port unnoticed.
