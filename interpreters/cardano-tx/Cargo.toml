@@ -13,8 +13,17 @@ pallas-codec = "1.4"
 pallas-traverse = "1.4"
 pallas-addresses = "1.4"
 pallas-primitives = "1.4"
-serde_json.workspace = true
-hex.workspace = true
+# The `std` feature gives serde_json and hex exactly the features the
+# workspace gives them, so the WASM module is the same with or without
+# this split. With `std` off and `alloc` on, the decoder needs only an
+# allocator (hardware/stm32-measurements/decoder-footprint).
+serde_json = { version = "1", default-features = false, features = ["preserve_order"] }
+hex = { version = "0.4", default-features = false, features = ["alloc"] }
+
+[features]
+default = ["std"]
+std = ["serde_json/default", "hex/default"]
+alloc = ["serde_json/alloc"]
 
 [dev-dependencies]
 signer-core = { path = "../../crates/signer-core" }
