@@ -1,0 +1,340 @@
+# Decoder footprint on the STM32H573
+
+Can the Cardano transaction decoder that shows the owner what they sign
+run inside the STM32H573 controller's firmware, and at what cost? This
+page answers with numbers measured on the STM32H573I-DK board
+([issue 55](https://github.com/paolino/air-gap-signer/issues/55)).
+
+## Verdict
+
+**Fits, with changes.** The limiting resource is RAM.
+
+| | Measured | Board | Share |
+|---|---:|---:|---:|
+| Flash added by the decoder (`opt-level = "s"`) | 333,500 B (326 KiB) | 2,048 KiB | 16 % |
+| Heap needed, largest well-formed transaction (16,384 B) | 320,024 B (313 KiB) | 640 KiB RAM | 49 % |
+| Stack, deepest, well-formed transactions | 11,432 B | | 2 % |
+| Decode time, 16,384-byte transaction, 64 MHz, instruction cache on | 105 ms | | |
+| Decode time, 1,492-byte mainnet transaction, same clock | 5.9 ms | | |
+
+The changes it needs:
+
+1. **A `no_std` port of pallas 1.4 and `serde_json`.** The decoder itself
+   only needed its `std` uses turned into `core` and `alloc` (behind a
+   feature, the Raspberry Pi build unchanged); its libraries needed a
+   mechanical rewrite plus six small patches, listed in
+   [What had to change](#what-had-to-change). Upstream pallas does not
+   build without `std` today.
+2. **A bound on nesting, decided for both signers.** Transactions whose
+   datum or metadata nests a few thousand levels deep, well inside the
+   16,384-byte limit and still decoded and shown by the Pi, exhaust the
+   board's 640 KiB and stop the firmware with an allocation failure. At
+   about 1,040 levels the board still decodes them, but they already take
+   298 KB of heap and 32 KB of stack. A hostile USB host can therefore
+   stop the controller before any review is shown, and today the two
+   signers disagree on such inputs: see [Nesting](#nesting).
+
+The other route, a small WASM interpreter in the firmware, was not
+measured: the brief asks for it only if the native route does not fit or
+if it can be shown to matter, and the native route fits.
+
+## The board
+
+Read from the chip by the firmware on every run (registers of the STM32H5
+reference manual, RM0481):
+
+| What | Read | Meaning |
+|---|---|---|
+| `DBGMCU_IDCODE` | `0x10076484` | device 0x484, the STM32H562/563/573 family |
+| flash size register (`0x08FFF80C`) | 2048 | 2 MiB of flash |
+| `RCC_CR` at reset | `0x0014002B` | internal 64 MHz oscillator divided by 2: 32 MHz |
+| `FLASH_ACR` | `0x00000013` | 3 flash wait states |
+| `ICACHE_CR` at reset | `0x00000004` | instruction cache off |
+
+RAM: 640 KiB at `0x2000_0000` (SRAM1 256 KiB, SRAM2 64 KiB, SRAM3
+320 KiB), from the probe-rs 0.32 description of the STM32H573II. The
+firmware uses all of it: heap from `0x2000_0000`, stack from the top at
+`0x2009_FF28`.
+
+## Method
+
+`hardware/stm32-measurements/decoder-footprint/firmware` is a bare-metal
+program (cortex-m-rt, no operating system) that links the decoder crate
+`interpreters/cardano-tx` built without `std`, gives it a first-fit heap
+(`embedded-alloc` `LlffHeap`, 576 KiB) and reports over the debug probe's
+RTT channel. The inputs are compiled into flash. For each input it calls
+`cardano_tx::describe` and turns the result into the JSON string, exactly
+the work the Pi's WASM module does in `interpret`.
+
+How each number is obtained:
+
+- **Flash**: section sizes of the linked image (`llvm-size`). The decoder's
+  share is the difference between the firmware and the same firmware with
+  the decoder replaced by a stub (`--features without-decoder`); both
+  carry the same inputs. Largest contributors by `cargo bloat`.
+- **Stack**: before each call the unused stack is filled with a marker
+  word; afterwards the lowest overwritten word gives the deepest point
+  reached. The stack limit register (`MSPLIM`) is set to the bottom of the
+  stack, so an overflow faults instead of running into the heap.
+  Control: a function with a known 4,096-byte frame measures 4,128 bytes.
+- **Heap**: the global allocator counts the bytes held, and the run
+  reports three peaks: bytes requested and held at once (`heap peak`); the
+  same as the allocator sees it, with block headers (`allocator peak`);
+  and the highest heap address reached, holes between blocks included
+  (`high-water`), which is the heap the decoder needs with this allocator.
+  Control: a 10,000-byte allocation measures 10,000 on all three. After
+  every input all memory is returned (0 bytes left).
+- **Time**: the processor's cycle counter (`DWT_CYCCNT`) around the call.
+  The clock is checked independently: the firmware spins 128 million
+  cycles at the reset clock and 256 million after the switch, between two
+  report lines, and the host's timestamps of those lines give 31.8–32.1
+  MHz and 63.6–65.3 MHz over five runs (the timestamps resolve about
+  0.1 s). Two passes: at the reset clock (32 MHz, cache off), then with
+  the instruction cache on and the oscillator undivided (64 MHz), voltage
+  scale and wait states unchanged.
+
+All figures below come from board run 10, firmware image
+`ca038ccd…5b47`. The same image rebuilt from the committed source has
+identical vector table, code and read-only data.
+
+## Flash
+
+| Build | Code | Read-only data | Total flash | Decoder's share |
+|---|---:|---:|---:|---:|
+| `opt-level = "s"` | 318,452 | 95,276 | 415,712 | **333,500** |
+| `opt-level = "z"` | 267,384 | 96,724 | 366,092 | 283,880 |
+| `opt-level = 3` | 538,392 | 109,732 | 650,108 | 567,896 |
+| stub instead of decoder, `"s"` | 9,116 | 71,112 | 82,212 | |
+
+Bytes; the read-only data includes the 68,413 bytes of test inputs,
+present in the stub build too. Of the 311 KiB of code at `"s"`, `cargo bloat` attributes
+217 KiB to `pallas_traverse`: with link-time optimisation the decoders of
+every era's transaction body, witness set, certificate, governance action
+and protocol-parameter update are inlined there, because `describe` reads
+any era. Then the core library 39 KiB (formatting, strings), minicbor
+11 KiB, `cardano_tx` 10 KiB, the measurement harness 11 KiB, pallas-addresses
+5 KiB, `serde_json` 3.4 KiB.
+
+## RAM and time per transaction
+
+| Transaction | Input | Output JSON | Stack | Heap peak | Allocator peak | High-water | Allocations | Cycles at 32 MHz | Time at 32 MHz | Cycles at 64 MHz, cache on | Time at 64 MHz |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `0a0f9d4c3b15` | 1,492 | 1,986 | 11,432 | 13,090 | 13,196 | 13,408 | 252 | 547,021 | 17.1 ms | 375,129 | 5.86 ms |
+| `46581875a39e` | 272 | 423 | 10,632 | 3,495 | 3,540 | 3,576 | 75 | 152,350 | 4.76 ms | 107,682 | 1.68 ms |
+| `9d9da28fdba6` | 193 | 226 | 10,792 | 2,979 | 3,008 | 3,096 | 51 | 89,029 | 2.78 ms | 65,381 | 1.02 ms |
+| `f7f38dff538e` | 287 | 422 | 10,632 | 3,513 | 3,556 | 3,605 | 84 | 242,621 | 7.58 ms | 174,350 | 2.72 ms |
+| size limit | 16,384 | 33,604 | 11,432 | 219,825 | 221,472 | 320,024 | 3,753 | 10,145,673 | 317 ms | 6,709,228 | 105 ms |
+| not a transaction | 17 | refused | 5,968 | 196 | 200 | 200 | 7 | 9,472 | 0.30 ms | 7,241 | 0.11 ms |
+
+Bytes unless stated. Time is cycles divided by the nominal 32 or 64 MHz.
+
+- The four mainnet transactions are the decoder's test fixtures. The
+  size-limit transaction is built from `0a0f9d4c3b15` by repeating its
+  outputs (102 outputs, 33.6 KB of review JSON) and closing with one
+  output whose assets make the whole exactly 16,384 bytes
+  (`size-limit-tx`). It is synthetic: its witnesses no longer match its
+  body; the decoder does not check them.
+- **16,384 bytes** is Cardano mainnet's `maxTxSize`: in the current
+  protocol parameters (Koios `cli_protocol_params`, epoch 671, protocol
+  version 11.0, fetched 2026-12-04) and in the mainnet Shelley genesis
+  (`protocolParams.maxTxSize`).
+- The largest transaction needs 313 KiB of heap address range although
+  at most 216 KiB is live at once: the first-fit allocator leaves holes
+  while the JSON grows. In the real firmware the 16 KiB request itself
+  also sits in RAM (here it is in flash).
+- Cycle counts move by up to 3 % between builds that place the code
+  differently (instruction cache off, 3 wait states): `0a0f9d4c3b15`
+  measured 541,323 to 557,407 cycles across runs 4 to 10. Images that
+  differ only in data layout (runs 5, 6 and 8) repeat to within a cycle. Heap and stack figures are
+  identical in every run.
+- The board's top speed, 250 MHz, needs the highest voltage scale and
+  5 wait states. That was not tried, so no time at 250 MHz is claimed.
+
+## Output identical to the Raspberry Pi
+
+`scripts/compare-with-pi.sh` takes the board's report and compares, byte
+for byte, every `JSON` or `REFUSED` line with what the Pi path prints:
+the `cardano_tx.wasm` that `just build-wasm` builds, run in the signer's own sandbox
+(`signer_core::wasm_sandbox`, through `reference/src/pi_review_json.rs`).
+
+```
+IDENTICAL: 6 inputs, 36816 bytes of review output
+```
+
+(run 10; the same on run 2). It can fail:
+
+- one byte of the board's output changed (`0.327115` to `0.327116` in the
+  size-limit fee): `DIFFERENT`, the diff shows that line;
+- one byte of an input changed (fee `700000` to `700001` in
+  `9d9da28fdba6.cbor`, restored afterwards, hash checked): `DIFFERENT`.
+
+The two nested transactions the board decodes (below) were compared the
+same way, by hand: identical, 6,030 bytes.
+
+The Pi's module is unchanged by this work: `cardano_tx.wasm` built before
+and after the decoder change has the same SHA-256, `987c7ad3…7ad44`.
+
+## Nesting
+
+The USB host is untrusted, so a transaction can be built to be expensive.
+Plutus data (inline datums) and metadata nest; `deep-nesting-tx` builds
+transactions whose inline datum, or metadata, is a list nested as deeply
+as the size allows.
+
+| Input | Levels | Pi (WASM sandbox) | Board |
+|---|---:|---|---|
+| datum, 2,500 B | 1,041 | shown | shown, identical; stack 31,920 B, heap high-water 297,960 B, 43 ms at 64 MHz |
+| metadata, 2,500 B | 1,047 | shown | shown, identical; stack 30,856 B, heap high-water 189,040 B, 26 ms |
+| metadata, 6,000 B | 4,547 | shown | stops: allocation of 327,680 B fails |
+| datum, 6,000 B | 4,541 | shown | stops: allocation of 524,288 B fails |
+| datum, 16,384 B | 14,925 | refused: sandbox fuel exhausted | stops: allocation of 524,288 B fails |
+| metadata, 16,384 B | 14,931 | refused: sandbox fuel exhausted | stops: allocation of 327,680 B fails |
+
+Board results with a 576 KiB heap (the most this RAM allows next to the
+stack); with 384 KiB the 16,384-byte datum already failed asking for
+262,144 bytes. Pallas 1.4 decodes nested data without recursion, keeping
+its own stack of frames in a vector on the heap, and that vector doubles
+as the nesting deepens. Some recursion remains elsewhere: the stack grows
+too, from 11,432 bytes to 31,920 at 1,041 levels. On the Pi, nesting of 4,541 levels is shown and
+7,541 refused (the sandbox's 10 million fuel units run out); the exact
+threshold was not located.
+
+So for depths between roughly 1,000 and 7,500 levels the two signers
+differ: the Pi shows a review, the board stops. Making them agree needs a
+depth bound that both apply before decoding, which is a decision for the
+review binding ([issue 10](https://github.com/paolino/air-gap-signer/issues/10)).
+Real datums are a few levels deep.
+
+## What had to change
+
+### The decoder (`interpreters/cardano-tx`)
+
+A default feature `std`. With it off and `alloc` on, the crate is
+`#![no_std]` and imports `Box`, `String`, `format!`, `Cow` and `Range`
+from `alloc` and `core`. The `std` feature turns on exactly the features
+the workspace gives `serde_json` and `hex`, so the Pi's module is
+byte-identical (an intermediate version that listed different features
+for those two produced a functionally equal but differently laid out
+module, `d4108818…`). No line of decoding logic changed.
+
+### Its libraries
+
+`port/prepare-crates.sh` extracts pallas-codec, pallas-crypto,
+pallas-addresses, pallas-primitives and pallas-traverse 1.4.0 and
+`serde_json` 1.0.149 from the crates.io archives the root `Cargo.lock`
+pins (SHA-256 checked), and changes them in two steps. Only the
+firmware's own workspace uses the result; the Pi build keeps the crates.io
+versions.
+
+1. **Mechanical, pallas only**: each crate root becomes `#![no_std]` with
+   `extern crate alloc`; every `std::` path goes to a module re-exporting
+   the same items from `core` and `alloc`; every file imports the `alloc`
+   names `std` provided implicitly (`Vec`, `String`, `Box`, `ToString`,
+   `ToOwned`, `vec!`, `format!`). The items are the same types, so this
+   cannot change behaviour.
+2. **Six hand patches**, `port/patches/<crate>.patch`:
+
+| Crate | Change | Behaviour |
+|---|---|---|
+| pallas-codec | dependencies without `std` (`minicbor` with `alloc` instead of `std`, `hex`, `serde`, `thiserror`); drop the `HashMap` ↔ `KeyValuePairs` conversions; the debugging helper `SkipCbor` no longer prints | The conversions are removed API, unused by the decoder. `SkipCbor` is used nowhere in pallas. Decoding unchanged |
+| pallas-crypto | dependencies without `std` | none |
+| pallas-addresses | dependencies without `std` (`bech32` with `alloc`); a minimal `Cursor` replaces `std::io::Cursor` in the variable-length integer reader of pointer addresses | Equivalent. The crate's 20 tests pass on the patched copy, 8 of them on pointer addresses and that reader; with the cursor deliberately broken they fail. One difference: after a failed read `std` moves the position to the end, the new cursor leaves it; no caller reads the position after a failure |
+| pallas-primitives | default feature `json` off (conversions to `serde_json` values); dependencies without `std` | Removed API, unused by the decoder |
+| pallas-traverse | dependencies without `std` (`itertools` with `use_alloc`); `consumes()` de-duplicates inputs with a vector instead of a `HashSet` | Same result, first occurrence kept in order. The decoder never calls `consumes()`; not exercised by a test here (the crate's tests need block files its package does not ship) |
+| `serde_json` | `preserve_order` (keys in insertion order) no longer requires `std`; its map hashes keys with FNV-1a instead of a randomly seeded hasher | Output order unchanged, covered by the identity check. A fixed hasher can be flooded with colliding keys; asset names are attacker-chosen, but at most a few hundred fit in 16,384 bytes |
+
+None of the six changes what the decoder outputs; the identity check
+above is the evidence for the paths the inputs exercise, the
+pallas-addresses tests for pointer addresses.
+
+The firmware also needs a panic handler and an allocator, which any
+firmware has; with `panic = "abort"`, an allocation failure ends the
+program.
+
+## Reproduce
+
+From the repository root, on a machine with the board's ST-LINK attached
+(the board is shared: the script holds `/tmp/air-gap-signer-board.lock`
+on that host):
+
+```sh
+D=hardware/stm32-measurements/decoder-footprint
+
+# no_std copies of pallas and serde_json (port/crates/, not committed)
+nix develop -c $D/port/prepare-crates.sh
+
+# the firmware image
+(cd $D/firmware && nix develop ../../../.. -c cargo build --release)
+
+# flash sizes, with and without the decoder
+nix develop -c $D/scripts/flash-size.sh
+
+# flash, run, collect the report (BOARD_HOST defaults to sesimbra;
+# BOARD_PROBE_AS_ROOT=1 where the probe's USB device is root-only)
+BOARD_PROBE_AS_ROOT=1 $D/scripts/run-on-board.sh \
+  $D/firmware/target/thumbv8m.main-none-eabihf/release/decoder-footprint-firmware report.log
+
+# byte-for-byte comparison with the Pi path
+nix develop -c just build-wasm
+nix develop -c $D/scripts/compare-with-pi.sh report.log
+```
+
+`run-on-board.sh` runs probe-rs 0.32.0 from
+`nix build nixpkgs#probe-rs-tools`, as
+`probe-rs run --chip STM32H573II --no-location --disable-progressbars`.
+It writes only the flash pages of the image: no option bytes, no
+protection or TrustZone settings, no full erase.
+
+The generated inputs:
+
+```sh
+cargo run -p decoder-footprint-reference --bin size-limit-tx -- \
+  interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor $D/inputs/size-limit-16384.cbor 16384
+cargo run -p decoder-footprint-reference --bin deep-nesting-tx -- \
+  datum interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor $D/inputs/deep-datum-2500.cbor 2500
+# likewise metadata, and sizes 6000 and 16384
+```
+
+## Inputs
+
+| File | SHA-256 |
+|---|---|
+| `interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor` | `ab433d517de8951b158d940d3c3a37acedefd944777f2e61b2273d39a0d1d179` |
+| `interpreters/cardano-tx/tests/fixtures/46581875a39e.cbor` | `3949213138946d00c0ea9f6a3b57b7ab31881dac18f74e524f80e62bca1c1c83` |
+| `interpreters/cardano-tx/tests/fixtures/9d9da28fdba6.cbor` | `63afccb64cf71432ceea47fd7995486eb70843ffffff871e477289bde6b8b328` |
+| `interpreters/cardano-tx/tests/fixtures/f7f38dff538e.cbor` | `0c2380f30bafc56f07f4f3e72dae82a7d8bfc32ec96947a59539e9d94c72ebd1` |
+| `inputs/size-limit-16384.cbor` | `062fee3c00d755ae48487036d1052ad3d39e92abb3c1c3af1b00d2380cc8f165` |
+| `inputs/not-a-transaction.cbor` (the 17 bytes `not a transaction`) | `e2e27fd985c49f132e70acb2b3cf780cc2cbd0ccc5124145ab0a6a70d04fff29` |
+| `inputs/deep-datum-2500.cbor` | `2817acb2fb50b4f1efb5dc1f1b62c4f1772a7b27f5ba97b0536a102c5c3bd1cc` |
+| `inputs/deep-metadata-2500.cbor` | `cc054d85bace7298f9343fcbccb324617f48af5e0868637d973b4974c0e36942` |
+| `inputs/deep-datum-6000.cbor` | `842ea61879fe19556d3aee984fd6c017dde0228fd8674a65000db971e8f30837` |
+| `inputs/deep-metadata-6000.cbor` | `ebbf313cec741838103bf917f66789794e8a3a473ce49be8e04c8e6a5ad010cc` |
+| `inputs/deep-datum-16384.cbor` | `090eff8204fbb7f78d7312da8a62a4a327549e289beac3007b65e2c83d7ba8ee` |
+| `inputs/deep-metadata-16384.cbor` | `3f9e4bb589a44f44f8b99f61b95c22e43504da00565c8c8043a939062ff0d94e` |
+
+The four fixtures are public mainnet transactions (their names are the
+start of their transaction IDs); every other input is derived from
+`0a0f9d4c3b15` by the tools above. No keys are involved.
+
+## Not verified
+
+- **250 MHz.** Times are measured at 32 and 64 MHz only.
+- **RAM size from the datasheet.** 640 KiB comes from the probe-rs target
+  description and from the firmware using memory up to the top of that
+  range; the ST datasheet was not consulted. The flash size and device
+  identity are read from the chip.
+- **Worst cases other than nesting.** Stack and heap hold for the inputs
+  above. Transactions full of certificates, governance proposals, or many
+  tiny assets were not tried and may cost more.
+- **Allocator.** The heap high-water is for a first-fit allocator with
+  nothing else allocating; another allocator, or a firmware that
+  allocates around the decoder, changes it.
+- **The rest of the firmware.** USB, display, secure-element channel and
+  signing add their own flash and RAM; not measured here. The firmware
+  ran as a plain application loaded by the debugger, without Secure
+  Manager or TrustZone.
+- **Thresholds.** The nesting depth where the board stops (between 1,047
+  and 4,541 levels) and where the Pi's fuel runs out (between 4,541 and
+  7,541) were not located precisely.
+- **Not in CI.** CI runs `just ci`, which builds neither this firmware nor
+  the port; a pallas upgrade can break the port unnoticed.
