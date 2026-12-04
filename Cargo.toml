@@ -11,6 +11,7 @@ members = [
     "crates/signer-cli",
     "interpreters/echo-hex",
     "interpreters/cardano-tx",
+    "hardware/stm32-measurements/decoder-footprint/reference",
 ]
 
 [workspace.package]

@@ -1,0 +1,23 @@
+[package]
+name = "decoder-footprint-reference"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Host side of the STM32 decoder measurement: the Raspberry Pi path's review JSON, and the transaction at the size limit"
+publish = false
+
+[dependencies]
+signer-core = { path = "../../../../crates/signer-core" }
+ciborium.workspace = true
+
+[[bin]]
+name = "pi-review-json"
+path = "src/pi_review_json.rs"
+
+[[bin]]
+name = "size-limit-tx"
+path = "src/size_limit_tx.rs"
+
+[[bin]]
+name = "deep-nesting-tx"
+path = "src/deep_nesting_tx.rs"

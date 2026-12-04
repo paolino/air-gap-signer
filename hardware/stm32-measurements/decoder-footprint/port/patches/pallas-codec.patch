@@ -1,0 +1,84 @@
+diff -ruN a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml	2026-12-04 12:15:26.678732216 +0000
++++ b/Cargo.toml	2026-12-04 12:15:26.685732653 +0000
+@@ -45,25 +45,26 @@
+ path = "tests/zigzag.rs"
+ 
+ [dependencies.hex]
++default-features = false
++features = ["alloc"]
+ version = "0.4.3"
+ 
+ [dependencies.minicbor]
++default-features = false
++features = ["alloc", "half", "derive"]
+ version = "0.26.0"
+-features = [
+-    "std",
+-    "half",
+-    "derive",
+-]
+ 
+ [dependencies.num-bigint]
+ version = "0.4.4"
+ optional = true
+ 
+ [dependencies.serde]
++default-features = false
++features = ["derive", "alloc"]
+ version = "1.0.218"
+-features = ["derive"]
+ 
+ [dependencies.thiserror]
++default-features = false
+ version = "2.0.18"
+ 
+ [dev-dependencies.proptest]
+diff -ruN a/src/utils.rs b/src/utils.rs
+--- a/src/utils.rs	2026-12-04 12:15:26.679732279 +0000
++++ b/src/utils.rs	2026-12-04 12:15:26.684732591 +0000
+@@ -8,7 +8,6 @@
+ use serde::{Deserialize, Serialize};
+ use crate::__std::{borrow::Cow, str::FromStr};
+ use crate::__std::{
+-    collections::HashMap,
+     fmt,
+     hash::Hash as StdHash,
+     ops::{Deref, DerefMut},
+@@ -27,7 +26,7 @@
+     ) -> Result<Self, minicbor::decode::Error> {
+         {
+             let probe = d.probe();
+-            println!("skipped cbor value {N}: {:?}", probe.datatype()?);
++            probe.datatype()?;
+         }
+ 
+         d.skip()?;
+@@ -105,27 +104,6 @@
+     }
+ }
+ 
+-impl<K, V> From<KeyValuePairs<K, V>> for HashMap<K, V>
+-where
+-    K: Clone + Eq + crate::__std::hash::Hash,
+-    V: Clone,
+-{
+-    fn from(other: KeyValuePairs<K, V>) -> Self {
+-        match other {
+-            KeyValuePairs::Def(x) => x.into_iter().collect(),
+-            KeyValuePairs::Indef(x) => x.into_iter().collect(),
+-        }
+-    }
+-}
+-impl<K, V> From<HashMap<K, V>> for KeyValuePairs<K, V>
+-where
+-    K: Clone,
+-    V: Clone,
+-{
+-    fn from(other: HashMap<K, V>) -> Self {
+-        KeyValuePairs::Def(other.into_iter().collect())
+-    }
+-}
+ 
+ impl<K, V> Deref for KeyValuePairs<K, V>
+ where
