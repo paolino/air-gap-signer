@@ -26,7 +26,7 @@ with a field still hidden in an unvisited branch or behind an ellipsis.
 A Cardano transaction nested deeper than 256 levels never reaches the
 review. The decoder measures the whole transaction's CBOR before decoding
 it (each array, map and tag one level, an inline datum or reference
-script counted inside its output) and refuses it with the reason
+script counted inside its output whatever tag wraps it) and refuses it with the reason
 `the transaction nests deeper than 256 levels`, which the signer shows as
 `Cannot review this stick: …`: nothing is shown as a review and nothing
 can be signed. The Raspberry Pi and the STM32H573 apply the same check,
