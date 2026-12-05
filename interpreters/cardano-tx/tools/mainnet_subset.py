@@ -15,6 +15,8 @@ import os
 import shutil
 import sys
 
+# Importing the survey's reader must leave no __pycache__ beside it.
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../hardware/stm32-measurements/decoder-footprint/survey"))
 from nesting_survey import Arr, Map, Tag, decode  # noqa: E402
 
