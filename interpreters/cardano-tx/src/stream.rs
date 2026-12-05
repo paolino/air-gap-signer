@@ -82,6 +82,16 @@ impl Workspace {
     }
 }
 
+// The workspace is the decoder's whole memory besides the stack: the key
+// table and the frames, nothing that grows.
+const _: () = {
+    assert!(core::mem::size_of::<Frame>() == 8);
+    assert!(
+        core::mem::size_of::<Workspace>()
+            <= 2 * KEYS + 8 * MAX_NESTING + core::mem::size_of::<usize>()
+    );
+};
+
 impl Default for Workspace {
     fn default() -> Self {
         Self::new()
