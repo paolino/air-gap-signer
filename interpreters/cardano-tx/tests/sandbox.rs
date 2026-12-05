@@ -26,7 +26,8 @@ fn the_sandboxed_module_matches_the_host_decoding() {
         let sandboxed: serde_json::Value = serde_json::from_str(&json).unwrap();
         assert_eq!(
             sandboxed,
-            cardano_tx::describe(&cbor).unwrap(),
+            serde_json::from_str::<serde_json::Value>(&cardano_tx::describe(&cbor).unwrap())
+                .unwrap(),
             "{:?}",
             entry.path()
         );
@@ -56,20 +57,32 @@ fn the_sandboxed_module_states_the_host_reason_for_a_refusal() {
     }
 }
 
+/// Refusal reasons are short (a fixed text and a byte position), so the
+/// module states the host's reason whole. Payloads over the size limit
+/// reach `interpret` through `alloc` like any other, and are refused for
+/// their size, as on the board.
 #[test]
-fn a_long_reason_is_cut_to_what_the_sandbox_reads() {
-    // The decoder's error for garbage quotes it in hex: 4,000 bytes of
-    // garbage give a reason far over the sandbox's bound.
+fn every_refusal_states_the_host_reason_whole() {
     let sandbox = Sandbox::new().unwrap();
-    let wasm = module();
-    let garbage = vec![b'x'; 4000];
-    let host = cardano_tx::describe(&garbage).unwrap_err();
-    assert!(host.len() > REFUSAL_REASON_MAX, "{}", host.len());
-    match sandbox.load_module(&wasm).unwrap().interpret(&garbage) {
-        Err(SandboxError::Refused(reason)) => {
-            assert_eq!(reason.len(), REFUSAL_REASON_MAX);
-            assert!(host.starts_with(&reason));
+    let module = sandbox.load_module(&module()).unwrap();
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let fixture = fs::read(dir.join("0a0f9d4c3b15.cbor")).unwrap();
+    let mut inputs = vec![vec![b'x'; 4000], vec![0x80; 16_385], vec![0; 100_000]];
+    inputs.extend(
+        (0..fixture.len())
+            .step_by(97)
+            .map(|n| fixture[..n].to_vec()),
+    );
+    for tx in &inputs {
+        let host = cardano_tx::describe(tx).unwrap_err();
+        assert!(host.len() <= REFUSAL_REASON_MAX, "{host}");
+        match module.interpret(tx) {
+            Err(SandboxError::Refused(reason)) => assert_eq!(reason, host, "{} bytes", tx.len()),
+            other => panic!("expected the refusal {host:?}, got {other:?}"),
         }
-        other => panic!("expected a refusal with the reason cut, got {other:?}"),
     }
+    assert_eq!(
+        cardano_tx::describe(&inputs[2]).unwrap_err(),
+        "the transaction is longer than 16384 bytes"
+    );
 }

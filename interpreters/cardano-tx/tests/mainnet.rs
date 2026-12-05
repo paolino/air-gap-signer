@@ -1,8 +1,12 @@
 //! Real mainnet transactions, checked against Koios's independent decoding
 //! of the same transactions (fixtures/*.koios.json).
 
-use cardano_tx::describe;
 use serde_json::Value;
+
+/// The review as JSON, or why it is refused.
+fn describe(cbor: &[u8]) -> Result<Value, String> {
+    cardano_tx::describe(cbor).map(|text| serde_json::from_str(&text).unwrap())
+}
 use std::fs;
 use std::path::PathBuf;
 

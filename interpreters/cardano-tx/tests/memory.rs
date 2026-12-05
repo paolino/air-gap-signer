@@ -95,8 +95,9 @@ fn reviews_and_refusals_allocate_nothing() {
             }
         }
     }
-    // The fixtures, the reviewable corpus inputs and most hand-built cases.
-    assert!(reviewed >= 30, "only {reviewed} reviewed");
+    // The four fixtures, the reviewable corpus inputs and the hand-built
+    // cases the ledger accepts: guards against a decoder that refuses all.
+    assert_eq!(reviewed, 26);
     // Control: the counter sees an allocation.
     let before = ALLOCATIONS.load(Relaxed);
     let held = std::hint::black_box(vec![1u8; 10]);

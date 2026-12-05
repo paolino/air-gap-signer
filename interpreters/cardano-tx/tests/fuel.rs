@@ -1,7 +1,10 @@
-//! The nesting walk runs before decoding and costs fuel of its own. The
-//! Pi's sandbox must still review every transaction it reviewed before
-//! the walk (`0d44d71`), unless the walk refuses it for depth. Fuel
-//! figures: `docs/dev/stm32-decoder-footprint.md`, section Fuel.
+//! The Pi's sandbox counts every instruction of the module against one
+//! budget. It must review every transaction it reviewed before the
+//! nesting walk (`0d44d71`), unless one of the named refusals applies:
+//! depth (issue 59), size, or a tag other than 24 around a datum or
+//! script (the streaming decoder, issue 64). Fuel figures:
+//! `docs/dev/stm32-decoder-footprint.md`, section Fuel, and
+//! `docs/dev/streaming-decoder.md`.
 
 mod common;
 
@@ -66,12 +69,11 @@ fn same_as_host(module: &SandboxModule, tx: &[u8], what: &str) -> bool {
             true
         }
         Err(reason) => {
-            // Only the nesting check may take a review away.
-            assert_eq!(
-                cardano_tx::check_nesting(tx).unwrap_err(),
-                reason,
-                "{what}: refused by the host, not for depth"
-            );
+            // Only the named refusals may take a review away.
+            let named = cardano_tx::check_nesting(tx).is_err()
+                || cardano_tx::check_size(tx.len()).is_err()
+                || reason.contains("a datum or script is not wrapped in tag 24");
+            assert!(named, "{what}: refused for another reason: {reason}");
             match module.interpret(tx) {
                 Err(SandboxError::Refused(refused)) => assert_eq!(refused, reason, "{what}"),
                 other => panic!("{what}: expected the refusal {reason:?}, got {other:?}"),
@@ -82,15 +84,18 @@ fn same_as_host(module: &SandboxModule, tx: &[u8], what: &str) -> bool {
 }
 
 #[test]
-fn the_pi_reviews_what_it_reviewed_before_the_walk_unless_too_deep() {
+fn the_pi_reviews_what_it_reviewed_before_the_walk_unless_refused_for_a_named_reason() {
     let sandbox = Sandbox::new().unwrap();
     let module = sandbox.load_module(&common::module()).unwrap();
     let reviewed = REVIEWED_BEFORE_THE_WALK
         .iter()
         .filter(|path| same_as_host(&module, &repository_file(path), path))
         .count();
-    // The other 14 nest deeper than 256 levels (issue 59).
-    assert_eq!(reviewed, 18);
+    // 14 nest deeper than 256 levels (issue 59); 4 wrap a datum or a
+    // reference script in a tag other than 24 (the two `inline-datum-256-tag-`,
+    // `reference-script-256-tag-25`, `deep-reference-levels-249-tag-25`), and
+    // one is over the size limit (issue 64).
+    assert_eq!(reviewed, 13);
 }
 
 /// Fixture `46581875a39e` (no auxiliary data) given a metadatum under

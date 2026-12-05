@@ -182,6 +182,28 @@ impl Node {
         }
     }
 
+    /// The items holding byte `at`, outermost first.
+    pub fn containing(&self, at: usize) -> Vec<&Node> {
+        if at < self.at || at >= self.end {
+            return vec![];
+        }
+        let children: Vec<&Node> = match &self.kind {
+            Kind::Array(items) => items.iter().collect(),
+            Kind::Map(pairs) => pairs.iter().flat_map(|(k, v)| [k, v]).collect(),
+            Kind::Tag(_, inner) => vec![inner.as_ref()],
+            _ => vec![],
+        };
+        let mut path = vec![self];
+        if let Some(deeper) = children
+            .iter()
+            .map(|c| c.containing(at))
+            .find(|p| !p.is_empty())
+        {
+            path.extend(deeper);
+        }
+        path
+    }
+
     /// The chain of items from this one down to the item starting at `at`
     /// (map keys included), outermost first.
     pub fn path_to(&self, at: usize) -> Option<Vec<&Node>> {

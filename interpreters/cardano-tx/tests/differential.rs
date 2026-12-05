@@ -40,11 +40,9 @@ enum Old {
 }
 
 fn old(cbor: &[u8]) -> Old {
-    let hook = panic::take_hook();
-    panic::set_hook(Box::new(|_| {}));
-    let r = panic::catch_unwind(|| oracle::describe(cbor));
-    panic::set_hook(hook);
-    match r {
+    // Today's decoder panics on a validity slot near 2^64 (issue 70):
+    // its message is printed, the test goes on.
+    match panic::catch_unwind(|| oracle::describe(cbor)) {
         Ok(Ok(v)) => Old::Shown(v.to_string()),
         Ok(Err(_)) => Old::Refused,
         Err(_) => Old::Panicked,
@@ -177,6 +175,36 @@ fn confirm(b: &[u8], reason: &str) -> Result<&'static str, String> {
         "a datum or script is not wrapped in tag 24" => {
             node.is_some_and(|n| matches!(n.kind, Kind::Tag(t, _) if t != 24))
         }
+        "a byte string has the wrong length" => node.is_some_and(|n| match &n.kind {
+            Kind::Bytes(a) => match a.first().map(|h| h >> 4) {
+                Some(0..=3) => a.len() != 57,
+                Some(6 | 7) => a.len() != 29,
+                _ => false,
+            },
+            _ => false,
+        }),
+        "a Byron address is not in canonical form" => node.is_some_and(|n| {
+            matches!(&n.kind, Kind::Bytes(a)
+                if a.first().is_some_and(|h| h >> 4 == 8) && !byron_canonical(a))
+        }),
+        "a pointer address field is too wide or not in shortest form" => node.is_some_and(|n| {
+            matches!(&n.kind, Kind::Bytes(a)
+                if a.first().is_some_and(|h| matches!(h >> 4, 4 | 5)) && !pointer_ok(a))
+        }),
+        "embedded CBOR is not exactly one item" => root.containing(at).iter().any(|n| match &n.kind {
+            Kind::Tag(24, inner) => match &inner.kind {
+                Kind::Bytes(content) => tree::parse(content).is_none_or(|i| i.end != content.len()),
+                _ => false,
+            },
+            _ => false,
+        }),
+        "an array has the wrong number of items" => {
+            let body = body(&root);
+            let outputs = body.and_then(|x| x.get(1)).and_then(Node::items).unwrap_or(&[]);
+            let returned = body.and_then(|x| x.get(16));
+            root.items().is_none_or(|i| i.len() != 4)
+                || outputs.iter().chain(returned).any(|o| !output_ok(o))
+        }
         _ => return Err(format!("no confirmation for {what:?}")),
     };
     if ok {
@@ -196,10 +224,107 @@ fn confirm(b: &[u8], reason: &str) -> Result<&'static str, String> {
             "a Byron address is longer than 128 bytes" => "Byron address over 128 bytes",
             "a Byron address checksum does not match" => "Byron checksum",
             "a certificate kind the Conway ledger refuses" => "certificate kind 5 or 6",
-            _ => "not tag 24",
+            "a datum or script is not wrapped in tag 24" => "not tag 24",
+            "a byte string has the wrong length" => "address length",
+            "a pointer address field is too wide or not in shortest form" => "pointer address",
+            "embedded CBOR is not exactly one item" => "embedded CBOR not one item",
+            "a Byron address is not in canonical form" => "Byron address form",
+            _ => "array length",
         })
     } else {
         Err(format!("{what:?} does not hold at byte {at}"))
+    }
+}
+
+/// A pointer address's three variable-length integers: shortest form, at
+/// most 32, 16 and 16 bits, nothing after (the ledger from protocol
+/// version 9, `decodePtr`; shortest form because pallas shows them so).
+fn pointer_ok(a: &[u8]) -> bool {
+    let mut rest = a.get(29..).unwrap_or(&[]);
+    for bits in [32, 16, 16] {
+        if rest.first() == Some(&0x80) {
+            return false;
+        }
+        let mut v: u128 = 0;
+        loop {
+            let Some((&x, tail)) = rest.split_first() else {
+                return false;
+            };
+            rest = tail;
+            v = v << 7 | u128::from(x & 0x7f);
+            if v >> bits != 0 {
+                return false;
+            }
+            if x & 0x80 == 0 {
+                break;
+            }
+        }
+    }
+    rest.is_empty()
+}
+
+/// A Byron address whose bytes are its canonical encoding
+/// `[24(bytes payload), crc]` (what pallas shows, re-encoded), with a
+/// payload `[28-byte root, attributes map, type]`.
+fn byron_canonical(a: &[u8]) -> bool {
+    let Some(addr) = tree::parse(a).filter(|n| n.end == a.len()) else {
+        return false;
+    };
+    let (payload, crc) = match addr.items() {
+        Some(
+            [Node {
+                kind: Kind::Tag(24, p),
+                ..
+            }, Node {
+                kind: Kind::Uint(c),
+                ..
+            }],
+        ) => match &p.kind {
+            Kind::Bytes(p) => (p.clone(), *c),
+            _ => return false,
+        },
+        _ => return false,
+    };
+    let canonical = cases::enc(|e| {
+        e.array(2).unwrap();
+        e.tag(pallas_codec::minicbor::data::Tag::new(24)).unwrap();
+        e.bytes(&payload).unwrap().u64(crc).unwrap();
+    });
+    let shape = tree::parse(&payload).is_some_and(|p| {
+        p.end == payload.len()
+            && matches!(p.items(), Some([
+                Node { kind: Kind::Bytes(root), .. },
+                Node { kind: Kind::Map(_), .. },
+                Node { kind: Kind::Uint(_), .. },
+            ]) if root.len() == 28)
+    });
+    canonical == a && shape
+}
+
+/// An output as the Conway grammar has it: `{0: address, 1: value, ...}`,
+/// or `[address, value]` with an optional datum hash, the value a coin or
+/// `[coin, multi-asset]`.
+fn output_ok(o: &Node) -> bool {
+    let value_ok = |v: &Node| match &v.kind {
+        Kind::Uint(_) => true,
+        Kind::Array(pair) => {
+            pair.len() == 2
+                && matches!(pair[0].kind, Kind::Uint(_))
+                && matches!(pair[1].kind, Kind::Map(_))
+        }
+        _ => false,
+    };
+    match &o.kind {
+        Kind::Map(_) => o.get(1).is_some_and(value_ok),
+        Kind::Array(items) => {
+            (2..=3).contains(&items.len())
+                && matches!(items[0].kind, Kind::Bytes(_))
+                && value_ok(&items[1])
+                && items
+                    .get(2)
+                    .is_none_or(|h| matches!(h.kind, Kind::Bytes(_)))
+        }
+        _ => false,
     }
 }
 
@@ -216,31 +341,67 @@ fn without_witnesses(b: &[u8]) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// The largest slot whose time overflows, when the body has one.
-fn overflowing_slot(b: &[u8]) -> Option<u64> {
-    let root = tree::parse(b)?;
-    let body = body(&root)?;
-    [3, 8].into_iter().find_map(|k| match body.get(k)?.kind {
-        Kind::Uint(s) if s.checked_add(1_591_566_291).is_none() => Some(s),
-        _ => None,
-    })
+/// The validity fields whose slot's time overflows 64-bit Unix seconds
+/// (issue 70), with their slots.
+fn overflowing_slots(b: &[u8]) -> Vec<(&'static str, u64)> {
+    let Some(root) = tree::parse(b) else {
+        return vec![];
+    };
+    let Some(body) = body(&root) else {
+        return vec![];
+    };
+    [(8, "valid_from"), (3, "valid_until")]
+        .into_iter()
+        .filter_map(|(k, name)| match body.get(k)?.kind {
+            Kind::Uint(s) if s.checked_add(1_591_566_291).is_none() => Some((name, s)),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Today's review with issue 70 corrected: each overflowing slot shown as
+/// `slot N`, where today's release build shows a wrapped date.
+fn corrected(today: &str, slots: &[(&str, u64)]) -> String {
+    let mut text = today.to_string();
+    for (name, slot) in slots {
+        let key = format!("\"{name}\":\"");
+        if let Some(start) = text.find(&key).map(|i| i + key.len()) {
+            let end = start + text[start..].find('"').unwrap_or(0);
+            text.replace_range(start..end, &format!("slot {slot}"));
+        }
+    }
+    text
 }
 
 /// The outcome for one input: its class, or why it fails.
 fn judge(b: &[u8]) -> Result<&'static str, String> {
     match (old(b), review(b)) {
         (Old::Shown(a), Ok(n)) if a == n => Ok("same review"),
-        (Old::Shown(a), Ok(n)) => Err(format!("reviews differ:\n today: {a}\n   now: {n}")),
+        (Old::Shown(a), Ok(n)) => {
+            let slots = overflowing_slots(b);
+            if !slots.is_empty() && corrected(&a, &slots) == n {
+                Ok("slot overflow (issue 70)")
+            } else {
+                Err(format!("reviews differ:\n today: {a}\n   now: {n}"))
+            }
+        }
         (Old::Refused | Old::Panicked, Err(_)) => Ok("both refuse"),
         (Old::Shown(_), Err(reason)) => confirm(b, &reason).map_err(|e| format!("{reason}: {e}")),
         (Old::Refused, Ok(n)) => match without_witnesses(b).map(|c| old(&c)) {
             Some(Old::Shown(a)) if a == n => Ok("witness set or auxiliary data"),
             _ => Err(format!("today refuses, now reviewed: {n}")),
         },
-        (Old::Panicked, Ok(n)) => match overflowing_slot(b) {
-            Some(s) if n.contains(&format!("\"slot {s}\"")) => Ok("slot overflow (issue 70)"),
-            _ => Err(format!("today panics, now: {n}")),
-        },
+        (Old::Panicked, Ok(n)) => {
+            let slots = overflowing_slots(b);
+            let shown = slots
+                .iter()
+                .all(|(name, s)| n.contains(&format!("\"{name}\":\"slot {s}\"")));
+            if !slots.is_empty() && shown {
+                Ok("slot overflow (issue 70)")
+            } else {
+                Err(format!("today panics, now: {n}"))
+            }
+        }
     }
 }
 
@@ -334,17 +495,19 @@ fn every_byte_of_every_fixture_replaced() {
     run(&inputs);
 }
 
+/// Every mainnet transaction was accepted by the ledger: each must be
+/// reviewed, as today or with issue 70 corrected, and none refused.
+fn assert_all_reviewed(tally: &BTreeMap<&str, usize>, total: usize) {
+    let reviewed = tally.get("same review").copied().unwrap_or(0)
+        + tally.get("slot overflow (issue 70)").copied().unwrap_or(0);
+    assert_eq!(reviewed, total, "{tally:?}");
+}
+
 #[test]
 fn the_committed_mainnet_sample() {
     let dir = repository().join("interpreters/cardano-tx/tests/mainnet");
     let inputs = directory(&dir);
-    let tally = run(&inputs);
-    // Every one was accepted by the ledger: none may be refused.
-    assert_eq!(
-        tally.get("same review").copied(),
-        Some(inputs.len()),
-        "{tally:?}"
-    );
+    assert_all_reviewed(&run(&inputs), inputs.len());
 }
 
 /// The uncommitted mainnet sample (`tools/mainnet_sample.py`), when
@@ -355,10 +518,5 @@ fn the_committed_mainnet_sample() {
 fn the_whole_mainnet_sample() {
     let dir = PathBuf::from(std::env::var("MAINNET_SAMPLE").expect("MAINNET_SAMPLE")).join("tx");
     let inputs = directory(&dir);
-    let tally = run(&inputs);
-    assert_eq!(
-        tally.get("same review").copied(),
-        Some(inputs.len()),
-        "{tally:?}"
-    );
+    assert_all_reviewed(&run(&inputs), inputs.len());
 }

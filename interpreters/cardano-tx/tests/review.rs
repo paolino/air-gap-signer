@@ -4,7 +4,7 @@
 mod cases;
 
 use cardano_tx::{check, write, Full, Refusal, Sink, Workspace, MAX_TX_BYTES, REVIEW_MAX};
-use cases::{base, entry, fee, input, multiasset, outputs, tx, ENTERPRISE};
+use cases::{base, entry, fee, input, multiasset, tx, ENTERPRISE};
 
 fn review(cbor: &[u8]) -> Result<String, String> {
     let mut ws = Box::new(Workspace::new());
@@ -79,7 +79,15 @@ fn a_transaction_over_the_size_limit_is_refused_for_its_size() {
 #[test]
 fn byron_addresses_up_to_128_bytes_are_shown_and_longer_ones_refused() {
     let shown = review(&case("Byron address of 119 bytes")).unwrap();
-    assert!(shown.contains("\"address\":\"DdzFF"), "{shown}");
+    // 119 bytes are 163 base58 characters.
+    let address = shown
+        .split("\"address\":\"")
+        .nth(1)
+        .unwrap()
+        .split('"')
+        .next()
+        .unwrap();
+    assert_eq!(address.len(), 163, "{shown}");
     let refused = review(&case("Byron address of 862 bytes")).unwrap_err();
     assert!(
         refused.contains("a Byron address is longer than 128 bytes"),
@@ -131,34 +139,47 @@ fn largest_review_tx() -> Vec<u8> {
     let minted: Vec<(&[u8], i64)> = names.iter().map(|n| (n.as_slice(), -24)).collect();
     let mint = multiasset(&[(&[5; 28], &minted)]);
     let held: Vec<(&[u8], i64)> = names.iter().map(|n| (n.as_slice(), 23)).collect();
-    let assets = multiasset(&[(&[6; 28], &held)]);
-    let mut count = 0;
-    let mut best = Vec::new();
-    loop {
-        let addresses: Vec<&[u8]> = vec![&ENTERPRISE; count];
-        let candidate = tx(
+    // `full` outputs of 1,488 names, then one of `partial` names.
+    let build = |full: usize, partial: usize| {
+        let sizes: Vec<usize> = (0..full)
+            .map(|_| 1488)
+            .chain((partial > 0).then_some(partial))
+            .collect();
+        let outputs = entry(1, |e| {
+            e.array(sizes.len() as u64).unwrap();
+            for &n in &sizes {
+                e.array(2).unwrap().bytes(&ENTERPRISE).unwrap();
+                e.array(2).unwrap().u64(2_000_000).unwrap();
+                e.writer_mut().extend(multiasset(&[(&[6; 28], &held[..n])]));
+            }
+        });
+        tx(
             &[
                 input(),
-                outputs(&addresses, &assets),
+                outputs,
                 fee(1),
                 entry(9, |e| {
                     e.writer_mut().extend(&mint);
                 }),
             ],
             &[],
-        );
-        if candidate.len() > MAX_TX_BYTES {
-            return best;
-        }
-        best = candidate;
-        count += 1;
-    }
+        )
+    };
+    let full = (0..)
+        .take_while(|&f| build(f, 0).len() <= MAX_TX_BYTES)
+        .last()
+        .unwrap();
+    let partial = (0..1488)
+        .take_while(|&p| build(full, p).len() <= MAX_TX_BYTES)
+        .last()
+        .unwrap();
+    build(full, partial)
 }
 
 #[test]
 fn the_largest_review_fits_the_output_buffer() {
     let cbor = largest_review_tx();
-    assert!(cbor.len() > 15_000, "{}", cbor.len());
+    assert!(cbor.len() > MAX_TX_BYTES - 8, "{}", cbor.len());
     let text = review(&cbor).unwrap();
     println!(
         "{} bytes give a {}-byte review, {:.3} per byte",

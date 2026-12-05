@@ -95,8 +95,11 @@ fn with_assets(assets: Vec<u8>) -> Vec<u8> {
     tx(&[input(), outputs(&[&ENTERPRISE], &assets), fee(1)], &[])
 }
 
+/// Asset names with their quantities.
+pub type Names<'a> = &'a [(&'a [u8], i64)];
+
 /// `{policy: {name: quantity}}` maps, in the order given.
-pub fn multiasset(policies: &[(&[u8], &[(&[u8], i64)])]) -> Vec<u8> {
+pub fn multiasset(policies: &[(&[u8], Names)]) -> Vec<u8> {
     enc(|e| {
         e.map(policies.len() as u64).unwrap();
         for (p, names) in policies {

@@ -22,7 +22,7 @@ pub fn prepare(input: Vec<u8>) -> Result<(Vec<u8>, Signable), Error> {
     } else {
         input
     };
-    let (_, body) = cardano_tx::decode_conway(&payload)?;
+    let body = cardano_tx::body_range(&payload)?;
     let offset = body.start;
     let length = body.len();
     let signable = Signable::HashThenSign {

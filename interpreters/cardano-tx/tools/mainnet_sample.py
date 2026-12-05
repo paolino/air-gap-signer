@@ -1,7 +1,7 @@
 """Fetch a random sample of Conway-era mainnet transactions from Koios
 (https://api.koios.rest, public, read-only), keeping their raw CBOR.
 
-Usage: python3 mainnet_sample.py <out-dir> <seed> <random-blocks> <recent-blocks>
+Usage: python3 mainnet_sample.py <out-dir> <seed> <random-blocks> <recent-blocks> [tip]
 
 Sampling (seeded: the same seed and tip give the same blocks):
   - <random-blocks> block heights uniform over [first Conway block, tip]
@@ -43,7 +43,8 @@ def call(path, body=None):
 def main():
     out, seed, n_random, n_recent = sys.argv[1], *map(int, sys.argv[2:5])
     os.makedirs(os.path.join(out, "tx"), exist_ok=True)
-    tip = call("/tip")[0]["block_height"]
+    # A given tip makes the sample the same on every run.
+    tip = int(sys.argv[5]) if len(sys.argv) > 5 else call("/tip")[0]["block_height"]
     first = call(f"/blocks?select=block_height&epoch_no=eq.{CONWAY_FIRST_EPOCH}"
                  "&order=block_height.asc&limit=1")[0]["block_height"]
     rng = random.Random(seed)

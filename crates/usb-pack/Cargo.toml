@@ -21,3 +21,7 @@ pallas-codec = "1.4"
 cardano-tx = { path = "../../interpreters/cardano-tx" }
 ed25519-dalek.workspace = true
 tempfile = "3"
+
+[dev-dependencies]
+# Reads the signed transaction back in a test.
+pallas-primitives = "1.4"
