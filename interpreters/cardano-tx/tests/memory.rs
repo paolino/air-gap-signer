@@ -80,24 +80,33 @@ fn reviews_and_refusals_allocate_nothing() {
     inputs.extend(cases::all());
     assert!(inputs.len() > 80, "{}", inputs.len());
     let mut ws = Box::new(Workspace::new());
-    let mut reviewed = 0;
+    let mut reviewed = Vec::new();
     for (name, cbor) in &inputs {
         let (text, count) = review_counting(cbor, &mut ws);
         assert_eq!(count, 0, "{name}: {count} allocations");
         if let Some(text) = text {
-            reviewed += 1;
-            let hook = std::panic::take_hook();
-            std::panic::set_hook(Box::new(|_| {}));
+            reviewed.push(name.clone());
             let today = std::panic::catch_unwind(|| oracle::describe(cbor));
-            std::panic::set_hook(hook);
             if let Ok(Ok(today)) = today {
                 assert_eq!(text, today.to_string(), "{name}");
             }
         }
     }
-    // The four fixtures, the reviewable corpus inputs and the hand-built
-    // cases the ledger accepts: guards against a decoder that refuses all.
-    assert_eq!(reviewed, 26);
+    // What the ledger accepts is reviewed, so the zero counts are not those
+    // of a decoder that refuses everything: the fixtures, the transactions
+    // at the compact limit, every certificate kind and governance action.
+    let must = |name: &str| {
+        name.contains("tests/fixtures/")
+            || name.contains("compact-limit-")
+            || name.starts_with("certificate kind")
+            || name.starts_with("governance action")
+            || name == "every body field"
+    };
+    let wanted: Vec<_> = inputs.iter().map(|i| &i.0).filter(|n| must(n)).collect();
+    assert_eq!(wanted.len(), 4 + 4 + 17 + 7 + 1);
+    for name in wanted {
+        assert!(reviewed.contains(name), "{name} not reviewed");
+    }
     // Control: the counter sees an allocation.
     let before = ALLOCATIONS.load(Relaxed);
     let held = std::hint::black_box(vec![1u8; 10]);

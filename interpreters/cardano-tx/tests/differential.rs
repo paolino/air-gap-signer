@@ -1,4 +1,4 @@
-//! The streaming decoder against today's decoder (`oracle`), input by
+//! Th    Some(cases::enc(|e| put(e, b, &root))) streamitems.iter().for_each(|i| put(e, b, i));ng decoder against today's decoder (`oracle`), input by
 //! input. For each, one of:
 //!
 //! - both review, and the texts are equal byte for byte;
@@ -328,6 +328,55 @@ fn output_ok(o: &Node) -> bool {
     }
 }
 
+/// `b` re-encoded with every array and map of definite length, inside
+/// tag-24 embedded CBOR too, strings copied as written: pallas refuses some
+/// indefinite-length arrays the ledger reads (`decodeRecordSum` reads
+/// either length).
+fn definite(b: &[u8]) -> Option<Vec<u8>> {
+    use pallas_codec::minicbor::data::Tag;
+    use pallas_codec::minicbor::Encoder;
+    fn put(e: &mut Encoder<&mut Vec<u8>>, b: &[u8], n: &Node) {
+        match &n.kind {
+            Kind::Bytes(_) | Kind::Text(_) | Kind::Simple(_) | Kind::Float => {
+                e.writer_mut().extend_from_slice(&b[n.at..n.end]);
+            }
+            Kind::Uint(v) => {
+                e.u64(*v).unwrap();
+            }
+            Kind::Nint(v) => {
+                e.int((-1 - i128::from(*v)).try_into().unwrap()).unwrap();
+            }
+            Kind::Array(items) => {
+                e.array(items.len() as u64).unwrap();
+                items.iter().for_each(|i| put(e, b, i));
+            }
+            Kind::Map(pairs) => {
+                e.map(pairs.len() as u64).unwrap();
+                for (k, v) in pairs {
+                    put(e, b, k);
+                    put(e, b, v);
+                }
+            }
+            Kind::Tag(24, inner) => {
+                e.tag(Tag::new(24)).unwrap();
+                match &inner.kind {
+                    Kind::Bytes(content) => {
+                        let rewritten = definite(content).unwrap_or_else(|| content.clone());
+                        e.bytes(&rewritten).unwrap();
+                    }
+                    _ => put(e, b, inner),
+                }
+            }
+            Kind::Tag(t, inner) => {
+                e.tag(Tag::new(*t)).unwrap();
+                put(e, b, inner);
+            }
+        }
+    }
+    let root = tree::parse(b).filter(|r| r.end == b.len())?;
+    Some(cases::enc(|e| put(e, b, &root)))
+}
+
 /// `b` with its witness set replaced by `{}` and its auxiliary data by null.
 fn without_witnesses(b: &[u8]) -> Option<Vec<u8>> {
     let root = tree::parse(b)?;
@@ -389,7 +438,23 @@ fn judge(b: &[u8]) -> Result<&'static str, String> {
         (Old::Shown(_), Err(reason)) => confirm(b, &reason).map_err(|e| format!("{reason}: {e}")),
         (Old::Refused, Ok(n)) => match without_witnesses(b).map(|c| old(&c)) {
             Some(Old::Shown(a)) if a == n => Ok("witness set or auxiliary data"),
-            _ => Err(format!("today refuses, now reviewed: {n}")),
+            _ => {
+                // Written with definite lengths, both read it alike.
+                let rewritten = definite(b).filter(|d| d != b);
+                match rewritten.as_deref().map(|d| (old(d), review(d))) {
+                    Some((Old::Shown(a), Ok(m))) if a == m => {
+                        Ok("indefinite length pallas does not read")
+                    }
+                    Some((Old::Shown(a), Ok(m))) => Err(format!(
+                        "today refuses, now reviewed: {n}\n definite lengths, today: {a}\n definite lengths, now: {m}"
+                    )),
+                    Some((_, m)) => Err(format!(
+                        "today refuses, now reviewed: {n}\n definite lengths: today refuses, now {m:?}; {:?}",
+                        rewritten.as_deref().map(|d| oracle::describe(d).err())
+                    )),
+                    None => Err(format!("today refuses, now reviewed: {n}")),
+                }
+            }
         },
         (Old::Panicked, Ok(n)) => {
             let slots = overflowing_slots(b);
@@ -452,7 +517,7 @@ fn the_fixtures_and_board_corpora_are_reviewed_as_today() {
     inputs.extend(directory(
         &repository().join("hardware/stm32-measurements/decoder-footprint/inputs"),
     ));
-    assert_eq!(inputs.len(), 49);
+    assert_eq!(inputs.len(), 54);
     let tally = run(&inputs);
     // The four mainnet fixtures and the preprod one are reviewed alike.
     assert!(

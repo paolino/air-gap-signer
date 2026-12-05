@@ -170,9 +170,454 @@ pub fn byron(derivation: usize, empty_keys: &[u8]) -> Vec<u8> {
     })
 }
 
+fn credential(e: &mut E) {
+    e.array(2).unwrap().u8(0).unwrap().bytes(&[3; 28]).unwrap();
+}
+
+fn anchor(e: &mut E) {
+    e.array(2)
+        .unwrap()
+        .str("https://example.com/a")
+        .unwrap()
+        .bytes(&[4; 32])
+        .unwrap();
+}
+
+fn interval(e: &mut E, num: u64, den: u64) {
+    e.tag(Tag::new(30))
+        .unwrap()
+        .array(2)
+        .unwrap()
+        .u64(num)
+        .unwrap()
+        .u64(den)
+        .unwrap();
+}
+
+fn reward_account(e: &mut E) {
+    let mut a = [8u8; 29];
+    a[0] = 0xe1;
+    e.bytes(&a).unwrap();
+}
+
+fn action_id(e: &mut E) {
+    e.array(2).unwrap().bytes(&[5; 32]).unwrap().u8(0).unwrap();
+}
+
+/// One certificate of each Conway kind, encoded.
+fn certificate(kind: u8) -> Vec<u8> {
+    enc(|e| {
+        let drep = |e: &mut E| {
+            e.array(2).unwrap().u8(0).unwrap().bytes(&[6; 28]).unwrap();
+        };
+        let items: u64 = match kind {
+            0 | 1 | 14 | 15 | 18 | 7 | 8 | 9 | 17 => 3,
+            2 => 3,
+            3 => 10,
+            4 => 3,
+            10..=12 | 16 => 4,
+            13 => 5,
+            _ => 2,
+        };
+        let items = if matches!(kind, 0 | 1) { 2 } else { items };
+        e.array(items).unwrap().u8(kind).unwrap();
+        match kind {
+            0 | 1 => credential(e),
+            2 => {
+                credential(e);
+                e.bytes(&[7; 28]).unwrap();
+            }
+            3 => {
+                e.bytes(&[7; 28]).unwrap().bytes(&[9; 32]).unwrap();
+                e.u64(500).unwrap().u64(340).unwrap();
+                interval(e, 1, 50);
+                reward_account(e);
+                e.tag(Tag::new(258))
+                    .unwrap()
+                    .array(1)
+                    .unwrap()
+                    .bytes(&[3; 28])
+                    .unwrap();
+                e.array(3).unwrap();
+                e.array(4).unwrap().u8(0).unwrap().u16(3001).unwrap();
+                e.bytes(&[127, 0, 0, 1]).unwrap().null().unwrap();
+                e.array(3)
+                    .unwrap()
+                    .u8(1)
+                    .unwrap()
+                    .null()
+                    .unwrap()
+                    .str("relay.example")
+                    .unwrap();
+                e.array(2)
+                    .unwrap()
+                    .u8(2)
+                    .unwrap()
+                    .str("pool.example")
+                    .unwrap();
+                e.array(2)
+                    .unwrap()
+                    .str("https://example.com/p")
+                    .unwrap()
+                    .bytes(&[1; 32])
+                    .unwrap();
+            }
+            4 => {
+                e.bytes(&[7; 28]).unwrap().u64(600).unwrap();
+            }
+            7 | 8 | 17 => {
+                credential(e);
+                e.u64(2_000_000).unwrap();
+            }
+            9 => {
+                credential(e);
+                drep(e);
+            }
+            10 => {
+                credential(e);
+                e.bytes(&[7; 28]).unwrap();
+                drep(e);
+            }
+            11 => {
+                credential(e);
+                e.bytes(&[7; 28]).unwrap().u64(2_000_000).unwrap();
+            }
+            12 => {
+                credential(e);
+                e.array(1).unwrap().u8(2).unwrap();
+                e.u64(2_000_000).unwrap();
+            }
+            13 => {
+                credential(e);
+                e.bytes(&[7; 28]).unwrap();
+                e.array(1).unwrap().u8(3).unwrap();
+                e.u64(2_000_000).unwrap();
+            }
+            14 => {
+                credential(e);
+                credential(e);
+            }
+            15 | 18 => {
+                credential(e);
+                anchor(e);
+            }
+            _ => {
+                credential(e);
+                e.u64(500_000_000).unwrap().null().unwrap();
+            }
+        }
+    })
+}
+
+/// One proposal of each governance action kind, encoded.
+fn proposal(kind: u8) -> Vec<u8> {
+    enc(|e| {
+        e.array(4).unwrap().u64(100_000_000_000).unwrap();
+        reward_account(e);
+        match kind {
+            0 => {
+                e.array(4).unwrap().u8(0).unwrap();
+                action_id(e);
+                e.map(5).unwrap();
+                e.u8(0).unwrap().u64(44).unwrap();
+                e.u8(9).unwrap();
+                interval(e, 3, 10);
+                e.u8(18).unwrap().map(1).unwrap().u8(2).unwrap();
+                e.array(3)
+                    .unwrap()
+                    .i64(-5)
+                    .unwrap()
+                    .u8(0)
+                    .unwrap()
+                    .u64(1 << 40)
+                    .unwrap();
+                e.u8(20)
+                    .unwrap()
+                    .array(2)
+                    .unwrap()
+                    .u64(14_000_000)
+                    .unwrap()
+                    .u64(10_000_000_000)
+                    .unwrap();
+                e.u8(25).unwrap().array(5).unwrap();
+                for _ in 0..5 {
+                    interval(e, 51, 100);
+                }
+                e.bytes(&[2; 28]).unwrap();
+            }
+            1 => {
+                e.array(3).unwrap().u8(1).unwrap().null().unwrap();
+                e.array(2).unwrap().u8(11).unwrap().u8(0).unwrap();
+            }
+            2 => {
+                e.array(3).unwrap().u8(2).unwrap().map(1).unwrap();
+                reward_account(e);
+                e.u64(1_000_000).unwrap().null().unwrap();
+            }
+            3 => {
+                e.array(2).unwrap().u8(3).unwrap();
+                action_id(e);
+            }
+            4 => {
+                e.array(5).unwrap().u8(4).unwrap().null().unwrap();
+                e.tag(Tag::new(258)).unwrap().array(1).unwrap();
+                credential(e);
+                e.map(1).unwrap();
+                e.array(2).unwrap().u8(1).unwrap().bytes(&[9; 28]).unwrap();
+                e.u64(700).unwrap();
+                interval(e, 2, 3);
+            }
+            5 => {
+                e.array(3).unwrap().u8(5).unwrap().null().unwrap();
+                e.array(2).unwrap();
+                anchor(e);
+                e.null().unwrap();
+            }
+            _ => {
+                e.array(1).unwrap().u8(6).unwrap();
+            }
+        }
+        anchor(e);
+    })
+}
+
+/// A map-form output holding an inline datum of every Plutus data shape
+/// and a reference script.
+fn rich_output(script: Vec<u8>) -> Vec<u8> {
+    let datum = enc(|e| {
+        e.tag(Tag::new(121)).unwrap().array(6).unwrap();
+        e.tag(Tag::new(1280)).unwrap().array(0).unwrap();
+        e.tag(Tag::new(102))
+            .unwrap()
+            .array(2)
+            .unwrap()
+            .u64(1000)
+            .unwrap();
+        e.begin_array().unwrap().u8(1).unwrap().end().unwrap();
+        e.tag(Tag::new(2)).unwrap().bytes(&[1; 20]).unwrap();
+        e.tag(Tag::new(3)).unwrap().bytes(&[2; 9]).unwrap();
+        e.begin_bytes()
+            .unwrap()
+            .bytes(&[3; 64])
+            .unwrap()
+            .bytes(&[4; 10])
+            .unwrap()
+            .end()
+            .unwrap();
+        e.map(1).unwrap().i64(-7).unwrap().bytes(b"x").unwrap();
+    });
+    enc(|e| {
+        e.map(4).unwrap();
+        e.u8(0).unwrap().bytes(&ENTERPRISE).unwrap();
+        e.u8(1).unwrap().u64(3_000_000).unwrap();
+        e.u8(2).unwrap().array(2).unwrap().u8(1).unwrap();
+        e.tag(Tag::new(24)).unwrap().bytes(&datum).unwrap();
+        e.u8(3)
+            .unwrap()
+            .tag(Tag::new(24))
+            .unwrap()
+            .bytes(&script)
+            .unwrap();
+    })
+}
+
+/// Every body field the review does not show, and the ones it does, in
+/// one transaction.
+fn every_field() -> Vec<u8> {
+    let mut pointer = vec![0x41];
+    pointer.extend([9; 28]);
+    pointer.extend([0x81, 0x00, 0x02, 0x03]);
+    let native = enc(|e| {
+        e.array(2).unwrap().u8(0).unwrap();
+        e.array(2).unwrap().u8(1).unwrap();
+        e.array(3).unwrap();
+        e.array(2).unwrap().u8(0).unwrap().bytes(&[1; 28]).unwrap();
+        e.array(2).unwrap().u8(4).unwrap().u64(10).unwrap();
+        e.begin_array().unwrap().u8(3).unwrap().i64(1).unwrap();
+        e.begin_array().unwrap();
+        e.array(2).unwrap().u8(5).unwrap().u64(99).unwrap();
+        e.end().unwrap();
+        e.end().unwrap();
+    });
+    let plutus_script = enc(|e| {
+        e.array(2)
+            .unwrap()
+            .u8(3)
+            .unwrap()
+            .bytes(&[0x4d; 12])
+            .unwrap();
+    });
+    let outputs = enc(|e| {
+        e.u8(1).unwrap().array(4).unwrap();
+        e.array(2)
+            .unwrap()
+            .bytes(&pointer)
+            .unwrap()
+            .u64(1_500_000)
+            .unwrap();
+        e.writer_mut().extend(rich_output(native.clone()));
+        e.writer_mut().extend(rich_output(plutus_script.clone()));
+        e.array(3)
+            .unwrap()
+            .bytes(&ENTERPRISE)
+            .unwrap()
+            .u64(1_000_000)
+            .unwrap();
+        e.bytes(&[6; 32]).unwrap();
+    });
+    let mut stake = [8u8; 29];
+    stake[0] = 0xe1;
+    let certificates = enc(|e| {
+        e.u8(4)
+            .unwrap()
+            .tag(Tag::new(258))
+            .unwrap()
+            .array(17)
+            .unwrap();
+        for k in (0..=4).chain(7..=18) {
+            e.writer_mut().extend(certificate(k));
+        }
+    });
+    let proposals = enc(|e| {
+        e.u8(20).unwrap().array(7).unwrap();
+        for k in 0..=6 {
+            e.writer_mut().extend(proposal(k));
+        }
+    });
+    let mut entries = vec![
+        input(),
+        outputs,
+        fee(200_000),
+        entry(3, |e| {
+            e.u64(204_055_974).unwrap();
+        }),
+        certificates,
+        entry(5, |e| {
+            e.map(1)
+                .unwrap()
+                .bytes(&stake)
+                .unwrap()
+                .u64(5_000_000)
+                .unwrap();
+        }),
+        entry(7, |e| {
+            e.bytes(&[1; 32]).unwrap();
+        }),
+        entry(8, |e| {
+            e.u64(204_000_000).unwrap();
+        }),
+        entry(9, |e| {
+            e.writer_mut()
+                .extend(multiasset(&[(&POLICY_A, &[(b"tok", -3)])]));
+        }),
+        entry(11, |e| {
+            e.bytes(&[2; 32]).unwrap();
+        }),
+        entry(13, |e| {
+            e.array(1)
+                .unwrap()
+                .array(2)
+                .unwrap()
+                .bytes(&[7; 32])
+                .unwrap()
+                .u8(1)
+                .unwrap();
+        }),
+        entry(14, |e| {
+            e.tag(Tag::new(258))
+                .unwrap()
+                .array(1)
+                .unwrap()
+                .bytes(&[3; 28])
+                .unwrap();
+        }),
+        entry(15, |e| {
+            e.u8(1).unwrap();
+        }),
+        entry(16, |e| {
+            e.array(2)
+                .unwrap()
+                .bytes(&ENTERPRISE)
+                .unwrap()
+                .u64(4_000_000)
+                .unwrap();
+        }),
+        entry(17, |e| {
+            e.u64(6_000_000).unwrap();
+        }),
+        entry(18, |e| {
+            e.array(1)
+                .unwrap()
+                .array(2)
+                .unwrap()
+                .bytes(&[7; 32])
+                .unwrap()
+                .u8(2)
+                .unwrap();
+        }),
+        entry(19, |e| {
+            e.map(1)
+                .unwrap()
+                .array(2)
+                .unwrap()
+                .u8(2)
+                .unwrap()
+                .bytes(&[3; 28])
+                .unwrap();
+            e.map(1).unwrap();
+            action_id(e);
+            e.array(2).unwrap().u8(1).unwrap().null().unwrap();
+        }),
+        proposals,
+        entry(21, |e| {
+            e.u64(1_000_000_000_000).unwrap();
+        }),
+        entry(22, |e| {
+            e.u64(1).unwrap();
+        }),
+    ];
+    entries.sort();
+    tx(&entries, &[])
+}
+
 /// Every hand-built case, named.
 pub fn all() -> Vec<(String, Vec<u8>)> {
     let mut out: Vec<(String, Vec<u8>)> = Vec::new();
+    out.push(("every body field".into(), every_field()));
+    for k in (0..=4).chain(7..=18) {
+        out.push((
+            format!("certificate kind {k}"),
+            tx(
+                &[
+                    input(),
+                    outputs(&[&ENTERPRISE], &[]),
+                    fee(1),
+                    enc(|e| {
+                        e.u8(4).unwrap().array(1).unwrap();
+                        e.writer_mut().extend(certificate(k));
+                    }),
+                ],
+                &[],
+            ),
+        ));
+    }
+    for k in 0..=6 {
+        out.push((
+            format!("governance action {k}"),
+            tx(
+                &[
+                    input(),
+                    outputs(&[&ENTERPRISE], &[]),
+                    fee(1),
+                    enc(|e| {
+                        e.u8(20).unwrap().array(1).unwrap();
+                        e.writer_mut().extend(proposal(k));
+                    }),
+                ],
+                &[],
+            ),
+        ));
+    }
     let mut add = |name: &str, tx: Vec<u8>| out.push((name.to_string(), tx));
     add("base", tx(&base(), &[]));
     add("one byte after the transaction", tx(&base(), &[0]));

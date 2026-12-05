@@ -196,3 +196,20 @@ fn the_largest_review_fits_the_output_buffer() {
         Err(Full)
     );
 }
+
+/// Every body field, the 17 certificate kinds and the 7 governance actions
+/// are read and reviewed (the differential test holds the text to today's).
+#[test]
+fn every_field_and_kind_is_reviewed() {
+    for (name, cbor) in cases::all() {
+        let wanted = name == "every body field"
+            || name.starts_with("certificate kind")
+            || name.starts_with("governance action");
+        if wanted {
+            review(&cbor).unwrap_or_else(|e| panic!("{name}: {e}"));
+        }
+    }
+    let text = review(&case("every body field")).unwrap();
+    assert!(text.contains("\"certificates\":[\"Conway\""), "{text}");
+    assert_eq!(text.matches("\"Conway\"").count(), 17, "{text}");
+}
