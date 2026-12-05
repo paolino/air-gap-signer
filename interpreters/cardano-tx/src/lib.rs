@@ -10,6 +10,9 @@
 extern crate alloc;
 
 mod nesting;
+mod stream;
+
+pub use stream::{check, write, Checked, Full, Refusal, Sink, Workspace, MAX_TX_BYTES, REVIEW_MAX};
 
 use alloc::borrow::Cow;
 use alloc::boxed::Box;
