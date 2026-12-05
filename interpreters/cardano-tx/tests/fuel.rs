@@ -14,10 +14,19 @@ use std::path::PathBuf;
 /// nesting walk: the `sandbox=reviewed` lines of `wasm-fuel` run on the
 /// module built there (`987c7ad3…`) over every input of the three
 /// directories. The others there ran out of fuel or are not transactions.
-const REVIEWED_BEFORE_THE_WALK: [&str; 23] = [
+const REVIEWED_BEFORE_THE_WALK: [&str; 32] = [
     "firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor",
     "firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor",
     "firmware/stm32-decoder/inputs/over-size-16385.cbor",
+    "firmware/stm32-decoder/inputs/inline-datum-256-tag-0.cbor",
+    "firmware/stm32-decoder/inputs/inline-datum-256-tag-25.cbor",
+    "firmware/stm32-decoder/inputs/redeemer-256.cbor",
+    "firmware/stm32-decoder/inputs/redeemer-257.cbor",
+    "firmware/stm32-decoder/inputs/reference-script-256.cbor",
+    "firmware/stm32-decoder/inputs/reference-script-256-tag-25.cbor",
+    "firmware/stm32-decoder/inputs/reference-script-257.cbor",
+    "firmware/stm32-decoder/inputs/witness-datum-256.cbor",
+    "firmware/stm32-decoder/inputs/witness-datum-257.cbor",
     "hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor",
     "hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-6000.cbor",
     "hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-6000-tag-25.cbor",
@@ -52,7 +61,7 @@ fn same_as_host(module: &SandboxModule, tx: &[u8], what: &str) -> bool {
         Ok(review) => {
             let json = module
                 .interpret(tx)
-                .unwrap_or_else(|e| panic!("{what}: the sandbox did not review it: {e}"));
+                .unwrap_or_else(|e| panic!("{what}: the sandbox did not review it: {e:?}"));
             assert_eq!(json, review.to_string(), "{what}");
             true
         }
@@ -80,8 +89,8 @@ fn the_pi_reviews_what_it_reviewed_before_the_walk_unless_too_deep() {
         .iter()
         .filter(|path| same_as_host(&module, &repository_file(path), path))
         .count();
-    // The other 11 nest deeper than 256 levels (issue 59).
-    assert_eq!(reviewed, 12);
+    // The other 14 nest deeper than 256 levels (issue 59).
+    assert_eq!(reviewed, 18);
 }
 
 /// Fixture `46581875a39e` (no auxiliary data) given a metadatum under
