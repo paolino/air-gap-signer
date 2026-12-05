@@ -39,7 +39,7 @@ pub(crate) fn heapsort<T: Copy>(v: &mut [T], mut less: impl FnMut(&T, &T) -> boo
 }
 
 /// The most comparisons [`heapsort`] makes on `k` items.
-#[cfg(test)]
+#[cfg(all(test, not(feature = "measure-sort")))]
 pub(crate) fn bound(k: usize) -> usize {
     if k < 2 {
         return 0;
