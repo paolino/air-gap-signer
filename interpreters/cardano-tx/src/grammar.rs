@@ -789,20 +789,26 @@ impl<'a, 'w> G<'a, 'w> {
         Ok(end)
     }
 
-    /// The auxiliary data: a map, a list of two, or tag 259 around a map,
-    /// of well-formed items.
+    /// The auxiliary data: a map, a list of two of either length (the
+    /// ledger reads either, `TxAuxData.hs`), or tag 259 around a map, of
+    /// well-formed items.
     fn auxiliary_data(&mut self, at: usize) -> Res<usize> {
         let h = head(self.b, at)?;
-        let shape_ok = match h.major {
-            5 => true,
-            4 => h.arg == 2 && !h.indefinite,
-            6 => h.arg == 259 && head(self.b, h.next)?.major == 5,
-            _ => false,
-        };
-        if !shape_ok {
-            return Err(bad(WRONG_TYPE, at));
+        match h.major {
+            5 => skip(self.b, at, &mut self.ws.frames),
+            4 => {
+                let (mut seq, mut p) = array(self.b, at)?;
+                for _ in 0..2 {
+                    let item = seq.item(self.b, p)?;
+                    p = skip(self.b, item, &mut self.ws.frames)?;
+                }
+                seq.end(self.b, p)
+            }
+            6 if h.arg == 259 && head(self.b, h.next)?.major == 5 => {
+                skip(self.b, at, &mut self.ws.frames)
+            }
+            _ => Err(bad(WRONG_TYPE, at)),
         }
-        skip(self.b, at, &mut self.ws.frames)
     }
 }
 
