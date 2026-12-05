@@ -6,10 +6,6 @@
 # Ordinary flash writes of this firmware only: probe-rs erases the sectors
 # it programs. No option bytes, product state, TrustZone or mass erase.
 #
-# The probe-rs process runs under `sudo -n`: on the board host the ST-LINK USB
-# node is root-owned (mode 0664) and no udev rule grants the user access.
-# Nothing on the host is reconfigured.
-#
 # Usage: run-on-board.sh <firmware ELF> [board host, default sesimbra]
 set -euo pipefail
 
@@ -23,6 +19,6 @@ scp -q "$elf" "$host:$remote_dir/firmware.elf"
 # shellcheck disable=SC2029
 probe_rs=$(ssh "$host" "nix build --no-link --print-out-paths nixpkgs#probe-rs-tools")/bin/probe-rs
 ssh "$host" "flock /tmp/air-gap-signer-board.lock \
-  timeout 600 sudo -n $probe_rs run --chip STM32H573II --probe $probe $remote_dir/firmware.elf 2>&1 \
+  timeout 600 $probe_rs run --chip STM32H573II --probe $probe $remote_dir/firmware.elf 2>&1 \
   | while IFS= read -r l; do printf '%s %s\n' \"\$(date +%s.%N)\" \"\$l\"; done; \
   exit \${PIPESTATUS[0]}"

@@ -1,19 +1,41 @@
 # The transactions compiled into the firmware, in the order it decodes them.
 # One per line: <name> <path from the repository root> <expectation>
 #   same-as-pi       the board's review line equals the Pi path's, byte for byte
+#   at-limit         as same-as-pi, and both show a review: nested 256 levels, the limit
+#   over-limit       as same-as-pi, and both refuse with `the transaction nests deeper than 256 levels`
 #   pi-out-of-fuel   the board shows a review; the Pi's sandbox runs out of fuel and refuses
 #   too-large        longer than the 16,384-byte receive buffer: refused by the board before decoding
 #   measured         decoded on the board for its cost only (inputs-heap-ladder.txt)
 # The name is the file name without .cbor, as the Pi's review tool prints it.
+# Nesting is counted over the whole transaction (interpreters/cardano-tx/src/nesting.rs):
+# the deep-*-levels-<d> inputs name the nested item's own depth, 6 levels
+# below the whole for a datum or reference script, 2 for the metadatum;
+# the others name the whole transaction's depth.
 0a0f9d4c3b15 interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor same-as-pi
 46581875a39e interpreters/cardano-tx/tests/fixtures/46581875a39e.cbor same-as-pi
 9d9da28fdba6 interpreters/cardano-tx/tests/fixtures/9d9da28fdba6.cbor same-as-pi
 f7f38dff538e interpreters/cardano-tx/tests/fixtures/f7f38dff538e.cbor same-as-pi
 size-limit-16384 hardware/stm32-measurements/decoder-footprint/inputs/size-limit-16384.cbor same-as-pi
 not-a-transaction hardware/stm32-measurements/decoder-footprint/inputs/not-a-transaction.cbor same-as-pi
-deep-datum-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor same-as-pi
-deep-metadata-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-2500.cbor same-as-pi
-distinct-5-byte-names-7998 firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor same-as-pi
+deep-datum-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor over-limit
+deep-metadata-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-2500.cbor over-limit
+deep-datum-levels-250 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-250.cbor at-limit
+inline-datum-256-tag-25 firmware/stm32-decoder/inputs/inline-datum-256-tag-25.cbor at-limit
+inline-datum-256-tag-0 firmware/stm32-decoder/inputs/inline-datum-256-tag-0.cbor at-limit
+witness-datum-256 firmware/stm32-decoder/inputs/witness-datum-256.cbor at-limit
+redeemer-256 firmware/stm32-decoder/inputs/redeemer-256.cbor at-limit
+deep-metadata-levels-254 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-254.cbor at-limit
+reference-script-256 firmware/stm32-decoder/inputs/reference-script-256.cbor at-limit
+reference-script-256-tag-25 firmware/stm32-decoder/inputs/reference-script-256-tag-25.cbor at-limit
+deep-datum-levels-251 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251.cbor over-limit
+deep-datum-levels-251-tag-25 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-25.cbor over-limit
+deep-datum-levels-251-tag-0 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-0.cbor over-limit
+witness-datum-257 firmware/stm32-decoder/inputs/witness-datum-257.cbor over-limit
+redeemer-257 firmware/stm32-decoder/inputs/redeemer-257.cbor over-limit
+deep-metadata-levels-255 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-255.cbor over-limit
+reference-script-257 firmware/stm32-decoder/inputs/reference-script-257.cbor over-limit
+deep-reference-levels-251-tag-25 hardware/stm32-measurements/decoder-footprint/inputs/deep-reference-levels-251-tag-25.cbor over-limit
+distinct-5-byte-names-7998 firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor pi-out-of-fuel
 colliding-5-byte-names-7998 firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor same-as-pi
 distinct-5-byte-names-16384 firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor pi-out-of-fuel
 colliding-5-byte-names-16384 firmware/stm32-decoder/inputs/colliding-5-byte-names-16384.cbor pi-out-of-fuel

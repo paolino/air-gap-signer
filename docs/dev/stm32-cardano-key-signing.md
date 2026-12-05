@@ -254,7 +254,7 @@ sed -E 's/^[0-9]+\.[0-9]+ ([0-9:.]+: )?//' /tmp/board.log > /tmp/board.lines
 known-answer/compare.sh /tmp/known-answer/expected.txt /tmp/board.lines
 ```
 
-`board/run-on-board.sh` copies the image to the board host. It holds the shared lock `/tmp/air-gap-signer-board.lock` and runs `probe-rs run --chip STM32H573II`, using probe-rs 0.32.0 from `nixpkgs#probe-rs-tools`. That writes the image to flash and prints the RTT output. It writes only flash sectors; it never mass-erases or changes option bytes. On the board host the ST-LINK USB node belongs to root, so the probe process runs under `sudo -n`.
+`board/run-on-board.sh` copies the image to the board host. It holds the shared lock `/tmp/air-gap-signer-board.lock` and runs `probe-rs run --chip STM32H573II`, using probe-rs 0.32.0 from `nixpkgs#probe-rs-tools`. That writes the image to flash and prints the RTT output. It writes only flash sectors; it never mass-erases or changes option bytes. probe-rs runs as the user: on the board host the `dialout` group can open the ST-LINK.
 
 Toolchain: Rust 1.100.0 from the repository's development shell. Crates: `ed25519-dalek` 2.2.0, `curve25519-dalek` 4.1.3, `sha2` 0.10.9, `hmac` 0.12.1, `pbkdf2` 0.12.2, `bip39` 2.2.2, `blake2` 0.10.6, `embassy-stm32` 0.6.0 (see `Cargo.lock`).
 
