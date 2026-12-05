@@ -6,8 +6,8 @@ Interpreters run inside a Wasmtime sandbox with strict resource limits.
 
 - **Zero imports** — the WASM module cannot call any host functions.
   No filesystem, no network, no clock, no randomness.
-- **Fuel-metered** — 48 million operations budget, twice what the Cardano
-  interpreter spends on the costliest valid transaction found (see
+- **Fuel-metered** — 100 million operations budget, an argued bound on what the Cardano
+  interpreter can spend on any transaction of at most 16,384 bytes, and a margin (see
   [Fuel](../dev/streaming-decoder.md#fuel)). Prevents infinite loops and
   excessive computation.
 - **Memory-capped** — 16 MB maximum linear memory. Prevents OOM on the device.

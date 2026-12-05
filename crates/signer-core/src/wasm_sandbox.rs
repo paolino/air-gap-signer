@@ -6,13 +6,13 @@ use wasmtime::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBu
 /// The Cardano decoder (the streaming decoder, issue 64) refuses a
 /// transaction over 16,384 bytes, Cardano's size limit. Its fuel is at
 /// most the sum of three terms (`docs/dev/streaming-decoder.md`, Fuel):
-/// work linear in the input, 885 per input byte (checking, and the
-/// review pass's skips), 14.5 million; writing, 146.3 per review byte
-/// times the longest review, 98,304 bytes, 14.4 million; and sorting,
+/// work linear in the input, 884.7 per input byte (checking, and the
+/// review pass's skips), 14.5 million; writing, 159.8 per review byte
+/// times the longest review, 98,304 bytes, 15.7 million; and sorting,
 /// by heapsort, at most 23 comparisons per key and at most 1,563 fuel per
-/// input byte in each of the two passes that sort, 51.2 million; 80.2
+/// input byte in each of the two passes that sort, 51.2 million; 81.4
 /// million in all with the per-call overhead. 100 million is that bound
-/// and 25 % more. The costliest input measured needs 46.7 million. On the
+/// and 23 % more. The costliest input measured needs 46.7 million. On the
 /// development host 46.7 million take about 4 ms.
 pub const FUEL_LIMIT: u64 = 100_000_000;
 

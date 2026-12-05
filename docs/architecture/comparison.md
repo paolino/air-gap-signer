@@ -36,7 +36,7 @@ device with QR scanning). This page compares the two projects.
   Shell device. USB avoids wireless proximity risks.
 - **DIY / open hardware** — runs on a Raspberry Pi with an off-the-shelf
   SE050 breakout board. No vendor dependency for hardware supply.
-- **WASM sandbox** — the interpreter is fuel-metered (48M ops) and
+- **WASM sandbox** — the interpreter is fuel-metered (100M ops) and
   memory-capped (16 MB) with zero host imports. A malicious WASM
   module cannot escape the sandbox.
 

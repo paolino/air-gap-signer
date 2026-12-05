@@ -13,30 +13,31 @@ first measurement is [Decoder footprint on the STM32H573](stm32-decoder-footprin
 ## Result
 
 - **Same review as the Pi, nothing allocated.** For every input of
-  `inputs.txt` (59: the decoder fixtures, the size-limit transaction, the
+  `inputs.txt` (68: the decoder fixtures, the size-limit transaction, the
   transactions at the nesting limit and one over it, the asset-name inputs,
   the heap ladder up to 16,382 bytes, transactions at the ledger's compact
   limit, the costliest valid transaction found, and the inputs built for
   the review of this work to exhaust the Pi's fuel), the
   board prints the Pi path's review or refusal byte for byte, refusal
-  reason included, and reports 0 allocations: 524,580 bytes of output
-  identical on board run 4.
-- **Bounded memory.** Heap 0 for every input; stack at most 6,952 bytes;
-  the decoder's fixed workspace 27,652 bytes, a static. Before, the heap
+  reason included, and reports 0 allocations: 907,239 bytes of output
+  identical on board run 5.
+- **Bounded memory.** Heap 0 for every input; stack at most 5,824 bytes;
+  the decoder's fixed workspace 18,436 bytes, a static. Before, the heap
   grew about 160 bytes per asset: 577,808 bytes for 3,483 assets, and
   3,805 assets stopped the firmware.
 - **No transaction of at most 16,384 bytes stops the board.** The heap
   ladder's inputs (1,882 to 5,200 one-byte names in one output) carry more
   names than the ledger accepts in one output, and both signers refuse
   them. Valid transactions full of names are reviewed: 4,029 names in
-  outputs at the compact limit in 159 ms, 4,106 escaped names in no order
-  in 407 ms, the costliest review found (70,580 bytes) in 345 ms; the
-  slowest input tried, 120 Byron addresses, takes 500 ms.
+  outputs at the compact limit in 582 ms, 4,106 escaped names in no order
+  in 587 ms, the costliest review found (70,580 bytes) in 478 ms; the
+  slowest input tried, 4,186 names in an order built against the
+  heapsort, takes 605 ms.
 - **Colliding names cost what other names cost.** No map is built: 1,125
-  colliding names take 2,934,956 cycles, 1,125 distinct ones 2,968,761
+  colliding names take 10,464,821 cycles, 1,125 distinct ones 10,994,901
   (before: 71,969,839 against 7,669,183).
 - **Faster and smaller.** The 16,384-byte transaction of the footprint
-  report takes 39.0 ms (110 ms before); the code is 79,232 bytes of flash
+  report takes 39.1 ms (110 ms before); the code is 68,280 bytes of flash
   (319,596 before), with no port of pallas or `serde_json`; BLAKE2b, for
   the digests that find duplicate structured items, is about 22 KB of it.
 
@@ -120,11 +121,11 @@ the footprint measurement's inputs.
 
 ## Measurements
 
-Board run 4, image `d2b500f6…` built by `just build-stm32-decoder` from
-commit `4344923`. Read from the chip: `DBGMCU_IDCODE` `0x10076484`, 2,048
+Board run 5, image `b4e7af2a…` built by `just build-stm32-decoder` from
+commit `8a91739`. Read from the chip: `DBGMCU_IDCODE` `0x10076484`, 2,048
 KiB of flash. The firmware runs at 64 MHz with the instruction cache on; 256
-million cycles between two report lines took 3.949 s by the host's
-timestamps (64.8 MHz).
+million cycles between two report lines took 3.946 s by the host's
+timestamps (64.9 MHz).
 
 Per transaction: cycles from the processor's cycle counter around checking
 it and writing its review into the counter; stack as the deepest word
@@ -134,65 +135,74 @@ every input, held, peak and high-water alike, and is not repeated below.
 
 | Transaction | Bytes | Board | Review bytes | Cycles | Time | Stack |
 |---|---:|---|---:|---:|---:|---:|
-| `0a0f9d4c3b15` | 1,492 | shown | 1,986 | 199,442 | 3.12 ms | 5,548 |
-| `46581875a39e` | 272 | shown | 423 | 56,877 | 0.89 ms | 5,356 |
-| `9d9da28fdba6` | 193 | shown | 226 | 38,814 | 0.61 ms | 5,540 |
-| `f7f38dff538e` | 287 | shown | 422 | 143,808 | 2.25 ms | 5,356 |
-| `size-limit-16384` | 16,384 | shown | 33,604 | 2,498,842 | 39.04 ms | 5,752 |
-| `not-a-transaction` | 17 | refused: an item has the wrong type | 0 | 2,951 | 0.05 ms | 3,888 |
-| `deep-datum-2500` | 2,500 | refused: the transaction nests deeper than 256 levels | 0 | 68,118 | 1.06 ms | 3,888 |
-| `deep-metadata-2500` | 2,500 | refused: the transaction nests deeper than 256 levels | 0 | 92,878 | 1.45 ms | 3,856 |
-| `deep-datum-levels-250` | 1,708 | shown | 2,405 | 296,025 | 4.63 ms | 5,548 |
-| `inline-datum-256-tag-25` | 1,581 | refused: a datum or script is not wrapped in tag 24 | 0 | 122,061 | 1.91 ms | 5,548 |
-| `inline-datum-256-tag-0` | 1,580 | refused: a datum or script is not wrapped in tag 24 | 0 | 123,780 | 1.93 ms | 5,548 |
-| `witness-datum-256` | 1,285 | shown | 1,986 | 278,853 | 4.36 ms | 5,548 |
-| `redeemer-256` | 1,289 | shown | 1,986 | 282,280 | 4.41 ms | 5,548 |
-| `deep-metadata-levels-254` | 1,707 | shown | 1,986 | 291,313 | 4.55 ms | 5,548 |
-| `reference-script-256` | 1,706 | shown | 1,673 | 310,309 | 4.85 ms | 5,548 |
-| `reference-script-256-tag-25` | 1,706 | refused: a datum or script is not wrapped in tag 24 | 0 | 142,296 | 2.22 ms | 5,548 |
-| `deep-datum-levels-251` | 1,709 | refused: the transaction nests deeper than 256 levels | 0 | 66,086 | 1.03 ms | 3,888 |
-| `deep-datum-levels-251-tag-25` | 1,709 | refused: the transaction nests deeper than 256 levels | 0 | 65,934 | 1.03 ms | 3,888 |
-| `deep-datum-levels-251-tag-0` | 1,708 | refused: the transaction nests deeper than 256 levels | 0 | 65,856 | 1.03 ms | 3,888 |
-| `witness-datum-257` | 1,286 | refused: the transaction nests deeper than 256 levels | 0 | 85,392 | 1.33 ms | 3,888 |
-| `redeemer-257` | 1,290 | refused: the transaction nests deeper than 256 levels | 0 | 85,968 | 1.34 ms | 3,888 |
-| `deep-metadata-levels-255` | 1,708 | refused: the transaction nests deeper than 256 levels | 0 | 93,814 | 1.47 ms | 3,888 |
-| `reference-script-257` | 1,738 | refused: the transaction nests deeper than 256 levels | 0 | 88,581 | 1.38 ms | 3,888 |
-| `deep-reference-levels-251-tag-25` | 1,865 | refused: the transaction nests deeper than 256 levels | 0 | 84,919 | 1.33 ms | 3,888 |
-| `distinct-5-byte-names-7998` | 7,998 | shown | 19,420 | 2,968,761 | 46.39 ms | 5,768 |
-| `colliding-5-byte-names-7998` | 7,998 | shown | 19,420 | 2,934,956 | 45.86 ms | 5,768 |
-| `distinct-5-byte-names-16384` | 16,384 | refused: a multi-asset value is too big to compact | 0 | 1,166,252 | 18.22 ms | 5,356 |
-| `colliding-5-byte-names-16384` | 16,384 | refused: a multi-asset value is too big to compact | 0 | 1,166,251 | 18.22 ms | 5,356 |
-| `distinct-4-byte-names-16383` | 16,383 | refused: a multi-asset value is too big to compact | 0 | 1,291,345 | 20.18 ms | 5,356 |
-| `colliding-4-byte-names-16383` | 16,383 | refused: a multi-asset value is too big to compact | 0 | 1,271,784 | 19.87 ms | 5,356 |
+| `0a0f9d4c3b15` | 1,492 | shown | 1,986 | 200,945 | 3.14 ms | 5,552 |
+| `46581875a39e` | 272 | shown | 423 | 56,573 | 0.88 ms | 5,356 |
+| `9d9da28fdba6` | 193 | shown | 226 | 38,622 | 0.60 ms | 5,548 |
+| `f7f38dff538e` | 287 | shown | 422 | 143,453 | 2.24 ms | 5,356 |
+| `size-limit-16384` | 16,384 | shown | 33,604 | 2,502,987 | 39.11 ms | 5,808 |
+| `not-a-transaction` | 17 | refused: an item has the wrong type | 0 | 2,950 | 0.05 ms | 3,888 |
+| `deep-datum-2500` | 2,500 | refused: the transaction nests deeper than 256 levels | 0 | 68,265 | 1.07 ms | 3,888 |
+| `deep-metadata-2500` | 2,500 | refused: the transaction nests deeper than 256 levels | 0 | 92,928 | 1.45 ms | 3,856 |
+| `deep-datum-levels-250` | 1,708 | shown | 2,405 | 297,674 | 4.65 ms | 5,552 |
+| `inline-datum-256-tag-25` | 1,581 | refused: a datum or script is not wrapped in tag 24 | 0 | 123,387 | 1.93 ms | 5,552 |
+| `inline-datum-256-tag-0` | 1,580 | refused: a datum or script is not wrapped in tag 24 | 0 | 125,118 | 1.95 ms | 5,552 |
+| `witness-datum-256` | 1,285 | shown | 1,986 | 280,243 | 4.38 ms | 5,552 |
+| `redeemer-256` | 1,289 | shown | 1,986 | 283,719 | 4.43 ms | 5,552 |
+| `deep-metadata-levels-254` | 1,707 | shown | 1,986 | 292,700 | 4.57 ms | 5,552 |
+| `reference-script-256` | 1,706 | shown | 1,673 | 311,550 | 4.87 ms | 5,552 |
+| `reference-script-256-tag-25` | 1,706 | refused: a datum or script is not wrapped in tag 24 | 0 | 143,666 | 2.24 ms | 5,552 |
+| `deep-datum-levels-251` | 1,709 | refused: the transaction nests deeper than 256 levels | 0 | 66,205 | 1.03 ms | 3,888 |
+| `deep-datum-levels-251-tag-25` | 1,709 | refused: the transaction nests deeper than 256 levels | 0 | 66,096 | 1.03 ms | 3,888 |
+| `deep-datum-levels-251-tag-0` | 1,708 | refused: the transaction nests deeper than 256 levels | 0 | 65,908 | 1.03 ms | 3,888 |
+| `witness-datum-257` | 1,286 | refused: the transaction nests deeper than 256 levels | 0 | 85,415 | 1.33 ms | 3,888 |
+| `redeemer-257` | 1,290 | refused: the transaction nests deeper than 256 levels | 0 | 86,085 | 1.35 ms | 3,888 |
+| `deep-metadata-levels-255` | 1,708 | refused: the transaction nests deeper than 256 levels | 0 | 93,866 | 1.47 ms | 3,888 |
+| `reference-script-257` | 1,738 | refused: the transaction nests deeper than 256 levels | 0 | 88,758 | 1.39 ms | 3,888 |
+| `deep-reference-levels-251-tag-25` | 1,865 | refused: the transaction nests deeper than 256 levels | 0 | 84,840 | 1.33 ms | 3,888 |
+| `distinct-5-byte-names-7998` | 7,998 | shown | 19,420 | 10,994,901 | 171.80 ms | 5,808 |
+| `colliding-5-byte-names-7998` | 7,998 | shown | 19,420 | 10,464,821 | 163.51 ms | 5,808 |
+| `distinct-5-byte-names-16384` | 16,384 | refused: a multi-asset value is too big to compact | 0 | 1,167,345 | 18.24 ms | 5,356 |
+| `colliding-5-byte-names-16384` | 16,384 | refused: a multi-asset value is too big to compact | 0 | 1,166,329 | 18.22 ms | 5,356 |
+| `distinct-4-byte-names-16383` | 16,383 | refused: a multi-asset value is too big to compact | 0 | 1,292,433 | 20.19 ms | 5,356 |
+| `colliding-4-byte-names-16383` | 16,383 | refused: a multi-asset value is too big to compact | 0 | 1,270,833 | 19.86 ms | 5,356 |
 | `over-size-16385` | 16,385 | refused: the transaction is longer than 16384 bytes | 0 | 66 | 0.00 ms | 256 |
-| `most-assets-5999` | 5,999 | refused: a multi-asset value is too big to compact | 0 | 1,447,527 | 22.62 ms | 5,768 |
-| `most-assets-6998` | 6,998 | refused: a multi-asset value is too big to compact | 0 | 1,554,651 | 24.29 ms | 5,768 |
-| `most-assets-8000` | 8,000 | refused: a multi-asset value is too big to compact | 0 | 1,652,249 | 25.82 ms | 5,768 |
-| `most-assets-8998` | 8,998 | refused: a multi-asset value is too big to compact | 0 | 1,755,159 | 27.42 ms | 5,768 |
-| `most-assets-9998` | 9,998 | refused: a multi-asset value is too big to compact | 0 | 1,873,771 | 29.28 ms | 5,768 |
-| `most-assets-11000` | 11,000 | refused: a multi-asset value is too big to compact | 0 | 1,981,232 | 30.96 ms | 5,768 |
-| `most-assets-11999` | 11,999 | refused: a multi-asset value is too big to compact | 0 | 2,089,269 | 32.64 ms | 5,768 |
-| `most-assets-16382` | 16,382 | refused: a multi-asset value is too big to compact | 0 | 2,555,045 | 39.92 ms | 5,768 |
-| `compact-limit-5999` | 5,999 | shown | 16,454 | 3,726,224 | 58.22 ms | 5,768 |
-| `compact-limit-8999` | 8,999 | shown | 24,672 | 5,577,098 | 87.14 ms | 5,768 |
-| `compact-limit-11999` | 11,999 | shown | 32,922 | 7,458,602 | 116.54 ms | 5,768 |
-| `compact-limit-16383` | 16,383 | shown | 44,946 | 10,177,492 | 159.02 ms | 5,768 |
-| `largest-review-16383` | 16,383 | shown | 70,580 | 22,061,672 | 344.71 ms | 6,808 |
-| `fuel-attack-bomb-k18-m826-rev` | 16,375 | shown | 130 | 16,259,787 | 254.06 ms | 5,524 |
-| `fuel-attack-bomb-k19-m778-rev` | 16,370 | shown | 130 | 16,096,730 | 251.51 ms | 5,524 |
-| `fuel-attack-bomb-k20-m735-rev` | 16,369 | shown | 130 | 16,034,806 | 250.54 ms | 5,524 |
-| `fuel-attack-bomb-k20-m735-s13` | 16,369 | shown | 130 | 16,033,239 | 250.52 ms | 5,524 |
-| `fuel-attack-p-k20-m735-s7` | 16,369 | shown | 130 | 16,037,280 | 250.58 ms | 5,524 |
-| `fuel-attack-pl-k32-m151` | 16,378 | shown | 130 | 16,142,863 | 252.23 ms | 6,032 |
-| `fuel-attack-f1-shuffled-2byte-escaped-4106-names` | 16,383 | shown | 72,083 | 26,027,863 | 406.69 ms | 6,952 |
-| `fuel-attack-f1b-reversed-2byte-escaped-4106-names` | 16,369 | shown | 72,020 | 11,253,407 | 175.83 ms | 5,768 |
-| `fuel-attack-f2-byron128-x120` | 16,368 | shown | 25,449 | 32,024,469 | 500.38 ms | 5,356 |
-| `fuel-attack-f3-props-identical-prefix-k32-m428` | 16,383 | shown | 223 | 15,428,887 | 241.08 ms | 6,032 |
-| `fuel-attack-f4-inline-datum-empty-lists-16250` | 16,347 | shown | 32,747 | 6,868,917 | 107.33 ms | 5,356 |
-| `fuel-attack-f5-aux-empty-lists-16296` | 16,384 | shown | 223 | 6,353,145 | 99.27 ms | 5,356 |
-| `fuel-attack-f6-stacked-253-tags-x63` | 16,089 | shown | 223 | 2,591,180 | 40.49 ms | 5,356 |
-| `fuel-attack-f7-minimal-shelley-outputs-x441` | 16,366 | shown | 41,583 | 4,064,590 | 63.51 ms | 5,356 |
-| `fuel-attack-f8-indef-allegra-aux` | 87 | shown | 223 | 35,485 | 0.55 ms | 5,356 |
+| `most-assets-5999` | 5,999 | refused: a multi-asset value is too big to compact | 0 | 4,506,716 | 70.42 ms | 5,808 |
+| `most-assets-6998` | 6,998 | refused: a multi-asset value is too big to compact | 0 | 4,613,886 | 72.09 ms | 5,808 |
+| `most-assets-8000` | 8,000 | refused: a multi-asset value is too big to compact | 0 | 4,711,506 | 73.62 ms | 5,808 |
+| `most-assets-8998` | 8,998 | refused: a multi-asset value is too big to compact | 0 | 4,814,524 | 75.23 ms | 5,808 |
+| `most-assets-9998` | 9,998 | refused: a multi-asset value is too big to compact | 0 | 4,932,513 | 77.07 ms | 5,808 |
+| `most-assets-11000` | 11,000 | refused: a multi-asset value is too big to compact | 0 | 5,040,037 | 78.75 ms | 5,808 |
+| `most-assets-11999` | 11,999 | refused: a multi-asset value is too big to compact | 0 | 5,147,260 | 80.43 ms | 5,808 |
+| `most-assets-16382` | 16,382 | refused: a multi-asset value is too big to compact | 0 | 5,612,834 | 87.70 ms | 5,808 |
+| `compact-limit-5999` | 5,999 | shown | 16,454 | 13,748,099 | 214.81 ms | 5,808 |
+| `compact-limit-8999` | 8,999 | shown | 24,672 | 20,038,491 | 313.10 ms | 5,808 |
+| `compact-limit-11999` | 11,999 | shown | 32,922 | 27,582,664 | 430.98 ms | 5,808 |
+| `compact-limit-16383` | 16,383 | shown | 44,946 | 37,230,396 | 581.72 ms | 5,808 |
+| `largest-review-16383` | 16,383 | shown | 70,580 | 30,580,947 | 477.83 ms | 5,808 |
+| `fuel-attack-bomb-k18-m826-rev` | 16,375 | shown | 130 | 16,483,637 | 257.56 ms | 5,356 |
+| `fuel-attack-bomb-k19-m778-rev` | 16,370 | shown | 130 | 16,322,253 | 255.04 ms | 5,356 |
+| `fuel-attack-bomb-k20-m735-rev` | 16,369 | shown | 130 | 16,262,339 | 254.10 ms | 5,356 |
+| `fuel-attack-bomb-k20-m735-s13` | 16,369 | shown | 130 | 16,262,933 | 254.11 ms | 5,356 |
+| `fuel-attack-p-k20-m735-s7` | 16,369 | shown | 130 | 16,262,711 | 254.10 ms | 5,356 |
+| `fuel-attack-pl-k32-m151` | 16,378 | shown | 130 | 10,353,294 | 161.77 ms | 5,356 |
+| `fuel-attack-f1-shuffled-2byte-escaped-4106-names` | 16,383 | shown | 72,083 | 37,571,012 | 587.05 ms | 5,808 |
+| `fuel-attack-f1b-reversed-2byte-escaped-4106-names` | 16,369 | shown | 72,020 | 36,150,308 | 564.85 ms | 5,808 |
+| `fuel-attack-f2-byron128-x120` | 16,368 | shown | 25,449 | 31,950,201 | 499.22 ms | 5,356 |
+| `fuel-attack-f3-props-identical-prefix-k32-m428` | 16,383 | shown | 223 | 15,658,449 | 244.66 ms | 5,356 |
+| `fuel-attack-f4-inline-datum-empty-lists-16250` | 16,347 | shown | 32,747 | 6,883,811 | 107.56 ms | 5,356 |
+| `fuel-attack-f5-aux-empty-lists-16296` | 16,384 | shown | 223 | 6,352,031 | 99.25 ms | 5,356 |
+| `fuel-attack-f6-stacked-253-tags-x63` | 16,089 | shown | 223 | 2,592,098 | 40.50 ms | 5,356 |
+| `fuel-attack-f7-minimal-shelley-outputs-x441` | 16,366 | shown | 41,583 | 3,998,521 | 62.48 ms | 5,356 |
+| `fuel-attack-f8-indef-allegra-aux` | 87 | shown | 223 | 35,382 | 0.55 ms | 5,356 |
+| `fuel-attack-b3-all1-f65-vshape-n2505` | 16,383 | shown | 43,086 | 27,905,398 | 436.02 ms | 5,808 |
+| `fuel-attack-canon2-all1-vshape-rev-n4186` | 16,383 | shown | 70,539 | 36,877,847 | 576.22 ms | 5,808 |
+| `fuel-attack-a7-nonmin-ai26-2byte-n2027` | 16,380 | shown | 36,736 | 26,151,068 | 408.61 ms | 5,808 |
+| `fuel-attack-a7b-nonmin-ai27-2byte-n1357` | 16,377 | shown | 24,846 | 21,489,579 | 335.77 ms | 5,356 |
+| `fuel-attack-a11-cert-relays-k5407-tiny-review` | 16,383 | shown | 156 | 19,213,898 | 300.22 ms | 5,356 |
+| `fuel-attack-a12-script-ref-native-k5427-tiny-review` | 16,384 | shown | 252 | 5,531,629 | 86.43 ms | 5,356 |
+| `fuel-attack-b3-canon-all1-heapsort-killer-n4186` | 16,383 | shown | 70,539 | 38,709,634 | 604.84 ms | 5,808 |
+| `fuel-attack-a5-1byte-printable-n4839` | 16,382 | shown | 73,013 | 30,013,702 | 468.96 ms | 5,808 |
+| `fuel-attack-a6-all257-1byte-n5182` | 16,384 | shown | 63,019 | 36,848,776 | 575.76 ms | 5,808 |
 
 Times are cycles at 64 MHz. Every line, shown or refused, is identical to
 the Pi path's; the refusals carry the decoder's reason as the Pi prints it.
@@ -203,11 +213,11 @@ the Pi path's; the refusals carry the decoder's reason as the Pi prints it.
 |---|---:|---:|
 | heap, largest test transaction | 541,336 B (2,710 names) | 0 |
 | heap, 3,483 assets | 577,808 B | refused: too big to compact, 0 B |
-| deepest stack | 15,496 B (datum at 256 levels) | 6,952 B (shuffled escaped names) |
-| `size-limit-16384` | 110 ms | 39.0 ms |
-| `0a0f9d4c3b15` | 6.39 ms | 3.12 ms |
-| 1,125 colliding names | 1.12 s | 45.9 ms |
-| code in flash | 319,596 B | 79,232 B |
+| deepest stack | 15,496 B (datum at 256 levels) | 5,808 B (asset-heavy reviews) |
+| `size-limit-16384` | 110 ms | 39.1 ms |
+| `0a0f9d4c3b15` | 6.39 ms | 3.14 ms |
+| 1,125 colliding names | 1.12 s | 163.5 ms |
+| code in flash | 319,596 B | 68,280 B |
 
 ### Flash and RAM
 
@@ -216,8 +226,8 @@ Sections of the image (`llvm-size`), bytes:
 | Section | Size | Where |
 |---|---:|---|
 | vector table | 1,984 | flash |
-| code | 79,232 | flash |
-| read-only data | 524,288 | flash, of which 515,278 the compiled-in transactions |
+| code | 68,280 | flash |
+| read-only data | 672,196 | flash, of which 662,717 the compiled-in transactions |
 | zero-initialised data | 64,640 | RAM: workspace 27,652, receive buffer 16,384, heap 16,384, report buffer and state |
 | stack | 589,744 | RAM, the rest up to `0x200A0000` |
 
@@ -235,7 +245,7 @@ refuses an output whose multi-asset value is too big to compact
 (44 x names + 28 x policies > 65,535: 1,488 names under one policy at
 most). Transactions the ledger accepts with outputs at that limit, 1,488
 two-byte names each, are the `compact-limit-` ladder: up to 4,029 names in
-16,383 bytes, reviewed in 159 ms with 5,768 bytes of stack and no
+16,383 bytes, reviewed in 582 ms with 5,808 bytes of stack and no
 heap.
 
 ### Nesting
@@ -243,7 +253,7 @@ heap.
 The nesting check (issue 59) is unchanged and still runs first: every
 input over 256 levels is refused with `the transaction nests deeper than
 256 levels`, in at most 1.5 ms and 3,888 bytes of stack. At the limit,
-every input is reviewed with at most 5,548 bytes of stack and 4.9 ms
+every input is reviewed with at most 5,552 bytes of stack and 4.9 ms
 (before: 15,496 bytes and 16.1 ms), except the three that wrap a datum or a
 reference script in a tag other than 24: the Conway ledger reads those only
 under tag 24, and both signers now refuse them with `a datum or script is
@@ -257,8 +267,10 @@ The decoder before built the review as a `serde_json` map, whose patched
 collide made each new key compare with every earlier one, up to 5.32 s for
 2,710 names. The streaming decoder builds no map: it finds duplicate keys
 and sorts the assets with a table of positions sorted in place, worst case
-O(k log k) whatever the keys. Colliding and distinct names now take the
-same time (45.9 and 46.4 ms for 1,125 names), and the inputs of 2,323 and
+O(k log k) whatever the keys: a heapsort, whose comparisons do not depend
+on the order (see the design page's Fuel; names written in order no
+longer sort faster). Colliding and distinct names now take the same time
+(163.5 and 171.8 ms for 1,125 names), and the inputs of 2,323 and
 2,710 names are refused as too big to compact.
 
 ## Not verified
@@ -341,6 +353,15 @@ same time (45.9 and 46.4 ms for 1,125 names), and the inputs of 2,323 and
 | `firmware/stm32-decoder/inputs/fuel-attack-f6-stacked-253-tags-x63.cbor` | 16,089 | `38d1f0fb0eec2a9c61c2b5fff01fe498bfd80014afab20918590b1f46677c63c` |
 | `firmware/stm32-decoder/inputs/fuel-attack-f7-minimal-shelley-outputs-x441.cbor` | 16,366 | `4ad2677749b3fc663b65146bb84ddc9945815d736d55d81014567b90b3aa93d0` |
 | `firmware/stm32-decoder/inputs/fuel-attack-f8-indef-allegra-aux.cbor` | 87 | `704e12b6b59c4ee14580f433129ef527c4ec72d6ed8659859e34f1d5dd9bb86c` |
+| `firmware/stm32-decoder/inputs/fuel-attack-b3-all1-f65-vshape-n2505.cbor` | 16,383 | `c4008b248d30831a0ff15b9affab673291081b3eaff19e307dabf9ce738fccfb` |
+| `firmware/stm32-decoder/inputs/fuel-attack-canon2-all1-vshape-rev-n4186.cbor` | 16,383 | `ce5398f9cab76dd0bfe11685be917b02bf1f7b4b45977fa8cb0251e316539841` |
+| `firmware/stm32-decoder/inputs/fuel-attack-a7-nonmin-ai26-2byte-n2027.cbor` | 16,380 | `6c1c4e26782eee61094f7f0930bff0d9fc51b3d05c534566764f10b2ba1d800a` |
+| `firmware/stm32-decoder/inputs/fuel-attack-a7b-nonmin-ai27-2byte-n1357.cbor` | 16,377 | `fd4215e9762ea9945db5d417b4e1b11e98ae087b8325c513897dd05ae7677bb6` |
+| `firmware/stm32-decoder/inputs/fuel-attack-a11-cert-relays-k5407-tiny-review.cbor` | 16,383 | `8d9c42ef362b1a69f42416e812b086841e15c584f0917fc87dc8e6940a7cc75f` |
+| `firmware/stm32-decoder/inputs/fuel-attack-a12-script-ref-native-k5427-tiny-review.cbor` | 16,384 | `d9f22db51ac1291345ab780aaa99df65101751a0d55432c559439c5f47c84b33` |
+| `firmware/stm32-decoder/inputs/fuel-attack-b3-canon-all1-heapsort-killer-n4186.cbor` | 16,383 | `497e11629edd5137b26e0710f4a4a69221b162b785de77d62cd27a8a8ecd5943` |
+| `firmware/stm32-decoder/inputs/fuel-attack-a5-1byte-printable-n4839.cbor` | 16,382 | `9a0316436b0a607f415e9a4c814f97e9c7f9a643005ae91606709af3a6479b21` |
+| `firmware/stm32-decoder/inputs/fuel-attack-a6-all257-1byte-n5182.cbor` | 16,384 | `0ead2cdea45628a7dca07a9d5d341b71fb67ddc19e0138cfaef07e91328c8e40` |
 
 The four fixtures are public mainnet transactions (named by the start of
 their transaction IDs); every other input is synthetic, built by the tools

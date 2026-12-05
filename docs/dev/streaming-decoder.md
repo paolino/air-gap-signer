@@ -36,21 +36,21 @@ flowchart LR
 | | Before (pallas and `serde_json`) | Streaming decoder |
 |---|---|---|
 | Board heap | grows about 160 B per asset; 577,808 B for 3,483 assets; 3,805 stop the firmware | 0, every input |
-| Board stack, deepest | 15,496 B | 6,952 B |
+| Board stack, deepest | 15,496 B | 5,808 B |
 | Fixed memory | | workspace 27,652 B (key table 16,384 B, digest table 9,216 B, 256 frames of 8 B) |
-| Board time, 16,384-byte size-limit transaction | 110 ms | 39.0 ms |
-| Board time, slowest input (120 Byron addresses) | | 500 ms |
-| 1,125 colliding asset names on the board | 1.12 s | 45.9 ms |
-| Board code in flash | 319,596 B | 79,232 B |
-| Pi fuel, costliest input measured | | 27.0 M (shuffled escaped asset names); budget 48 M, argued in [Fuel](#fuel) |
-| Pi fuel, 1,125 distinct names | 10.1 M | 3.2 M |
-| Board and Pi | disagreed on many-asset transactions | identical on all 59 board inputs, 0 allocations each (board run 4) |
-| Differential test against today's decoder | | 70 corpus inputs, 58 hand-built cases, 2,244 prefixes, 23,509 mutations, 201 committed mainnet transactions; and 31,832 Conway mainnet transactions by hand: all reviewed, 31,824 as today and 8 with issue 70 corrected |
+| Board time, 16,384-byte size-limit transaction | 110 ms | 39.1 ms |
+| Board time, slowest input (4,186 names in an order built against the heapsort) | | 605 ms |
+| 1,125 colliding asset names on the board | 1.12 s | 163.5 ms |
+| Board code in flash | 319,596 B | 68,280 B |
+| Pi fuel, costliest input measured | | 46.7 M (2-byte names with 2-byte length headers); budget 100 M: an argued bound of 81.4 M and 23 % more ([Fuel](#fuel)) |
+| Pi fuel, 1,125 distinct names | 10.1 M | 13.4 M (heapsort: no gain from names already in order) |
+| Board and Pi | disagreed on many-asset transactions | identical on all 68 board inputs, 0 allocations each (board run 5) |
+| Differential test against today's decoder | | 79 corpus inputs, 58 hand-built cases, 2,244 prefixes, 23,509 mutations, 201 committed mainnet transactions; and 31,832 Conway mainnet transactions by hand: all reviewed, 31,824 as today and 8 with issue 70 corrected |
 
 Board figures: [firmware report](stm32-decoder-firmware.md#measurements),
-board run 4, image built from commit `4344923`. Fuel: one `wasm-fuel` run
-on the module built from the same commit (`cardano_tx.wasm`, 154,657
-bytes, SHA-256 `aa81b1c3…`).
+board run 5, image built from commit `8a91739`. Fuel: one `wasm-fuel` run
+on the module built from the same commit (`cardano_tx.wasm`, SHA-256
+`ae6c524f…`).
 
 ## Decisions
 
@@ -63,7 +63,7 @@ bytes, SHA-256 `aa81b1c3…`).
 | Passes over the input | four passes over the receive buffer: size, nesting, grammar, review | one pass | the review shows fields in a fixed order (fee before inputs before outputs) and assets sorted, while the transaction may list them in any order, and the validity dates need the network of all outputs; the input is already in RAM on every target |
 | Eras | Conway only, the ledger's current era | every era pallas decodes (Byron, Shelley to Mary, Alonzo, Babbage) | the network accepts only Conway transactions now; each further era is a further grammar to keep faithful |
 | How much is read to the ledger's rules | everything the signature covers and the review depends on: the body, and the datums and scripts inside its outputs, except the bodies of Plutus scripts | also the witness set and the auxiliary data | the witness set is not signed by the user's key; the auxiliary data is covered only through its hash and never shown; and part of what the ledger checks there (Plutus scripts deserialised and deduplicated by hash) no signer can check |
-| Duplicate map keys and set elements | refused, found with a table of item positions sorted in place; structured items compared by digest first | merged as today; a hash set; rescanning for each key; sorting structured items by full comparison | merging hides values (measured below); a hash set grows with the count; rescanning costs quadratic time, tens of seconds on the board for 16,384 bytes; full comparisons cost as much as shared prefixes, quadratic for a few items in reverse order |
+| Duplicate map keys and set elements | refused, found with a table of item positions sorted in place; structured items compared by digest first; sorted by heapsort | merged as today; a hash set; rescanning for each key; sorting structured items by full comparison; a sort whose worst case depends on the order | merging hides values (measured below); a hash set grows with the count; rescanning costs quadratic time, tens of seconds on the board for 16,384 bytes; full comparisons cost as much as shared prefixes, quadratic for a few items in reverse order |
 | Byron output addresses | at most 128 bytes, canonical CBOR, CRC checked; longer ones refused, a class checked against mainnet | the ledger's own limit, 862 bytes | the ledger's limit is reached only with attribute keys no Byron wallet wrote; 128 bytes holds every address with the two attributes Byron defines, and keeps base58 cheap (see [Byron addresses](#byron-addresses)) |
 | The nesting check | kept as it is, run before the grammar | folded into the grammar pass | its refusals are measured on both signers (issue 59); merging would change what it counts |
 | Today's decoder | deleted from the production paths; pallas stays as a dev-dependency, the oracle of the differential test | kept as a second path | the swap rule: one decoder in production |
@@ -345,11 +345,14 @@ Witness set elements, which can be a single byte each, never enter the
 table. The check depends on what the items are:
 
 - **Flat items**, byte strings of at most 32 bytes (policies, asset
-  names, reward accounts, key hashes) and integers (cost model keys):
-  the positions are sorted in place by the comparator and equal
-  neighbours refused. A comparison reads at most 32 bytes, so the work is
-  bounded by the number of comparisons, at most about 21 per key (2 log2
-  of 1,488, the most names a policy may hold).
+  names, reward accounts, key hashes): the positions are sorted in place
+  by a heapsort (`src/sort.rs`) and equal neighbours refused. A
+  comparison reads at most 32 bytes and two length headers of any width;
+  the heapsort makes at most 2k(1 + ⌊log2 k⌋) comparisons whatever the
+  order, 23 per key at the most keys a map may hold (1,488): see
+  [Fuel](#fuel).
+- **Cost model keys**, integers 0 to 255: found with a bit per key, no
+  sort.
 - **Structured items**, arrays, maps and tags (inputs, certificates,
   proposals, credentials, voters, action ids): sorting them by full
   comparison costs, per comparison, as much as the items' shared prefix,
@@ -373,6 +376,19 @@ different values with equal digest, a BLAKE2b collision, are compared in
 full and found different: a collision costs one full comparison, never a
 wrong answer. So the equality is exactly the comparator's, with the
 limits stated above.
+
+**Finer than the ledger, where it is safe.** The comparator, and so the
+digest, compares a nested map's entries and a nested set's elements in
+the order they are written, and keeps a nested set's optional tag 258;
+the ledger decodes those into maps and sets, equal whatever the order or
+the tag. So two proposals whose parameter updates, cost models or
+treasury withdrawals list the same entries in another order, or two
+pool registrations whose owners, or two committee updates whose members
+to remove, are the same set written in another order or with and without
+tag 258, are different here and duplicates for the ledger. The decoder
+reviews such a transaction and the ledger refuses it; its body is shown
+as it is read, so this falls under rule 3. (Inputs built for the design
+review show each case.)
 
 The table replaces the map the review builds today, and with it the
 fixed hasher: colliding asset names cost what other names cost (today
@@ -454,87 +470,128 @@ the digest table, the frames and a counter).
 | base58 of one Byron address | 144 B of limbs and 180 B of digits, stack | the 128-byte Byron bound |
 | decoder heap | 0 | no allocator is used |
 
-**Memory: workspace 27,652 B, fixed; stack at most 6,952 B measured; heap
-0.** Board run 4: 3,888 B for a refusal for depth, 5,524 to 5,768 B for
-ordinary and asset-heavy reviews, 6,808 and 6,952 B for the two costliest
+**Memory: workspace 27,652 B, fixed; stack at most 5,808 B measured; heap
+0.** Board run 5: 3,888 B for a refusal for depth, 5,356 to 5,808 B for
 reviews. Nothing grows with assets, outputs, certificates or any other
 count.
 
 **Time.** The size and nesting passes are linear in the input; the
 grammar pass is linear plus, per checked map or set of k entries, at most
-about 21 k comparisons of at most 32 bytes (flat items) or of 16-byte
-digests (structured items); the review pass is linear plus the same sorts
-for each output's assets, the mint and the withdrawals. Measured on the
-board at 64 MHz (board run 4): the 16,384-byte size-limit transaction 39.0
-ms; 4,029 names at the compact limit, written in order, 159 ms; the
-costliest review, 1,488 minted names and 1,801 held in no order, each
-escaped, 345 ms; 4,106 shuffled escaped names 407 ms; the slowest, 120
-Byron addresses of 128 bytes, 500 ms (base58 takes the square of an
-address's length).
+2k(1 + ⌊log2 k⌋) + k − 1 comparisons (heapsort and the duplicate scan) of
+at most 32 bytes (flat items) or of 16-byte digests (structured items);
+the review pass is linear plus the same sorts for each output's assets,
+the mint and the withdrawals. Measured on the board at 64 MHz (board run
+5): the 16,384-byte size-limit transaction 39.1 ms; 4,029 names at the
+compact limit 582 ms; the costliest review found, 1,488 minted names and
+1,801 held, 478 ms; 120 Byron addresses of 128 bytes 499 ms; the slowest,
+4,186 names in an order built against the heapsort, 605 ms.
 
 ## Fuel
 
 The Pi's sandbox counts every WebAssembly instruction against one budget
 per call (`FUEL_LIMIT`, `crates/signer-core/src/wasm_sandbox.rs`; issue
-67). All figures below come from one `wasm-fuel` run on the module built
-from commit `4344923` (`cardano_tx.wasm`, 154,657 bytes, SHA-256
-`aa81b1c3e440d788…`), over every input of the corpora, the committed
-mainnet subset, the inputs built for the review to exhaust the fuel, and
-the metadata of empty lists of issue 67: 272 inputs, 236 reviewed, 36
-refused, none out of fuel. `wasm-fuel` is the footprint measurement's
-tool (`cargo run --release -p decoder-footprint-reference --bin
-wasm-fuel -- <module> <inputs>`).
+67). It must be enough for every transaction of at most 16,384 bytes, or
+the Pi refuses what the board shows. **The budget is an argued bound on
+the decoder's work, plus a margin; the costliest inputs found are checks
+on the argument.**
 
-| Input | Bytes | Before (issue 67) | Streaming decoder |
+**Measured on** the module built from commit `8a91739` (`cardano_tx.wasm`,
+SHA-256 `ae6c524f3157a322…`), and a measurement build of the same source
+with the `measure-sort` feature, whose sorting and duplicate scan do
+nothing (SHA-256 `b2e2321c96f00a88…`). Comparisons are counted by the
+`count-sort` feature's `sort-count` example on the host; the algorithm is
+deterministic, so the WASM module makes the same ones. Inputs: every
+committed corpus input (the fixtures, the board inputs, among them 24
+built by the design reviewer to exhaust the fuel, and the footprint
+inputs), the committed mainnet subset, the metadata of empty lists of
+issue 67, and twelve sorting shapes (`tests/sort_shapes.rs`): 293 inputs,
+257 reviewed, 36 refused, none out of fuel. For each input, the check pass
+is split from the review pass without instrumenting the module: the same
+input with one byte appended is refused only after the whole check.
+
+**The bound: fuel ≤ L·n + W·r + T, with n ≤ 16,384 input bytes and r ≤
+98,304 review bytes (`REVIEW_MAX`).**
+
+1. **Work linear in the input, L = 884.7 per input byte.** Checking
+   without sorting costs at most 759.3 per byte, on 5,407 pool relays
+   `[2, ""]` in one certificate (`fuel-attack-a11-…`): items of one to
+   three bytes, each read through the variant and tuple readers, checked,
+   and tokenised for its certificate's digest; no shape tried costs more
+   per byte. On that input the review pass's skips over the unshown
+   certificate add 125.4 per byte, the most of any input whose review is
+   short. 884.7 × 16,384 = 14.5 million.
+2. **Work linear in the review, W = 159.8 per review byte.** The review
+   pass without sorting and without its skips is at most 159.8 per
+   review byte, on 2-byte asset names with 9-byte length headers
+   (`shape-h9-l2`): each short name's header read, its text escaped and
+   written in hex. 159.8 × 98,304 = 15.7 million. (Base58, the only
+   writer quadratic in its item, costs 146.3 per byte on 120 Byron
+   addresses of 128 bytes.)
+3. **Sorting, T = 2 × 1,562.6 per input byte.** Keys are sorted by an
+   in-place heapsort (`src/sort.rs`), which makes at most
+   2k(1 + ⌊log2 k⌋) comparisons for k keys whatever their order (a test
+   checks the count on sorted, reversed, V-shaped, organ-pipe, equal,
+   sawtooth and random orders up to 4,096 keys), and the duplicate scan
+   k − 1 more. No checked map or set has more than 1,488 keys (the
+   compact limit bounds a policy's names while they are read; the other
+   maps' keys are 28 bytes or more), so at most 23 comparisons per key.
+   A comparison costs at most c(h, L) for keys of L bytes written with an
+   h-byte length header, so sorting costs at most 23 c(h, L) / (h + L + 1)
+   per input byte the keys occupy (a key, its header and at least one
+   byte of value). Measured for every width on the sorting shapes, names
+   in random order sharing all but their last two bytes:
+
+   | h, L | c per comparison | 23 c / (h + L + 1) |
+   |---|---:|---:|
+   | 1, 1 | 190.0 | 1,456.4 |
+   | 1, 2 | 200.3 | 1,152.0 |
+   | **2, 2** | **339.7** | **1,562.6** |
+   | 3, 2 | 373.3 | 1,431.1 |
+   | 9, 2 | 465.3 | 891.9 |
+   | 1, 16 | 524.1 | 669.7 |
+   | 2, 32 | 1,036.1 | 680.9 |
+   | 9, 32 | 1,163.0 | 636.9 |
+
+   The maximum is short names with a 2-byte header. Structured items
+   (inputs, certificates, proposals) are sorted by 16-byte digest at about
+   180 per comparison and are at least 32 bytes each, about 130 per
+   byte. Cost model keys are not sorted: their duplicates are found with
+   a bit per key (keys 0 to 255). Two passes sort, the check (every
+   checked map and set) and the review (assets, mint, withdrawals): both
+   are counted. 2 × 1,562.6 × 16,384 = 51.2 million.
+
+With the per-call overhead (4,339 on the smallest input), **the bound is
+81.4 million. `FUEL_LIMIT` is 100,000,000: the bound and 23 % more**, for
+costs per byte above the largest measured. The constants are the largest
+measured over the shapes tried; the argument is that each is reached on
+the shape that maximises its term, not that no other shape could exceed
+it, hence the margin. The bound is well above every input measured: the
+costliest, `shape-h2-l2`, needs 46.7 million (4 ms on the development
+host); 81.4 million would take about 7 ms. The Pi was not measured.
+
+| Input | Bytes | Before (issue 67, or the old module on the reviewer's inputs) | Now |
 |---|---:|---:|---:|
-| `0a0f9d4c3b15` | 1,492 | 425,418 | 186,236 |
-| `distinct-5-byte-names-7998` (1,125 names) | 7,998 | 10,080,251 | 3,161,547 |
-| `colliding-5-byte-names-7998` | 7,998 | 8,695,180 | 3,008,919 |
-| `size-limit-16384` | 16,384 | | 2,742,680 |
-| metadata of empty lists | 14,000 | 13,475,368 | 6,336,414 |
-| `most-assets-8000` (2,527 names, now refused: too big to compact) | 8,000 | 15,441,795 | 1,522,730 |
-| `compact-limit-16383` (4,029 names, written in order) | 16,383 | | 10,003,802 |
-| 20 proposals sharing a 735-integer prefix, reversed (`fuel-attack-bomb-k20-m735-rev`) | 16,369 | 3,628,842 | 10,752,742 |
-| 32 proposals with long cost models (`fuel-attack-pl-k32-m151`) | 16,378 | | 13,374,399 |
-| `largest-review-16383` | 16,383 | | 24,131,825 |
-| 4,106 escaped names in no order (`fuel-attack-f1-shuffled-2byte-escaped-4106-names`) | 16,383 | 30,005,172 | 27,005,967 |
+| `0a0f9d4c3b15` | 1,492 | 425,418 | 187,419 |
+| `distinct-5-byte-names-7998` (1,125 names) | 7,998 | 10,080,251 | 13,384,397 |
+| `size-limit-16384` | 16,384 | | 2,770,124 |
+| metadata of empty lists | 14,000 | 13,475,368 | 6,336,421 |
+| `compact-limit-16383` (4,029 names) | 16,383 | | 37,956,024 |
+| `fuel-attack-bomb-k20-m735-rev` (20 proposals) | 16,369 | 3,628,842 | 10,759,085 |
+| `fuel-attack-f1-shuffled-2byte-escaped-4106-names` | 16,383 | 30,005,172 | 38,428,069 |
+| `fuel-attack-canon2-all1-vshape-rev-n4186` | 16,383 | | 37,686,209 |
+| `fuel-attack-b3-all1-f65-vshape-n2505` (4-byte headers) | 16,383 | | 32,990,087 |
+| `fuel-attack-a11-cert-relays-k5407-tiny-review` | 16,383 | | 14,494,203 |
+| `shape-h1-l1` | 16,384 | | 34,864,113 |
+| `shape-h2-l2` (costliest measured) | 16,382 | | 46,689,421 |
 
-(The "before" column is from issue 67 and, for the inputs built for the
-review, from the design review's run of the old module on them.)
-
-**The bound.** Apart from sorting, the decoder's work is linear: the
-size check, the nesting walk, the grammar pass (digests included), and
-the review pass's writing. Sorting is bounded per key (about 21
-comparisons). So the fuel of a transaction of n bytes whose review has r
-bytes is at most a·n + w·r, with a the cost of checking per input byte
-and w the cost of writing per review byte, sorting included. Each is
-measured as the largest over every input above, splitting check from
-write without instrumenting the module: the same input with one byte
-appended is refused only after the whole check, so its fuel is the check,
-and the full fuel less it is the write.
-
-| Constant | Largest measured | Shape |
-|---|---:|---|
-| a, check, per input byte | 848.5 | proposal sets with long cost models (`PL_k16_m255`): every integer read, checked and tokenised for its digest |
-| w, write, per review byte | 215.0 | 4,106 escaped names in no order: the most keys a review sorts, in the worst order, at the most text per key |
-
-With n at most 16,384 and r at most 98,304 (`REVIEW_MAX`):
-849 × 16,384 + 215 × 98,304 = 35.0 million. The two largest constants
-come from shapes that cannot fill one transaction together, so the bound
-is loose; the costliest input measured, 27.0 million, sits under it, a
-check that the argument is not wrong. **`FUEL_LIMIT` is 48,000,000: the
-bound and 37 % more**, for shapes costlier per byte than any tried. A
-call that spends it all takes a few milliseconds on the development host
-(4.3 ms for 27.0 million).
-
-It cannot come down to the 16,000,000 of issue 67: the streaming decoder
-is two to three times cheaper than before on what both decoders read, but
-it reviews transactions the old one could not, up to 27.0 million. Tests
-hold the budget: `the_costliest_valid_transaction_found_is_reviewed_within_the_fuel`
-and `every_fuel_attack_input_gets_the_host_answer` (`tests/sandbox.rs`):
-the Pi path gives the host's answer for each of the 15 attack inputs
-committed as board inputs; at the head reviewed before this repair, the
-three reversed 18-, 19- and 20-proposal inputs ran out of fuel.
+The heapsort trades the old sort's speed on keys already in order for a
+known worst case: inputs whose names come in order, like
+`compact-limit-16383` and the 1,125-name inputs, cost more than before
+(38.0 million against 10.0 million), and no order costs more than the
+bound. Tests hold the budget (`tests/sandbox.rs`): the Pi path gives the
+host's answer on each of the 24 inputs built to exhaust it and on the
+sorting shapes. At the head reviewed before this repair,
+`fuel-attack-b3-all1-f65-vshape-n2505` ran out of fuel.
 
 ## Sinks
 
@@ -653,7 +710,7 @@ interface that refused everything, before the decoder (`ee720d9`).
 
   | Inputs | Count | Outcome |
   |---|---:|---|
-  | decoder fixtures, the Pi's preprod fixture, both board corpora (with the 15 inputs built for the review to exhaust the fuel) | 70 | all pass |
+  | decoder fixtures, the Pi's preprod fixture, both board corpora (with the 24 inputs built for the design review to exhaust the fuel) | 79 | all pass |
   | hand-built: the table above, the design reviewers' probes, the 17 certificate kinds, the 7 governance actions, one transaction with every body field | 58 | all pass |
   | every prefix of each fixture | 2,244 | both refuse |
   | each byte of each fixture replaced by 8 values | 23,509 | 19,656 reviewed alike; the rest refused by both, or by the decoder for a confirmed class |
@@ -682,7 +739,9 @@ interface that refused everything, before the decoder (`ee720d9`).
   fullest valid review per byte, 16,383 bytes giving 70,580, fits the
   96 KiB WASM buffer; a sink a tenth that size reports `Full`. The Pi's
   sandbox reviews that transaction within its fuel, and gives the host's
-  answer on each of the 15 inputs built to exhaust it.
+  answer on each of the 24 inputs built to exhaust it and on the sorting
+  shapes; a test checks the heapsort's comparison bound on adversarial
+  orders.
 - **Controls**, each made by breaking the subject on purpose and
   restoring it (output kept with the work): the review pass without its
   sort fails the order test; the duplicate check skipped fails the
@@ -725,7 +784,7 @@ Outside the files this work first owned, approved with the design:
   measurement's firmware and scripts are deleted; the footprint report
   keeps the figures and names the commit to rebuild them from.
 - The committed mainnet subset: 201 transactions, 828 KB.
-- `FUEL_LIMIT` in `crates/signer-core` raised to 48,000,000 (see
+- `FUEL_LIMIT` in `crates/signer-core` raised to 100,000,000 (see
   [Fuel](#fuel)).
 
 ## Not verified
@@ -738,9 +797,9 @@ Outside the files this work first owned, approved with the design:
   treasury value, donation, pointer addresses and certificates of kinds
   14 to 17 occur in no mainnet transaction of the sample.
 - **The constants of the fuel bound** are the largest measured over the
-  shapes tried, not proven largest; the margin of 37 % is for shapes
-  costlier per byte. The board has no fuel; its time for the slowest input
-  tried is 500 ms.
+  shapes tried, each on the shape argued to maximise its term, not proven
+  largest; the margin of 23 % is for costlier shapes. The board has no
+  fuel; its time for the slowest input tried is 605 ms.
 - **Equality coarser than the decoder's.** Proposals whose maps list the
   same entries in another order, or fractions written differently, are
   not found as duplicates; the ledger refuses such a transaction, and its
