@@ -156,3 +156,14 @@ fn every_field_and_kind_is_reviewed() {
     assert!(text.contains("\"certificates\":[\"Conway\""), "{text}");
     assert_eq!(text.matches("\"Conway\"").count(), 17, "{text}");
 }
+
+/// The board's copy of the costliest valid transaction found is the one
+/// the cases build, byte for byte.
+#[test]
+fn the_boards_largest_review_input_is_the_generated_one() {
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../firmware/stm32-decoder/inputs/largest-review-16383.cbor"
+    );
+    assert_eq!(std::fs::read(path).unwrap(), cases::largest_review_tx());
+}

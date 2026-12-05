@@ -61,3 +61,7 @@ compact-limit-5999 firmware/stm32-decoder/inputs/compact-limit-5999.cbor reviewe
 compact-limit-8999 firmware/stm32-decoder/inputs/compact-limit-8999.cbor reviewed
 compact-limit-11999 firmware/stm32-decoder/inputs/compact-limit-11999.cbor reviewed
 compact-limit-16383 firmware/stm32-decoder/inputs/compact-limit-16383.cbor reviewed
+# The costliest valid transaction found for the Pi's fuel: the largest review
+# per byte, mint and outputs at the compact limit, names in no order and
+# escaped (interpreters/cardano-tx/tests/cases, largest_review_tx).
+largest-review-16383 firmware/stm32-decoder/inputs/largest-review-16383.cbor reviewed
