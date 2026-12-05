@@ -3,14 +3,18 @@ use wasmtime::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBu
 
 /// Fuel budget: 48 million WebAssembly instructions per call.
 ///
-/// The Cardano decoder refuses a transaction over 16,384 bytes, Cardano's
-/// size limit, so its cost is bounded by the costliest shape within it.
-/// The costliest valid transaction found needs 24.1 million: the largest
-/// review per byte, outputs and mint at the ledger's compact limit with
-/// names in no order, sorted and escaped (the streaming decoder, issue
-/// 64). 48 million is twice that, for shapes not found; a call that uses
-/// it all takes a few milliseconds on the development host. Measured with
-/// `wasm-fuel`: `docs/dev/streaming-decoder.md`, section Fuel.
+/// The Cardano decoder (the streaming decoder, issue 64) refuses a
+/// transaction over 16,384 bytes, Cardano's size limit, and its work is
+/// linear in the input apart from sorting map keys, which is bounded per
+/// key. So its fuel is at most a cost per input byte for checking, times
+/// 16,384, plus a cost per review byte for writing (its sorting
+/// included), times the longest review (98,304 bytes): 849 × 16,384 +
+/// 215 × 98,304 = 35.0 million, with the costs the largest measured over
+/// every shape tried. 48 million is that bound and 37 % more. The
+/// costliest input measured needs 27.0 million, under the bound. A call
+/// that spends it all takes a few milliseconds on the development host.
+/// Measured with `wasm-fuel`: `docs/dev/streaming-decoder.md`, section
+/// Fuel.
 pub const FUEL_LIMIT: u64 = 48_000_000;
 
 /// Memory cap: 16 MB.
