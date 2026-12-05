@@ -5,11 +5,14 @@
 //! sandbox, so that the count does not stop at the limit.
 //!
 //! `wasm-fuel <module.wasm> <tx.cbor>...` prints, per file,
-//! `name=<file stem> bytes=<size> fuel=<used> sandbox=<outcome> ms=<time>`,
-//! where the outcome is what the signer's own sandbox does with the file
-//! (`reviewed`, `refused`, or `exhausted`: all fuel consumed) and the time
-//! is how long that call took on this host. Fuel counts WebAssembly
-//! instructions, so the fuel is the Pi's on any host; the time is not.
+//! `name=<file stem> bytes=<size> fuel=<used> measured=<end> sandbox=<outcome>
+//! ms=<time>`. The end is `complete`, or the trap that stopped the measuring
+//! run before the calls returned (`trap:StackOverflow`): the fuel is then
+//! what was spent up to it. The outcome is what the signer's own sandbox
+//! does with the file (`reviewed`, `refused`, or `exhausted`: all fuel
+//! consumed) and the time is how long that call took on this host. Fuel
+//! counts WebAssembly instructions, so the fuel is the Pi's on any host;
+//! the time is not.
 //!
 //! The two runs check each other: a file that needs more than
 //! `FUEL_LIMIT` must be `exhausted` in the sandbox, and one that needs no
@@ -24,21 +27,25 @@ use wasmtime::{Config, Engine, Instance, Linker, Module, Store, Trap};
 /// Fuel given to the measuring run: a thousand times the sandbox's.
 const MEASURING_FUEL: u64 = FUEL_LIMIT * 1000;
 
-/// Fuel the module spends on one payload, as the sandbox calls it.
-fn fuel_used(engine: &Engine, module: &Module, payload: &[u8]) -> u64 {
+/// Fuel the module spends on one payload, as the sandbox calls it, and
+/// how the calls ended: `complete`, or the trap that stopped them (a
+/// stack overflow, say), in which case the fuel is what was spent up to it.
+fn fuel_used(engine: &Engine, module: &Module, payload: &[u8]) -> (u64, String) {
     let mut store = Store::new(engine, ());
     store.set_fuel(MEASURING_FUEL).expect("fuel is enabled");
     let instance = Linker::new(engine)
         .instantiate(&mut store, module)
         .expect("instantiable module");
-    let calls = run(&mut store, &instance, payload);
-    if let Err(e) = calls {
-        assert!(
-            !matches!(e.downcast_ref::<Trap>(), Some(Trap::OutOfFuel)),
-            "more than {MEASURING_FUEL} fuel"
-        );
-    }
-    MEASURING_FUEL - store.get_fuel().expect("fuel is enabled")
+    let ended = match run(&mut store, &instance, payload) {
+        Ok(()) => "complete".to_string(),
+        Err(e) => match e.downcast_ref::<Trap>() {
+            Some(Trap::OutOfFuel) => panic!("more than {MEASURING_FUEL} fuel"),
+            Some(trap) => format!("trap:{trap:?}"),
+            None => format!("error:{e}"),
+        },
+    };
+    let fuel = MEASURING_FUEL - store.get_fuel().expect("fuel is enabled");
+    (fuel, ended)
 }
 
 fn run(store: &mut Store<()>, instance: &Instance, payload: &[u8]) -> wasmtime::Result<()> {
@@ -76,7 +83,7 @@ fn main() {
     for path in txs {
         let name = Path::new(path).file_stem().unwrap().to_string_lossy();
         let cbor = fs::read(path).expect("readable transaction");
-        let fuel = fuel_used(&engine, &module, &cbor);
+        let (fuel, ended) = fuel_used(&engine, &module, &cbor);
         let started = Instant::now();
         let result = sandboxed.interpret(&cbor);
         let ms = started.elapsed().as_secs_f64() * 1000.0;
@@ -94,7 +101,7 @@ fn main() {
             disagreements += 1;
         }
         println!(
-            "name={name} bytes={} fuel={fuel} sandbox={outcome} ms={ms:.1}",
+            "name={name} bytes={} fuel={fuel} measured={ended} sandbox={outcome} ms={ms:.1}",
             cbor.len()
         );
     }
