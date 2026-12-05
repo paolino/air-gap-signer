@@ -1,8 +1,10 @@
 # Streaming transaction decoder
 
-**Status: design, waiting for approval.** Nothing on this page is built
-yet. Figures marked *estimate* are to be measured by the implementation;
-the rest is measured or read from the code, with the source named.
+**Status: built and measured.** The design below was approved on
+2026-12-05 and is what `interpreters/cardano-tx` now is; where the build
+taught something the design did not say, the page says so in place. The
+figures are measured, with the source named; [Results](#results) gathers
+them.
 
 ## Who this is for
 
@@ -28,6 +30,25 @@ flowchart LR
     pi -->|"review text or refusal reason"| same{"byte for byte<br/>the same"}
     board -->|"review text or refusal reason"| same
 ```
+
+## Results
+
+| | Before (pallas and `serde_json`) | Streaming decoder |
+|---|---|---|
+| Board heap | grows about 160 B per asset; 577,808 B for 3,483 assets; 3,805 stop the firmware | 0, every input |
+| Board stack, deepest | 15,496 B | 5,824 B |
+| Fixed memory | | workspace 18,436 B (key table 16,384 B, 256 frames of 8 B) |
+| Board time, 16,384-byte size-limit transaction | 110 ms | 38.3 ms |
+| Board time, costliest valid transaction found (70,580-byte review) | not reviewable | 348 ms |
+| 1,125 colliding asset names on the board | 1.12 s | 46.8 ms |
+| Board code in flash | 319,596 B | 56,764 B |
+| Pi fuel, costliest valid transaction found | | 24.1 M; budget raised from 16 M to 48 M (see [Fuel](#fuel)) |
+| Pi fuel, 1,125 distinct names | 10.1 M | 3.2 M |
+| Board and Pi | disagreed on many-asset transactions | identical on all 44 board inputs, 0 allocations each (board run 3) |
+| Differential test against today's decoder | | 55 corpus inputs, 58 hand-built cases, 2,244 prefixes, 23,509 mutations, 201 committed mainnet transactions; and 31,832 Conway mainnet transactions by hand: all reviewed, 31,824 as today and 8 with issue 70 corrected |
+
+Board figures: [firmware report](stm32-decoder-firmware.md#measurements),
+board run 3, image built from commit `963cd89`.
 
 ## Decisions
 
@@ -207,6 +228,19 @@ differential test):
 | witness set an integer | refused | refused | refused |
 | `valid_until` = 2<sup>64</sup> − 1 | debug build: panics; release build (WASM, board): `2020-06-07 21:44:50 UTC (slot 18446744073709551615)`, a wrong date | accepted | `slot 18446744073709551615` |
 
+Found by the differential test in the build, each confirmed on its input
+by the test's own reader (`interpreters/cardano-tx/tests/differential.rs`):
+
+| Input | Today | Conway ledger | Streaming decoder |
+|---|---|---|---|
+| an enterprise address with bytes after its 29 | shown, the extra bytes dropped | refused: an address decodes to its end (rigorous decoding from protocol version 7) | refused |
+| a pointer address whose fields run past the address, or are wider than 32, 16, 16 bits | shown, re-encoded | refused (`decodePtr`) | refused |
+| an inline datum's bytes holding more than one item | shown as the first item, the rest dropped | refused: `bytes .cbor plutus_data` is one item | refused |
+| an output's value written `[]` then a coin | shown, the coin taken from outside the array | refused | refused |
+| a Byron address not in canonical CBOR, or whose payload is not `[root, attributes, type]` | shown, re-encoded | refused (Byron address decoding) | refused |
+| a native script (in a reference script) written as an indefinite-length array | refused: `flat enum requires definite-length array` | accepted (`decodeRecordSum` reads either length) | reviewed; with definite lengths both read it alike |
+| 8 of 31,832 Conway mainnet transactions: `valid_until` near 2<sup>64</sup> | wrong dates such as `1970-01-21 00:47:06 UTC` (issue 70) | accepted | `slot N` |
+
 ### What the grammar pass checks
 
 To the ledger's decoding rules, refusing where the ledger refuses:
@@ -215,7 +249,7 @@ To the ledger's decoding rules, refusing where the ledger refuses:
   null]`, nothing after it.
 - **The body**: a map with keys 0 to 22 less 6, 10 and 12, none twice;
   every field to the Conway CDDL, including the ones not shown
-  (certificates in all 18 kinds, votes, governance proposals with their
+  (the 17 Conway certificate kinds, 0 to 4 and 7 to 18, the ledger refusing 5 and 6, genesis delegation and moving instantaneous rewards, `Conway/TxCert.hs`; votes, governance proposals with their
   protocol parameter updates and cost models, collateral return, total
   collateral, treasury value, donation); certificates, withdrawals,
   mint, collateral, required signers, reference inputs, votes and
@@ -239,8 +273,11 @@ To the ledger's decoding rules, refusing where the ledger refuses:
   alike). One output therefore holds at most 1,488 names under one
   policy; more are refused, which 16,384 bytes easily reach.
 - **Output addresses**: a payment address. Shelley header types 0 to 7,
-  network 0 or 1, exactly their length (pointer addresses with minimal
-  variable-length integers, each fitting 64 bits); or a Byron address,
+  network 0 or 1, exactly their length; a pointer address's three
+  variable-length integers at most 32, 16 and 16 bits, as the ledger
+  decodes them from protocol version 9 (`decodePtr`, `Address.hs`), and
+  in shortest form, which the ledger does not require but pallas shows
+  (a listed refusal class); or a Byron address,
   see [Byron addresses](#byron-addresses). Reward addresses (types 14,
   15) and types 9 to 13 refused.
 - **Reward accounts** (withdrawals, pool registration, proposals):
@@ -371,41 +408,73 @@ re-encoding is involved, so the bytes hashed are the bytes sent: today's
 
 ## Memory and time
 
-Constants are for a 32-bit target. Each line is checked by a test that
-must be seen to fail (see [Testing](#testing)).
+Sizes for a 32-bit target; the workspace's are checked at compile time
+(`stream.rs`: a frame is 8 bytes, the workspace at most the key table,
+the frames and a counter).
 
 | Part | Size | Bound by |
 |---|---:|---|
 | nesting walk frames | 256 × 12 = 3,072 B, stack | depth (issue 59, unchanged) |
-| grammar walk frames for Plutus data, native scripts, and the witness set and auxiliary data | 256 × 12 = 3,072 B, workspace | depth: the only recursive parts, walked with an explicit stack |
-| fixed grammar (transaction → body → proposals → protocol parameters → cost models) | about 12 calls deep; *estimate* at most 4 KiB of stack | the grammar, not the input |
-| key table | 8,192 × 2 = 16,384 B, workspace | input size, as above |
-| body field table, network, body range | under 128 B | fixed |
-| base58 digits of one Byron address | 176 B, workspace | the 128-byte Byron bound |
+| walk frames for Plutus data, native scripts, the witness set and auxiliary data | 256 × 8 = 2,048 B, workspace | depth: the only recursive parts, walked with an explicit stack |
+| key table | 8,192 × 2 = 16,384 B, workspace | input size: every entry stands for at least 2 bytes |
+| body field table, network, body range | about 100 B, in `Checked` | fixed |
+| base58 of one Byron address | 144 B of limbs and 180 B of digits, stack | the 128-byte Byron bound |
 | decoder heap | 0 | no allocator is used |
 
-So, as a formula: **stack ≈ C + 256 × 12 B; workspace = 16,384 B + 256 ×
-12 B + about 300 B; decoder heap 0**, with C the fixed grammar's frames,
-measured on the board. The bound does not grow with assets, outputs,
-certificates or any other count. Against today's board: 577,808 bytes of
-heap for 3,483 assets, and no bound at all for 5,200.
+**Memory: workspace 18,436 B, fixed; stack at most 5,824 B measured; heap
+0.** The stack is the 3,072 B of nesting frames plus the fixed grammar's
+calls and the sort's, about 2.7 KB at most on the inputs measured (board
+run 3: 3,888 B for a refusal for depth, 4,368 to 4,784 B for ordinary and
+asset-heavy reviews, 5,824 B for the costliest review found). Nothing
+grows with assets, outputs, certificates or any other count.
 
 **Time.** The size and nesting passes are linear in the input. The
 grammar pass is linear plus, for each checked map or set of k entries,
-O(k log k) comparisons; the review pass is linear plus the same sorts
-for each output's assets, the mint and the withdrawals. Each comparison
-decodes two items' headers from the buffer and compares at most 32
-bytes. Over a whole transaction both passes together sort fewer than
-2 × 8,192 entries, about 2 × 8,192 × 13 ≈ 213,000 comparisons at most;
-the costliest shapes are outputs and a mint each holding 1,488 names
-under one policy (the compact limit; no name may repeat, so most are two
-bytes long), sorted in both passes. The compact limit is counted while
-the names are walked, so a larger multi-asset is refused before it is
-sorted. Byron addresses add at most 121 × 1,505
-multiply-adds. *Estimate*: under today's 110 ms for the 16,384-byte
-transaction at 64 MHz, and under the Pi's 16,000,000 fuel with margin;
-both measured on those worst shapes, and the fuel table of issue 67
-rerun, in the final report.
+O(k log k) comparisons; the review pass is linear plus the same sorts for
+each output's assets, the mint and the withdrawals. Comparing two byte
+strings, the common case, reads their headers and compares their bytes;
+other keys go through the comparator of decoded values. The cost depends
+on the order the keys come in: names written in order sort in about
+linear time, names in no order in k log k. Measured on the board at
+64 MHz (board run 3): the 16,384-byte size-limit transaction 38.3 ms; 4,029
+names at the compact limit, written in order, 163 ms; the costliest valid
+transaction found, 1,488 minted names and 1,801 held in two outputs, in
+no order, each
+escaped, 348 ms.
+
+## Fuel
+
+The Pi's sandbox counts every WebAssembly instruction against one budget
+per call (`FUEL_LIMIT`, `crates/signer-core/src/wasm_sandbox.rs`; issue
+67). Measured with `wasm-fuel` on the module built from the final commit
+(`cardano_tx.wasm`, 124,448 bytes, SHA-256 `7b95872c…`), on every input
+of the corpora, the committed mainnet subset and the costliest valid
+transaction found (`firmware/stm32-decoder/inputs/largest-review-16383`):
+255 inputs, 219 reviewed, 36 refused, none out of fuel.
+
+| Input | Bytes | Before (issue 67) | Streaming decoder |
+|---|---:|---:|---:|
+| `0a0f9d4c3b15` | 1,492 | 425,418 | 165,144 |
+| `distinct-5-byte-names-7998` (1,125 names) | 7,998 | 10,080,251 | 3,155,506 |
+| `colliding-5-byte-names-7998` | 7,998 | 8,695,180 | 3,002,878 |
+| `size-limit-16384` | 16,384 | | 2,716,201 |
+| metadata of empty lists | 14,000 | 13,475,368 | 6,330,413 |
+| `most-assets-8000` (2,527 names, now refused: too big to compact) | 8,000 | 15,441,795 | 2,077,661 |
+| `compact-limit-16383` (4,029 names, written in order) | 16,383 | | 9,997,667 |
+| costliest valid transaction found (`largest-review-16383`) | 16,383 | | 24,125,690 |
+
+**`FUEL_LIMIT` cannot come down; it went up, from 16,000,000 to
+48,000,000.** The streaming decoder is two to three times cheaper on what
+both decoders read, but it reviews transactions the old one could not:
+the costliest found needs 24.1 million, and with 16 million the Pi refused
+it while the board showed it. 48 million is twice that, for shapes not
+found; a call that spends it all takes a few milliseconds on the
+development host (4.3 ms for the 24.1 million). The test
+`the_costliest_valid_transaction_found_is_reviewed_within_the_fuel`
+(`tests/sandbox.rs`) failed at 16 million and passes at 48. Two changes to
+the decoder took that input from 41,960,342 to 24,125,690: comparing byte
+strings directly instead of through the general comparator, and writing
+numbers without `core::fmt`.
 
 ## Sinks
 
@@ -492,65 +561,74 @@ reason:
 
 ## Testing
 
-Tests come first: each is committed failing, for the reason it states,
-before the code that makes it pass.
+Tests came first: `e54736b` committed them failing, against a stub of the
+interface that refused everything, before the decoder (`ee720d9`).
 
-- **Differential, against today's decoder.** For every input, one of:
+- **Differential, against today's decoder** (`tests/differential.rs`,
+  today's `describe` moved unchanged into `tests/oracle`). For every
+  input, one of:
   - both review, and the texts are equal byte for byte;
-  - the decoder refuses with a reason of a listed class, and a check
-    independent of the decoder confirms the class on that input (for a
-    duplicate, a plain CBOR walk in the test finds the two equal keys;
-    for a non-24 tag, the tag is read at the datum's position);
-  - today's decoder refuses, the decoder reviews, and the class is the
-    witness set or the auxiliary data: confirmed by replacing the
-    witness set with `{}` and the auxiliary data with null, after which
-    today's decoder reviews with the decoder's text;
-  - today's decoder is wrong, in its one listed case: a validity slot
-    whose time overflows 64 bits, where it panics (the tests build in
-    debug) or wraps. The test checks the overflow independently and
-    expects `slot N`;
+  - the decoder refuses with a reason of a listed class, and the test's
+    own CBOR reader (`tests/tree`) confirms the class at the byte the
+    refusal names: an earlier equal key or element, a key the grammar does
+    not list, an address of the wrong length, network or type, a pointer
+    field too wide, a Byron address re-encoded or with a wrong checksum,
+    a tag other than 24, embedded CBOR of more than one item, an output
+    array of the wrong shape, a quantity of 0, a policy without names, a
+    multi-asset too big to compact, certificate kinds 5 and 6, bytes after
+    the transaction;
+  - today's decoder refuses, the decoder reviews, and either the
+    difference is in the witness set or the auxiliary data (with those
+    replaced by `{}` and null, today's decoder reviews it with the
+    decoder's text), or it is an indefinite length pallas does not read
+    (written with definite lengths, both review it with the same text);
+  - today's decoder is wrong on a validity slot whose time overflows 64
+    bits (issue 70): it panics in a debug build or shows a wrapped date in
+    a release build; the test checks the overflow on the input and expects
+    `slot N`;
   - both refuse.
 
-  Any other outcome fails. Inputs:
-  - the four decoder fixtures, the Pi's preprod fixture and both board
-    corpora (`firmware/stm32-decoder/inputs`,
-    `hardware/stm32-measurements/decoder-footprint/inputs`): 49 inputs;
-  - the hand-built cases of the table above and the reviewer's probes
-    (asset order, Byron addresses at 119 and 862 bytes, slot overflow,
-    empty outputs with a validity slot, the largest mint review);
-  - every prefix of each fixture (2,244 inputs), and each byte of each
-    fixture replaced in turn by 8 values (17,952): enumerated, not
-    random, so a run is the same every time;
-  - a mainnet sample: about 50,000 transactions, every transaction of
-    randomly drawn blocks (the sampler of the nesting survey, seeds and
-    tip recorded), read from the public Koios API. Mainnet is also a
-    ground truth: every Conway-era transaction in it was accepted by the
-    ledger, so a refusal of one is a decoder too strict (or a listed
-    class, such as the Byron bound, proved too strict), and fails the
-    run. The transactions are not committed (about 60 MB); their ids and
-    SHA-256 are, with the run's tally per class. A committed subset of
-    about 200, chosen so that every review field, every certificate kind
-    found, both set forms and both output forms occur, runs in CI.
-- **Memory bound.** On the host, a counting allocator shows zero
-  allocations by the decoder over every input above, and the workspace's
-  sizes are constants checked at compile time. On the board, the heap
-  ladder up to 5,200 assets (16,382 bytes; now refused as too big to
-  compact, which is the point: refused, not stopping), a new ladder of
-  valid transactions carrying the most names the ledger allows (outputs
-  and mint each at the compact limit, up to 16,384 bytes, built by
-  `asset_names_tx`), the 256- and 257-level inputs, the colliding-name
-  inputs and the whole firmware corpus: each reviewed identically to the
-  Pi or refused with the Pi's reason, none stopping, stack and heap
-  stated per input against the formula.
-- **Worst cases for time and fuel.** The sorting shapes above, 121 Byron
-  outputs of 128 bytes, and 16,384 bytes of mint at −24: board time and
-  Pi fuel for each.
-- **Review size.** The worst constructions per kind, against the WASM
-  buffer.
-- **Controls.** Each check is shown to fail: the comparison with one
-  byte of a review changed, the allocation test with one allocation
-  added, the duplicate check with the sort skipped, the order of assets
-  with the review pass's sort skipped.
+  Any other outcome fails, and the failures are listed. Inputs and
+  outcomes:
+
+  | Inputs | Count | Outcome |
+  |---|---:|---|
+  | decoder fixtures, the Pi's preprod fixture, both board corpora | 55 | all pass |
+  | hand-built: the table above, the design reviewers' probes, the 17 certificate kinds, the 7 governance actions, one transaction with every body field | 58 | all pass |
+  | every prefix of each fixture | 2,244 | both refuse |
+  | each byte of each fixture replaced by 8 values | 23,509 | 19,656 reviewed alike; the rest refused by both, or by the decoder for a confirmed class |
+  | committed mainnet subset (`tests/mainnet`, chosen by `tools/mainnet_subset.py`) | 201 | all reviewed alike |
+  | mainnet sample, by hand (`MAINNET_SAMPLE`, `the_whole_mainnet_sample`) | 31,832 | all reviewed: 31,824 alike, 8 with issue 70 corrected |
+
+  The mainnet sample is every transaction of 3,200 blocks drawn at random
+  from the first Conway block (10,781,331) to the tip (14,289,883), and
+  the 300 most recent, read from Koios on 2026-12-05
+  (`tools/mainnet_sample.py`, seed 64; `tests/mainnet-sample.json` records
+  the tip, the counts and the SHA-256 of the manifest). It is 31,832
+  transactions, not the 50,000 the design expected: Conway blocks hold
+  fewer transactions than the nesting survey's mix of eras. Every one was
+  accepted by the ledger, and none is refused. The subset covers every
+  body field, certificate kind, set and output form that occurs in the
+  sample; the sample has no governance proposal, treasury value,
+  donation, pointer address or certificate of kinds 14 to 17, which only
+  the hand-built cases cover.
+- **Memory** (`tests/memory.rs`). A counting allocator: 0 allocations
+  checking and writing every corpus input and hand-built case; the
+  fixtures, the compact-limit transactions and every certificate kind and
+  governance action are among those reviewed. The workspace's sizes are
+  checked at compile time. On the board, every input reports 0
+  allocations (`compare-with-pi.sh` fails otherwise).
+- **Review size and fuel** (`tests/review.rs`, `tests/sandbox.rs`). The
+  fullest valid review per byte, 16,383 bytes giving 70,580, fits the
+  96 KiB WASM buffer; a sink a tenth that size reports `Full`. The Pi's
+  sandbox reviews that transaction within its fuel.
+- **Controls**, each made by breaking the subject on purpose and
+  restoring it (output kept with the work): the review pass without its
+  sort fails the order test; the duplicate check skipped fails the
+  hand-built cases; one allocation in `check` fails the memory test; `ADA`
+  written `ADa` fails 14 of the 49 corpus inputs; the workspace's
+  compile-time check fails with a wrong frame size; the board comparison
+  fails on a changed review byte, an allocation, and a missing result.
 
 ## Reusable outside this project
 
@@ -575,27 +653,41 @@ before the code that makes it pass.
   signer that cannot repeat every ledger check (here, Plutus scripts)
   can still state precisely which parts it vouches for.
 
-## Decisions needed
+## Decisions taken
 
-Outside the files this work owns (asked, answered conditionally on this
-design's approval):
+Outside the files this work first owned, approved with the design:
 
-- `crates/usb-pack`: its two calls to `decode_conway` become the new
-  body-range function, and its signed-transaction test reads the witness
-  set with pallas directly (a dev-dependency on `pallas-primitives`).
-- `hardware/stm32-measurements/decoder-footprint/port/` and the
-  footprint measurement's firmware: deleted; the footprint report keeps
-  the figures and names the commit to rebuild them from.
-- The committed mainnet subset: about 200 transactions, a few hundred
-  kilobytes.
+- `crates/usb-pack` takes the body range from `cardano_tx::body_range`,
+  and its signed-transaction test reads the witness set with pallas
+  directly (a dev-dependency on `pallas-primitives`).
+- `hardware/stm32-measurements/decoder-footprint/port/` and the footprint
+  measurement's firmware and scripts are deleted; the footprint report
+  keeps the figures and names the commit to rebuild them from.
+- The committed mainnet subset: 201 transactions, 828 KB.
+- `FUEL_LIMIT` in `crates/signer-core` raised to 48,000,000 (see
+  [Fuel](#fuel)).
 
 ## Not verified
 
-- The ledger's rules are read from its source at the versions named,
-  not run; the mainnet run is the evidence that no accepted transaction
-  is refused, and the differential test that nothing is shown
-  differently.
-- The 128-byte Byron bound against real Byron outputs: checked by the
-  mainnet run.
-- The stack constant C, the time, the fuel and the review-size factor
-  are estimates until measured.
+- **The ledger's rules are read, not run.** They come from its source at
+  the versions named; the mainnet run is the evidence that no accepted
+  transaction is refused, the differential test that nothing is shown
+  differently from today's decoder, which is not the ledger.
+- **Parts only hand-built transactions reach.** Governance proposals,
+  treasury value, donation, pointer addresses and certificates of kinds
+  14 to 17 occur in no mainnet transaction of the sample.
+- **The worst case for fuel and time.** The costliest valid transaction
+  found sets the budget; costlier shapes may exist, hence twice the
+  margin.
+- **Equality coarser than the decoder's.** Proposals whose maps list the
+  same entries in another order, or fractions written differently, are
+  not found as duplicates; the ledger refuses such a transaction, and its
+  body is shown as read (rule 3).
+- **The witness set and auxiliary data** are read for shape only; the
+  ledger's checks there, Plutus scripts deserialised among them, are not
+  repeated.
+- **The Pi.** The Raspberry Pi is not attached: the "Pi" is the WASM
+  module in `signer-core`'s sandbox on the development host. Fuel counts
+  are the Pi's on any host; times are not.
+- **The board's display.** The firmware prints the review; browsing it on
+  a display by writing a page again on demand is designed, not built.
