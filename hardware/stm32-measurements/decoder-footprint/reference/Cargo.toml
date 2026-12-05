@@ -9,6 +9,7 @@ publish = false
 [dependencies]
 signer-core = { path = "../../../../crates/signer-core" }
 ciborium.workspace = true
+wasmtime.workspace = true
 
 [[bin]]
 name = "pi-review-json"
@@ -21,3 +22,7 @@ path = "src/size_limit_tx.rs"
 [[bin]]
 name = "deep-nesting-tx"
 path = "src/deep_nesting_tx.rs"
+
+[[bin]]
+name = "wasm-fuel"
+path = "src/wasm_fuel.rs"

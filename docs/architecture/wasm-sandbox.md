@@ -6,7 +6,7 @@ Interpreters run inside a Wasmtime sandbox with strict resource limits.
 
 - **Zero imports** — the WASM module cannot call any host functions.
   No filesystem, no network, no clock, no randomness.
-- **Fuel-metered** — 10 million operations budget. Prevents infinite loops
+- **Fuel-metered** — 16 million operations budget. Prevents infinite loops
   and excessive computation.
 - **Memory-capped** — 16 MB maximum linear memory. Prevents OOM on the device.
 - **Stack-limited** — 512 KiB call stack.

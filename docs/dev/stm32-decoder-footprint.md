@@ -220,7 +220,7 @@ stack); with 384 KiB the 16,384-byte datum already failed asking for
 its own stack of frames in a vector on the heap, and that vector doubles
 as the nesting deepens. Some recursion remains elsewhere: the stack grows
 too, from 11,432 bytes to 31,920 at 1,041 levels. On the Pi, nesting of 4,541 levels is shown and
-7,541 refused (the sandbox's 10 million fuel units run out); the exact
+7,541 refused (the sandbox's 10 million fuel units, the budget then, run out); the exact
 threshold was not located. A native script nested 10,001 levels (16,489 B,
 built by hand from `0a0f9d4c3b15`; the generator's `deep-native-levels-10001`
 is 16,061 B) was shown by the host decoder and by the Pi's WASM path alike.
@@ -346,6 +346,90 @@ refused with that reason. The check runs before decoding: decoding first
 on the host, in a test, overflowed a 2 MiB thread stack on the
 14,925-level datum.
 
+## Fuel
+
+The nesting check costs the Pi fuel of its own: its sandbox counts every
+WebAssembly instruction of `cardano_tx.wasm` against one budget per call
+([issue 67](https://github.com/paolino/air-gap-signer/issues/67)). With
+the old budget of 10,000,000 the check made the Pi refuse, out of fuel,
+`distinct-5-byte-names-7998`, which it reviewed before the check.
+
+**Cause: the decoder was already near the limit, and the check tips it
+over.** `wasm-fuel` (below) counts the fuel of each call. On the 48
+inputs of the corpus (the three input directories and the four
+fixtures), the walk alone costs 20 to 46 fuel per byte of the large
+inputs, 3 to 5 % of their decoding; `distinct-5-byte-names-7998` took
+9,764,628 before the check (2.4 % to spare) and 10,080,251 with it,
+314,304 of which is the walk. Of the 32 inputs the Pi reviewed before the
+check, it is the only one refused after other than the 14 the check
+refuses for depth. (Three of the 16,384-byte deep inputs did not finish
+before the check even with a thousand times the fuel: the decoder
+overflowed its stack after 13.9 to 23.5 million; the sandbox ran out of
+fuel first.)
+
+The walk's cost depends on the shape of the CBOR, though, and some shapes
+are cheap to decode and dear to walk. Walk alone, per byte, on about
+16 KB of one shape:
+
+| Shape | Fuel per byte | 16,384 bytes |
+|---|---:|---:|
+| nested one-item lists `[[…[]…]]`, repeated | 288 | 4.72 M |
+| empty lists or empty maps | 264 | 4.33 M |
+| lists of one integer | 211 | |
+| a byte of embedded CBOR after tag 2 | 134–180 | |
+| one-byte integers | 82–125 | |
+| empty byte strings | 74 | |
+
+Metadata made of a list of empty lists is legitimate and costs the
+decoder only about 710 fuel per byte, so there the walk adds 36 %: at
+14,000 bytes the decoding took 9,938,370 and, with the walk, 13,475,368.
+With the old budget every such transaction between about 10,500 and
+14,100 bytes was reviewed before the check and refused after it.
+
+**Repair: the budget is now 16,000,000** (`FUEL_LIMIT`, a fixed constant
+in `crates/signer-core/src/wasm_sandbox.rs`). A Cardano transaction is
+at most 16,384 bytes; before the check, everything the Pi reviewed took
+at most 10,000,000; the walk adds at most 4.72 million over 16,384
+bytes on the costliest shape found. So what the Pi reviewed before needs
+at most about 14.72 million now, and 16 million leaves 1.28 million
+(8 % of the budget) for costlier shapes, up to 366 fuel per byte. The
+walk is unchanged, so the board is unchanged. The budget stays below
+18,691,903, the cheapest of the four inputs the board comparison expects
+the Pi to refuse for fuel (`firmware/stm32-decoder/inputs.txt`).
+
+| | Fuel at 10 M (before the check) | at 10 M (with it) | at 16 M |
+|---|---:|---:|---|
+| `distinct-5-byte-names-7998` | 9,764,628 reviewed | 10,080,251 out of fuel | reviewed |
+| metadata of empty lists, 14,000 B | 9,938,370 reviewed | 13,475,368 out of fuel | reviewed |
+| `most-assets-5999` / `-6998` / `-8000` | 11.0 / 12.9 / 14.7 M out of fuel | 11.6 / 13.5 / 15.4 M out of fuel | reviewed |
+| `colliding-5-byte-names-16384` and the three other `pi-out-of-fuel` inputs | 18.1–22.7 M | 18.7–23.4 M | out of fuel |
+
+Worst case: the costliest input of the corpus the Pi now reviews is
+`most-assets-8000`, 15,441,795 fuel; anything costlier stops at
+16,000,000. A call that runs out at 16,000,000 took 2.0 to 2.8 ms on the
+development host (wasmtime with cranelift); on a Pi it was not measured.
+Every review the Pi gives now (21 inputs) is byte-identical to the one
+the module before the check gives.
+
+The worst case and the margin hold for transactions of at most 16,384
+bytes. The Pi path does not enforce that size (it shows
+`over-size-16385`), and a larger input can cost the walk more: a
+57,806-byte one, built by the reviewer, runs out of 16,000,000. Such an
+input is not a valid Cardano transaction.
+
+Where the Pi now runs out (inputs from `asset_names_tx`, sweeps of 500
+and 250 bytes): between 1,696 and 1,768 5-byte names counting up in one
+policy (11,995 and 12,499 bytes), between 1,982 and 2,053 colliding ones,
+and between 2,599 and 2,682 one-byte names over several policies (8,249
+and 8,498 bytes).
+
+`interpreters/cardano-tx/tests/fuel.rs` holds the repair: each of the 32
+corpus inputs the Pi reviewed before the check is reviewed with the
+host's JSON byte for byte, or refused for depth with the host's reason
+(18 reviewed, 14 refused); and the 14,000-byte metadata of empty lists is
+reviewed. Both tests fail on `35a2c49` with `all fuel consumed by
+WebAssembly` and pass now.
+
 ## What had to change
 
 ### The decoder (`interpreters/cardano-tx`)
@@ -442,6 +526,25 @@ for l in 250 251; do cargo run -p decoder-footprint-reference --bin deep-nesting
 # datum sizes 6000 and 16384 with tag=25, reference levels=249, 251 and 9929 with tag=25
 ```
 
+The fuel of each input on the Pi path (section [Fuel](#fuel)): `wasm-fuel`
+makes the sandbox's calls with far more fuel than the sandbox has and
+prints what each used and whether the calls completed or a trap stopped
+them, next to what the real sandbox did with it (`reviewed`, `refused` or
+`exhausted`); it exits 1 if the two disagree about the budget.
+
+```sh
+nix develop -c just build-wasm
+nix develop -c cargo run --release -p decoder-footprint-reference --bin wasm-fuel -- \
+  target/wasm32-unknown-unknown/release/cardano_tx.wasm \
+  firmware/stm32-decoder/inputs/*.cbor $D/inputs/*.cbor interpreters/cardano-tx/tests/fixtures/*.cbor
+```
+
+The walk alone was measured with a module that exports the same calls
+and only runs `nesting::exceeds::<256>` (built once for the measurement,
+not committed); the module before the check is `cardano_tx.wasm` built
+at `0d44d71` (sha256 `987c7ad3…`), with the check at `35a2c49`
+(`cdf98250…`, unchanged by the repair).
+
 The mainnet survey behind the bound (network access to the public Koios
 API; the report's two runs used tips 14,285,701 and 14,285,728, and a
 different tip draws different blocks):
@@ -520,5 +623,11 @@ start of their transaction IDs); every other input is derived from
 - **The Pi itself.** The Pi path is the signer's sandbox and the native
   `conway_preview`, run on the development host; the refusal text on the
   Pi's screen follows from its display code, not from a run on a Pi.
+- **The Pi's time at 16 million fuel.** Fuel is the same on any host;
+  the 2.0 to 2.8 ms per exhausted call are the development host's. On a
+  Pi it will be longer, by a factor not measured.
+- **The walk's costliest shape.** 288 fuel per byte is the most found
+  over about thirty hand-made shapes, not a proven maximum; the budget
+  allows up to 366.
 - **Not in CI.** CI runs `just ci`, which builds neither this firmware nor
   the port; a pallas upgrade can break the port unnoticed.
