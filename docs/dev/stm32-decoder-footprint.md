@@ -5,6 +5,17 @@ run inside the STM32H573 controller's firmware, and at what cost? This
 page answers with numbers measured on the STM32H573I-DK board
 ([issue 55](https://github.com/paolino/air-gap-signer/issues/55)).
 
+!!! note "The decoder measured here has been replaced"
+    Everything below measures the decoder built on pallas and `serde_json`,
+    as it was up to commit `cf45d77`. Since issue 64 the decoder is the
+    streaming one of [Streaming transaction decoder](streaming-decoder.md):
+    no allocation, no port of pallas, a fixed workspace; its board figures
+    are in the [firmware report](stm32-decoder-firmware.md#measurements),
+    its fuel in [Fuel](streaming-decoder.md#fuel). The measurement's own
+    firmware, the pallas port and its flash and comparison scripts were
+    removed with it: check out `cf45d77` to run the steps of
+    [Reproduce](#reproduce) again.
+
 ## Verdict
 
 **Fits, with changes.** The limiting resource is RAM.
@@ -478,7 +489,8 @@ program.
 
 ## Reproduce
 
-From the repository root, on a machine with the board's ST-LINK attached
+At commit `cf45d77` (the firmware, the port and the scripts named here
+are not in later commits). From the repository root, on a machine with the board's ST-LINK attached
 (the board is shared: the script holds `/tmp/air-gap-signer-board.lock`
 on that host):
 

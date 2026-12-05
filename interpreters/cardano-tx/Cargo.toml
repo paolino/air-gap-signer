@@ -3,27 +3,40 @@ name = "cardano-tx"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "WASM interpreter: Cardano transaction CBOR to review JSON"
+description = "WASM interpreter: Cardano transaction CBOR to review JSON, streamed in bounded memory"
 
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+# Without `std` the decoder needs no allocator; its one dependency is
+# `blake2`, for the digests that find duplicate structured items and for
+# the transaction id. The board firmware builds it so. `std` adds the
+# conveniences the Pi and the host tools use: the review as a `String` and
+# the Conway preview parsed with `serde_json`.
 [dependencies]
+blake2 = { version = "0.10", default-features = false }
+serde_json = { version = "1", optional = true, features = ["preserve_order"] }
+
+[features]
+default = ["std"]
+std = ["dep:serde_json"]
+# For measurement builds only: sorting and the duplicate scan do nothing,
+# so that the fuel they cost is the difference with the shipped build.
+measure-sort = []
+# For measurement builds only: count the comparisons sorting makes.
+count-sort = []
+
+[[example]]
+name = "sort-count"
+path = "examples/sort_count.rs"
+required-features = ["count-sort"]
+
+[dev-dependencies]
+signer-core = { path = "../../crates/signer-core" }
+# Today's decoder, kept as the oracle of the differential test.
 pallas-codec = "1.4"
 pallas-traverse = "1.4"
 pallas-addresses = "1.4"
 pallas-primitives = "1.4"
-# The `std` feature gives serde_json and hex exactly the features the
-# workspace gives them, so the WASM module is the same with or without
-# this split. With `std` off and `alloc` on, the decoder needs only an
-# allocator (hardware/stm32-measurements/decoder-footprint).
-serde_json = { version = "1", default-features = false, features = ["preserve_order"] }
-hex = { version = "0.4", default-features = false, features = ["alloc"] }
-
-[features]
-default = ["std"]
-std = ["serde_json/default", "hex/default"]
-alloc = ["serde_json/alloc"]
-
-[dev-dependencies]
-signer-core = { path = "../../crates/signer-core" }
+serde_json = { version = "1", features = ["preserve_order"] }
+hex = "0.4"

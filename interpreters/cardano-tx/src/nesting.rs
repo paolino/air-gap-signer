@@ -259,8 +259,8 @@ impl Walk<'_> {
 #[cfg(test)]
 mod tests {
     use super::exceeds;
-    use alloc::vec;
-    use alloc::vec::Vec;
+    use std::vec;
+    use std::vec::Vec;
 
     /// The deepest level `cbor` reaches, found as the smallest limit it
     /// does not exceed.

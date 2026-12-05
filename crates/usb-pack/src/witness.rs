@@ -40,7 +40,7 @@ fn write_result(
         .bytes(&key)?
         .bytes(&signature.to_bytes())?;
     let envelope = if assemble {
-        let (_, body) = cardano_tx::decode_conway(&payload)?;
+        let body = cardano_tx::body_range(&payload)?;
         // The panel accepts a canonical four-item transaction with an empty
         // witness set, a true validity flag, and null auxiliary data.
         if payload.first() != Some(&0x84) || payload.get(body.end..) != Some(&[0xa0, 0xf5, 0xf6]) {
@@ -105,7 +105,8 @@ mod tests {
         write_signed_transaction(tx.clone(), key, &sig, &signed_path).unwrap();
         let (signed, spec) = cardano::prepare(std::fs::read(&signed_path).unwrap()).unwrap();
         assert_eq!(extract_signable(&signed, &spec).unwrap(), digest);
-        let (decoded, _) = cardano_tx::decode_conway(&signed).unwrap();
+        let decoded: pallas_primitives::conway::Tx =
+            pallas_codec::minicbor::decode(&signed).unwrap();
         let keys = decoded
             .transaction_witness_set
             .vkeywitness

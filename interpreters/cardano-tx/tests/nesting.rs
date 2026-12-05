@@ -7,7 +7,7 @@
 
 mod common;
 
-use cardano_tx::{conway_preview, describe, MAX_NESTING};
+use cardano_tx::{conway_preview, MAX_NESTING};
 use pallas_codec::minicbor::Decoder;
 use serde_json::Value;
 use signer_core::wasm_sandbox::{Sandbox, SandboxError};
@@ -25,6 +25,11 @@ fn footprint_input(name: &str) -> Vec<u8> {
         .join("../../hardware/stm32-measurements/decoder-footprint/inputs")
         .join(name);
     fs::read(path).unwrap()
+}
+
+/// The review as JSON, or why it is refused.
+fn describe(cbor: &[u8]) -> Result<Value, String> {
+    cardano_tx::describe(cbor).map(|text| serde_json::from_str(&text).unwrap())
 }
 
 fn refusal() -> String {
@@ -368,16 +373,27 @@ fn depth_reached_inside_malformed_embedded_cbor_is_refused_before_decoding() {
 
 #[test]
 fn embedded_cbor_under_any_tag_counts_like_tag_24() {
+    // Within the limit, a tag other than 24 is refused by the grammar: the
+    // ledger reads a datum or a reference script only under tag 24.
     for (tag, bytes) in OTHER_TAGS {
-        assert_reviewed(
-            &retagged(&inline_datum_tx(Shape::Lists, MAX_NESTING), bytes),
-            &format!("datum at 256, tag {tag}"),
-        );
-        assert_reviewed(
-            &retagged(&reference_script_tx(MAX_NESTING), bytes),
-            &format!("reference script at 256, tag {tag}"),
-        );
+        for (what, tx) in [
+            (
+                "datum",
+                retagged(&inline_datum_tx(Shape::Lists, MAX_NESTING), bytes),
+            ),
+            (
+                "reference script",
+                retagged(&reference_script_tx(MAX_NESTING), bytes),
+            ),
+        ] {
+            let reason = describe(&tx).unwrap_err();
+            assert!(
+                reason.contains("a datum or script is not wrapped in tag 24"),
+                "{what} at 256, tag {tag}: {reason}"
+            );
+        }
     }
+    // One over the limit, the nesting check refuses first, as before.
     for (what, tx) in retagged_deep_inputs() {
         assert_refused(&tx, &what);
     }

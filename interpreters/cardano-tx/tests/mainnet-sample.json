@@ -1,0 +1,13 @@
+{
+  "source": "tools/mainnet_sample.py <dir> 64 3200 300 14289883, Koios, 2026-12-05",
+  "tip": 14289883,
+  "first_conway_block": 10781331,
+  "seed": 64,
+  "random_blocks": 3200,
+  "recent_blocks": 300,
+  "blocks": 3500,
+  "transactions": 31832,
+  "manifest_sha256": "aeb4bfd2fd42325ca2c769bf45195b33c193117e16444ad4c65e44d801289668",
+  "subset": "tools/mainnet_subset.py <dir> tests/mainnet 6: 201 transactions",
+  "differential": "31,832 reviewed: 31,824 as today, 8 with issue 70 corrected; none refused"
+}

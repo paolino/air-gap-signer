@@ -25,9 +25,8 @@ build-pi:
 build-panel-input:
     cargo build --locked -p panel-input --release --target thumbv8m.main-none-eabihf
 
-# Build the STM32H573 decoder firmware (no_std pallas and serde_json, fmt, clippy, image)
+# Build the STM32H573 decoder firmware (fmt, clippy, image)
 build-stm32-decoder:
-    hardware/stm32-measurements/decoder-footprint/port/prepare-crates.sh
     cd firmware/stm32-decoder && cargo fmt --check
     cd firmware/stm32-decoder && cargo clippy --locked --release -- -D warnings
     cd firmware/stm32-decoder && cargo build --locked --release

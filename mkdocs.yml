@@ -53,3 +53,4 @@ nav:
       - STM32 Cardano Key Signing: dev/stm32-cardano-key-signing.md
       - STM32 Decoder Footprint: dev/stm32-decoder-footprint.md
       - STM32 Decoder Firmware: dev/stm32-decoder-firmware.md
+      - Streaming Decoder: dev/streaming-decoder.md

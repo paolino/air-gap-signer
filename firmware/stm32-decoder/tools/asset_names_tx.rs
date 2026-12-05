@@ -8,7 +8,9 @@
 //! - `distinct <name-bytes>`: the same with names counting up, hashing
 //!   anywhere: the same size and count, without the collisions;
 //! - `most-assets`: as many assets as fit: one output, policies of 256
-//!   one-byte names each.
+//!   one-byte names each (more than the ledger accepts in one output);
+//! - `compact-limit`: as many assets as a transaction the ledger accepts
+//!   can carry: outputs of 1,488 two-byte names each, the compact limit.
 //!
 //!   rustc -O --edition 2021 asset_names_tx.rs
 //!   ./asset_names_tx colliding 5 16384 colliding.cbor
@@ -138,6 +140,11 @@ fn bytes(out: &mut Vec<u8>, b: &[u8]) {
 /// `[body, {}, true, null]`, body `{0: [input], 1: [output], 2: fee}`, the
 /// output `[address, [coin, {policy: {name: 1, ...}, ...}]]`.
 fn transaction(policies: &[Vec<Vec<u8>>]) -> Vec<u8> {
+    transaction_of(&[policies.to_vec()])
+}
+
+/// As `transaction`, with one output per entry of `outputs`.
+fn transaction_of(outputs: &[Vec<Vec<Vec<u8>>>]) -> Vec<u8> {
     let mut t = Vec::new();
     head(&mut t, 4, 4);
     head(&mut t, 5, 3);
@@ -147,24 +154,26 @@ fn transaction(policies: &[Vec<Vec<u8>>]) -> Vec<u8> {
     bytes(&mut t, &[0x11; 32]);
     head(&mut t, 0, 0);
     head(&mut t, 0, 1);
-    head(&mut t, 4, 1);
-    head(&mut t, 4, 2);
-    // Mainnet enterprise address: header 0x61, then a 28-byte key hash.
-    let mut address = vec![0x61];
-    address.extend([0x22; 28]);
-    bytes(&mut t, &address);
-    head(&mut t, 4, 2);
-    head(&mut t, 0, 2_000_000);
-    head(&mut t, 5, policies.len() as u64);
-    for (i, names) in policies.iter().enumerate() {
-        let mut policy = [0x33; 28];
-        policy[0] ^= (i >> 8) as u8;
-        policy[1] ^= i as u8;
-        bytes(&mut t, &policy);
-        head(&mut t, 5, names.len() as u64);
-        for name in names {
-            bytes(&mut t, name);
-            head(&mut t, 0, 1);
+    head(&mut t, 4, outputs.len() as u64);
+    for policies in outputs {
+        head(&mut t, 4, 2);
+        // Mainnet enterprise address: header 0x61, then a 28-byte key hash.
+        let mut address = vec![0x61];
+        address.extend([0x22; 28]);
+        bytes(&mut t, &address);
+        head(&mut t, 4, 2);
+        head(&mut t, 0, 2_000_000);
+        head(&mut t, 5, policies.len() as u64);
+        for (i, names) in policies.iter().enumerate() {
+            let mut policy = [0x33; 28];
+            policy[0] ^= (i >> 8) as u8;
+            policy[1] ^= i as u8;
+            bytes(&mut t, &policy);
+            head(&mut t, 5, names.len() as u64);
+            for name in names {
+                bytes(&mut t, name);
+                head(&mut t, 0, 1);
+            }
         }
     }
     head(&mut t, 0, 2);
@@ -199,16 +208,37 @@ fn most_assets(size: usize) -> Vec<Vec<Vec<u8>>> {
     layout(assets)
 }
 
+/// The most names one output may hold under one policy: the ledger's
+/// compact limit, 44 x names + 28 x policies <= 65,535.
+const COMPACT_LIMIT: usize = 1488;
+
+/// Outputs of one policy each, holding 1,488 two-byte names (the
+/// compact limit), the last output fewer, within `size`: the most names a
+/// transaction the ledger accepts can show.
+fn compact_limit(size: usize) -> Vec<Vec<Vec<Vec<u8>>>> {
+    let names = |n: usize| -> Vec<Vec<u8>> { (0..n).map(|i| vec![1 + (i >> 8) as u8, i as u8]).collect() };
+    let layout = |total: usize| -> Vec<Vec<Vec<Vec<u8>>>> {
+        (0..total.div_ceil(COMPACT_LIMIT))
+            .map(|o| vec![names((total - o * COMPACT_LIMIT).min(COMPACT_LIMIT))])
+            .collect()
+    };
+    let mut total = 1;
+    while transaction_of(&layout(total + 1)).len() <= size {
+        total += 1;
+    }
+    layout(total)
+}
+
 fn usage() -> ! {
     eprintln!("usage: asset_names_tx colliding|distinct <4|5> <size> <out.cbor>");
-    eprintln!("       asset_names_tx most-assets <size> <out.cbor>");
+    eprintln!("       asset_names_tx most-assets|compact-limit <size> <out.cbor>");
     process::exit(2);
 }
 
 fn main() {
     let args: Vec<String> = env::args().skip(1).collect();
     let parse = |s: &str| s.parse::<usize>().unwrap_or_else(|_| usage());
-    let (policies, out) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+    let (outputs, out) = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [shape @ ("colliding" | "distinct"), len, size, out] => {
             let len = parse(len);
             if !(4..=5).contains(&len) {
@@ -227,13 +257,14 @@ fn main() {
             } else {
                 names_distinct(len, n)
             };
-            (vec![names], out)
+            (vec![vec![names]], out)
         }
-        ["most-assets", size, out] => (most_assets(parse(size)), out),
+        ["most-assets", size, out] => (vec![most_assets(parse(size))], out),
+        ["compact-limit", size, out] => (compact_limit(parse(size)), out),
         _ => usage(),
     };
-    let t = transaction(&policies);
+    let t = transaction_of(&outputs);
     fs::write(out, &t).expect("writable output");
-    let names: usize = policies.iter().map(Vec::len).sum();
-    println!("{out}: bytes={} policies={} names={names}", t.len(), policies.len());
+    let names: usize = outputs.iter().flatten().map(Vec::len).sum();
+    println!("{out}: bytes={} outputs={} names={names}", t.len(), outputs.len());
 }

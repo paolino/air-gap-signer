@@ -32,7 +32,7 @@ sequenceDiagram
   I2C. The Pi never sees raw key material. The chip enforces PIN retry limits
   in hardware (lockout after N failures), so a stolen SD card is worthless.
 - **Sandboxed interpreters** — WASM modules run with zero host imports,
-  fuel-metered (16M ops), and memory-capped (16 MB).
+  fuel-metered (100M ops), and memory-capped (16 MB).
 - **Minimal attack surface** — Buildroot Linux with a stripped kernel,
   read-only rootfs, our binary as PID 1.
 
