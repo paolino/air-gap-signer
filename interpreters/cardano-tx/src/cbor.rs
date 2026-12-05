@@ -314,6 +314,13 @@ pub(crate) const MAP: u8 = 1;
 /// Walk one well-formed item at `at`, of any shape, and return where it
 /// ends. Tags are read in a loop, so a chain of them takes no frame.
 pub(crate) fn skip(b: &[u8], mut at: usize, frames: &mut [Frame]) -> Res<usize> {
+    // A scalar or a definite string ends right after its header and bytes.
+    let h = head(b, at)?;
+    match h.major {
+        0 | 1 => return Ok(h.next),
+        2 | 3 if !h.indefinite => return Ok(span(b, h.next, h.arg, at)?.end),
+        _ => {}
+    }
     let mut depth = 0;
     loop {
         take(frames, depth);
@@ -368,7 +375,33 @@ fn rank(major: u8) -> u8 {
 /// there are definite and nesting is shallow; anything else compares
 /// equal, so that a duplicate is refused rather than missed.
 pub(crate) fn order(b: &[u8], x: usize, y: usize) -> Ordering {
+    // Most keys are byte strings: compare their bytes at once.
+    if let (Some((mx, sx)), Some((my, sy))) = (definite_string(b, x), definite_string(b, y)) {
+        if mx == my {
+            return sx.cmp(sy);
+        }
+    }
     compare(b, x, y, 0).map_or(Ordering::Equal, |r| r.0)
+}
+
+/// The major type and bytes of a definite-length byte or text string at
+/// `at`, when that is what is there.
+fn definite_string(b: &[u8], at: usize) -> Option<(u8, &[u8])> {
+    let first = *b.get(at)?;
+    let major = first >> 5;
+    if major != 2 && major != 3 {
+        return None;
+    }
+    let (len, start) = match first & 31 {
+        n @ 0..=23 => (usize::from(n), at + 1),
+        24 => (usize::from(*b.get(at + 1)?), at + 2),
+        25 => (
+            usize::from(u16::from_be_bytes([*b.get(at + 1)?, *b.get(at + 2)?])),
+            at + 3,
+        ),
+        _ => return None,
+    };
+    Some((major, b.get(start..start.checked_add(len)?)?))
 }
 
 fn compare(b: &[u8], x: usize, y: usize, depth: u8) -> Res<(Ordering, usize, usize)> {

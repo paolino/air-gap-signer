@@ -4,7 +4,7 @@
 
 use crate::cbor::{array, bytes, head, int, map, order, tag, uint, Next, Res, Seq};
 use crate::stream::{Checked, Full, Network, Sink, Workspace};
-use crate::text::{ada, base58, bech32, hex, json_ascii, put, utc};
+use crate::text::{ada, base58, bech32, decimal, hex, json_ascii, put, signed, utc};
 use core::ops::Range;
 
 /// A read that cannot fail on a checked transaction; if it ever did, the
@@ -155,7 +155,9 @@ impl<S: Sink> W<'_, '_, '_, S> {
                 self.text(if first { "\"" } else { ",\"" })?;
                 first = false;
                 hex(self.sink, &b[id])?;
-                put(self.sink, format_args!("#{index}\""))?;
+                self.text("#")?;
+                decimal(self.sink, index)?;
+                self.text("\"")?;
             }
         }
         self.text("]")
@@ -309,13 +311,15 @@ impl<S: Sink> W<'_, '_, '_, S> {
                 } else {
                     hex(self.sink, name)?;
                 }
+                self.text("\":\"")?;
                 if mint {
+                    // Checked: within 64-bit signed.
                     let (v, _) = sure(int(b, q))?;
-                    put(self.sink, format_args!("\":\"{v}\""))?;
+                    signed(self.sink, v as i64)?;
                 } else {
-                    let (v, _) = sure(uint(b, q))?;
-                    put(self.sink, format_args!("\":\"{v}\""))?;
+                    decimal(self.sink, sure(uint(b, q))?.0)?;
                 }
+                self.text("\"")?;
             }
             self.ws.top = names;
             self.text("}")?;

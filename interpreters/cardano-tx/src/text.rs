@@ -48,12 +48,38 @@ fn ascii(bytes: &[u8]) -> &str {
     core::str::from_utf8(bytes).unwrap_or("?")
 }
 
+/// The decimal digits of `v`, at least `width` of them, zero-padded: no
+/// `core::fmt`, whose machinery costs the Pi's sandbox fuel per item.
+fn digits<S: Sink>(sink: &mut S, mut v: u64, width: usize) -> Result<(), Full> {
+    let mut buf = [b'0'; 20];
+    let mut i = buf.len();
+    while v > 0 || buf.len() - i < width.max(1) {
+        i -= 1;
+        buf[i] = b'0' + (v % 10) as u8;
+        v /= 10;
+    }
+    sink.write(ascii(&buf[i..]))
+}
+
+/// An unsigned integer in decimal.
+pub(crate) fn decimal<S: Sink>(sink: &mut S, v: u64) -> Result<(), Full> {
+    digits(sink, v, 1)
+}
+
+/// A signed integer in decimal.
+pub(crate) fn signed<S: Sink>(sink: &mut S, v: i64) -> Result<(), Full> {
+    if v < 0 {
+        sink.write("-")?;
+    }
+    digits(sink, v.unsigned_abs(), 1)
+}
+
 /// Lovelace as ADA with six decimals: `1.500000 ADA`.
 pub(crate) fn ada<S: Sink>(sink: &mut S, lovelace: u64) -> Result<(), Full> {
-    put(
-        sink,
-        format_args!("{}.{:06} ADA", lovelace / 1_000_000, lovelace % 1_000_000),
-    )
+    digits(sink, lovelace / 1_000_000, 1)?;
+    sink.write(".")?;
+    digits(sink, lovelace % 1_000_000, 6)?;
+    sink.write(" ADA")
 }
 
 const BECH32: &[u8; 32] = b"qpzry9x8gf2tvdw0s3jn54khce6mua7l";
