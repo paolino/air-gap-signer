@@ -125,5 +125,5 @@ fn every_fuel_attack_input_gets_the_host_answer() {
             (host, pi) => panic!("{name}: host {host:?}, Pi {pi:?}"),
         }
     }
-    assert_eq!(seen, 15);
+    assert_eq!(seen, 24);
 }

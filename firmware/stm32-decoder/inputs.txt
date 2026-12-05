@@ -85,3 +85,16 @@ fuel-attack-f5-aux-empty-lists-16296 firmware/stm32-decoder/inputs/fuel-attack-f
 fuel-attack-f6-stacked-253-tags-x63 firmware/stm32-decoder/inputs/fuel-attack-f6-stacked-253-tags-x63.cbor same-as-pi
 fuel-attack-f7-minimal-shelley-outputs-x441 firmware/stm32-decoder/inputs/fuel-attack-f7-minimal-shelley-outputs-x441.cbor same-as-pi
 fuel-attack-f8-indef-allegra-aux firmware/stm32-decoder/inputs/fuel-attack-f8-indef-allegra-aux.cbor same-as-pi
+# Built for the second review of issue 64: asset names in orders that
+# stress sorting, with 4- and 8-byte length headers (b3, a7), the same in
+# canonical CBOR (canon2, b3-canon), and tiny reviews of large skipped
+# fields (a11, a12), the densest name layouts (a5, a6).
+fuel-attack-b3-all1-f65-vshape-n2505 firmware/stm32-decoder/inputs/fuel-attack-b3-all1-f65-vshape-n2505.cbor same-as-pi
+fuel-attack-canon2-all1-vshape-rev-n4186 firmware/stm32-decoder/inputs/fuel-attack-canon2-all1-vshape-rev-n4186.cbor same-as-pi
+fuel-attack-a7-nonmin-ai26-2byte-n2027 firmware/stm32-decoder/inputs/fuel-attack-a7-nonmin-ai26-2byte-n2027.cbor same-as-pi
+fuel-attack-a7b-nonmin-ai27-2byte-n1357 firmware/stm32-decoder/inputs/fuel-attack-a7b-nonmin-ai27-2byte-n1357.cbor same-as-pi
+fuel-attack-a11-cert-relays-k5407-tiny-review firmware/stm32-decoder/inputs/fuel-attack-a11-cert-relays-k5407-tiny-review.cbor same-as-pi
+fuel-attack-a12-script-ref-native-k5427-tiny-review firmware/stm32-decoder/inputs/fuel-attack-a12-script-ref-native-k5427-tiny-review.cbor same-as-pi
+fuel-attack-b3-canon-all1-heapsort-killer-n4186 firmware/stm32-decoder/inputs/fuel-attack-b3-canon-all1-heapsort-killer-n4186.cbor same-as-pi
+fuel-attack-a5-1byte-printable-n4839 firmware/stm32-decoder/inputs/fuel-attack-a5-1byte-printable-n4839.cbor same-as-pi
+fuel-attack-a6-all257-1byte-n5182 firmware/stm32-decoder/inputs/fuel-attack-a6-all257-1byte-n5182.cbor same-as-pi
