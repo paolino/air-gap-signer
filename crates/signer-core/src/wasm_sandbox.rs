@@ -2,7 +2,7 @@ use thiserror::Error;
 use wasmtime::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 
 /// Fuel budget: 10 million operations.
-const FUEL_LIMIT: u64 = 10_000_000;
+pub const FUEL_LIMIT: u64 = 10_000_000;
 
 /// Memory cap: 16 MB.
 const MAX_MEMORY_BYTES: usize = 16 * 1024 * 1024;
