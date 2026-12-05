@@ -1,21 +1,20 @@
 use thiserror::Error;
 use wasmtime::{Config, Engine, Linker, Module, Store, StoreLimits, StoreLimitsBuilder};
 
-/// Fuel budget: 48 million WebAssembly instructions per call.
+/// Fuel budget: 100 million WebAssembly instructions per call.
 ///
 /// The Cardano decoder (the streaming decoder, issue 64) refuses a
-/// transaction over 16,384 bytes, Cardano's size limit, and its work is
-/// linear in the input apart from sorting map keys, which is bounded per
-/// key. So its fuel is at most a cost per input byte for checking, times
-/// 16,384, plus a cost per review byte for writing (its sorting
-/// included), times the longest review (98,304 bytes): 849 × 16,384 +
-/// 215 × 98,304 = 35.0 million, with the costs the largest measured over
-/// every shape tried. 48 million is that bound and 37 % more. The
-/// costliest input measured needs 27.0 million, under the bound. A call
-/// that spends it all takes a few milliseconds on the development host.
-/// Measured with `wasm-fuel`: `docs/dev/streaming-decoder.md`, section
-/// Fuel.
-pub const FUEL_LIMIT: u64 = 48_000_000;
+/// transaction over 16,384 bytes, Cardano's size limit. Its fuel is at
+/// most the sum of three terms (`docs/dev/streaming-decoder.md`, Fuel):
+/// work linear in the input, 885 per input byte (checking, and the
+/// review pass's skips), 14.5 million; writing, 146.3 per review byte
+/// times the longest review, 98,304 bytes, 14.4 million; and sorting,
+/// by heapsort, at most 23 comparisons per key and at most 1,563 fuel per
+/// input byte in each of the two passes that sort, 51.2 million; 80.2
+/// million in all with the per-call overhead. 100 million is that bound
+/// and 25 % more. The costliest input measured needs 46.7 million. On the
+/// development host 46.7 million take about 4 ms.
+pub const FUEL_LIMIT: u64 = 100_000_000;
 
 /// Memory cap: 16 MB.
 const MAX_MEMORY_BYTES: usize = 16 * 1024 * 1024;
