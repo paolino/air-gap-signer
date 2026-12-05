@@ -1,0 +1,1330 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/architecture/formalization/">
+      
+      
+        <link rel="prev" href="../review/">
+      
+      
+        <link rel="next" href="../comparison/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Lean Formalization - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#lean-formalization-evaluation-and-plan" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Lean Formalization
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-this-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who this is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-formalize-this-product" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why formalize this product
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#formalization-boundary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Formalization boundary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-each-formalization-slice-runs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How each formalization slice runs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#planned-slices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Planned slices
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Planned slices">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#slice-1-transaction-review-waivers-and-signing-session" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slice 1: Transaction review, waivers, and signing session
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#slice-2-multi-token-backup-and-disposable-key-lifecycle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slice 2: Multi-token backup and disposable key lifecycle
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#slice-3-physical-input-qualification-and-eyes-free-pin-entry" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slice 3: Physical input qualification and eyes-free PIN entry
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#slice-4-target-signing-authority-protocol" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slice 4: Target signing authority protocol
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#slice-5-cross-machine-composition-want-ledger-and-conformance-ratchet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Slice 5: Cross-machine composition, want ledger, and conformance ratchet
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#setup-choices-and-rejected-alternatives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Setup choices and rejected alternatives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#open-questions-for-owner-ruling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Open questions for owner ruling
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/stm32-cardano-key-signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/stm32-decoder-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../dev/stm32-decoder-firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../overview/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Architecture
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="lean-formalization-evaluation-and-plan">Lean Formalization Evaluation and Plan</h1>
+<h2 id="who-this-is-for">Who this is for</h2>
+<p>The owner who trusts this device with signing keys, and the developers building its firmware, core state machines, and tests. Before a transaction is signed or a wallet key is created, backed up, or erased, the signer enforces a chain of rules: every field must be shown or explicitly waived, a button pressed before the screen settled must not count, a backup must never drop its last recovery token, and in the target front-board architecture a stolen device with a captured PIN must still produce zero signatures without a fresh paired-phone approval.</p>
+<div class="admonition note">
+<p class="admonition-title">Status: evaluation, toolchain setup, and plan</p>
+<p>This page records the formalization evaluation, the Lean 4 project setup under <code>lean/</code>, and the slice-by-slice formalization plan. No product invariants are proved yet; the Lean project currently builds its shared base types and generic JSON oracle driver scaffold.</p>
+</div>
+<h2 id="why-formalize-this-product">Why formalize this product</h2>
+<p>An air-gapped signer is unusually well suited to Lean 4 formalization because its security rests on small, deterministic, stateful guards rather than complex data structures:</p>
+<ul>
+<li><strong>Transaction review and waivers</strong> decide when signing becomes possible (<code>crates/signer-core/src/review.rs</code>).</li>
+<li><strong>Signing sessions</strong> govern mode switching, key filtering, signature staging, and invalidation (<code>crates/signer-core/src/session.rs</code>).</li>
+<li><strong>Multi-token recovery archives and disposable key lifecycles</strong> govern seed wrapping, token enrolment/removal, and safe erasure (<code>crates/signer-core/src/backup.rs</code>, <code>crates/signer-pi/src/key_trial.rs</code>).</li>
+<li><strong>Physical input qualification</strong> decides when switch contacts count as a fresh press or a PIN symbol (<code>crates/panel-input/src/lib.rs</code>, <code>crates/panel-input/src/token_pin.rs</code>, <code>crates/signer-pi/src/buttons.rs</code>).</li>
+<li><strong>Target signing authority</strong> governs board enrollment, pre-PIN recognition, single-use second-factor approval, and separation of device identity from wallet keys (<code>hardware/front-board/secure-project.md</code>).</li>
+</ul>
+<p>Inspection of the current Rust code while evaluating formalization scope already surfaced concrete state-machine gaps that prose reviews and unit tests missed:</p>
+<ol>
+<li><strong>Nested waiver visibility loss in <code>review.rs</code></strong>: waiving a pending child entry pushes a waiver record and marks the child neither unseen nor unopened. If the user then waives an ancestor that still has another pending sibling, the ancestor's snapshot records the already-waived child as seen and opened. Unwaiving the ancestor clears <code>waived</code> on the child to <code>false</code> while leaving <code>unseen</code> and <code>unopened</code> as <code>false</code> and leaving the child's own waiver record intact. The unread child renders white as if actually read while remaining hidden from the remaining count.</li>
+<li><strong>Eager hardware signing before session completion in <code>session.rs</code></strong>: pressing Confirm on a key in Sign mode calls the secure element immediately and caches the signature until Done. If the owner returns to Review and undoes a waiver, the cached signatures are dropped in memory, but the secure element has already signed. In the target phone-authorized architecture, a single-use approval must be consumed only when the committed signing action runs.</li>
+<li><strong>Untrusted review-to-signing split in the prototype</strong>: the Raspberry Pi and desktop flows still read <code>interpreter.wasm</code> and <code>sign.cbor</code> from the same untrusted USB stick without binding what was rendered to the exact bytes signed (tracked in issue <code>#10</code>, <code>#13</code>, <code>#14</code>).</li>
+<li><strong>Two architectures in one repository</strong>: the running code implements the Raspberry Pi and desktop prototype, whereas <code>hardware/front-board/secure-project.md</code> defines the production front-board controller (STM32H573 + SE051C2 + paired offline phone). Formalization must model each layer explicitly rather than conflating prototype behaviour with target guarantees.</li>
+</ol>
+<h2 id="formalization-boundary">Formalization boundary</h2>
+<p>Lean proves properties of the abstract state machines and authorization laws. It does not try to prove cryptographic primitives, Wasmtime internals, CBOR parsers, or Linux/embedded peripheral drivers. Instead, every Lean slice exports an executable transition function and boundary observations through a single JSON oracle binary (<code>lean/AirGapSigner/Oracle.lean</code>), which Rust conformance tests replay against the real implementation.</p>
+<pre class="mermaid"><code>flowchart LR
+    subgraph Lean["Lean 4 Formal Model (lean/)"]
+        LAW["Executable transition law&lt;br/&gt;and named refusals"]
+        THM["Safety and liveness&lt;br/&gt;theorems + mutants"]
+        DRV["Generic JSON oracle&lt;br/&gt;(air-gap-signer-oracle)"]
+        LAW --&gt; DRV
+        LAW --&gt; THM
+    end
+
+    subgraph Rust["Rust Conformance Layer"]
+        ABS["Boundary abstraction&lt;br/&gt;(bytes to model IDs)"]
+        CORE["signer-core and&lt;br/&gt;panel-input state machines"]
+        ABS --&gt; CORE
+    end
+
+    subgraph Out["Outside Lean Scope"]
+        CRYPTO["Ed25519, AEAD, hashes,&lt;br/&gt;SCP03 cipher math"]
+        HW["SPI, I2C, GPIO, framebuffer,&lt;br/&gt;Wasmtime, CBOR decoding"]
+    end
+
+    DRV --&gt;|"JSON ledger scenarios"| ABS
+    CORE -.-&gt;|"abstracted as evidence predicates"| CRYPTO
+    CORE -.-&gt;|"verified by hardware bench tests"| HW</code></pre>
+<table>
+<thead>
+<tr>
+<th>Domain</th>
+<th>In Lean 4?</th>
+<th>Reason</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Review tree visibility, waivers, and completion gate</td>
+<td>Yes</td>
+<td>Pure state machine; already exhibits a subtle nested-waiver invariant bug</td>
+</tr>
+<tr>
+<td>Signing session modes, key filtering, signature staging</td>
+<td>Yes</td>
+<td>Small transition system directly guarding secure-element signing calls</td>
+</tr>
+<tr>
+<td>Multi-token backup and disposable key lifecycle</td>
+<td>Yes</td>
+<td>Clear authorization and liveness laws (never remove last token, never erase on drifted backup)</td>
+</tr>
+<tr>
+<td>Physical input arming, debounce, chord rejection, eyes-free PIN</td>
+<td>Yes</td>
+<td>Discrete sampled/timed state machine with sharp safety invariants</td>
+</tr>
+<tr>
+<td>Target enrollment, recognition, dual-factor approval, identity separation</td>
+<td>Yes</td>
+<td>Unimplemented production security protocol where design-phase proofs and simulation have the highest leverage</td>
+</tr>
+<tr>
+<td>Ed25519, Blake2b, SHA-256, ChaCha20-Poly1305, SCP03</td>
+<td>No</td>
+<td>Modeled as opaque types and sound verification/evidence predicates</td>
+</tr>
+<tr>
+<td>Wasmtime execution, Cardano CBOR decoding, framebuffer pixels, GPIO/I2C drivers</td>
+<td>No</td>
+<td>Verified by Rust tests, fuzzing, and hardware bench acceptance scripts</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-each-formalization-slice-runs">How each formalization slice runs</h2>
+<p>Each slice follows an iterative design-and-verification loop so the owner can review behaviour directly without having to read Lean syntax:</p>
+<pre class="mermaid"><code>stateDiagram-v2
+    [*] --&gt; Rulings: Record owner rulings in plain words
+    Rulings --&gt; Statements: Author state machine, theorems, and mutants
+    Statements --&gt; StatementAudit: Independent completeness and mutation audit
+    StatementAudit --&gt; Statements: Statement or coverage defect found
+    StatementAudit --&gt; ProvingAndSim: Statements frozen
+    ProvingAndSim --&gt; ProofAndSimAudit: Proofs complete and browser simulator built from Lean alone
+    ProofAndSimAudit --&gt; ProvingAndSim: Proof, clarity, or replay finding
+    ProofAndSimAudit --&gt; Conformance: Model accepted
+    Conformance --&gt; Published: Rust replays Lean ledger scenarios and docs updated
+    Published --&gt; [*]</code></pre>
+<p>Every accepted model slice delivers three artifacts together:</p>
+<ol>
+<li><strong>Proved Lean modules</strong> under <code>lean/AirGapSigner/</code> with zero <code>sorry</code>, zero <code>admit</code>, only standard axioms, and a mutation ledger proving each guard is constrained by at least one theorem.</li>
+<li><strong>Oracle surface and machine-readable corpus</strong> registered in <code>lean/AirGapSigner/Oracle.lean</code>, containing both reachable positive traces and single-atom mutant refusal scenarios.</li>
+<li><strong>Rust conformance replay</strong> that runs the exact ledger scenarios through both the Lean oracle and the Rust implementation, asserting equality of observable outcomes and refusals.</li>
+</ol>
+<pre class="mermaid"><code>sequenceDiagram
+    participant Corpus as Ledger Scenario (JSON)
+    participant Oracle as Lean Oracle (air-gap-signer-oracle)
+    participant Suite as Rust Conformance Test
+    participant SUT as signer-core / panel-input
+
+    Corpus-&gt;&gt;Oracle: Send initial state and action sequence
+    Oracle--&gt;&gt;Suite: Expected model state or named refusal
+    Corpus-&gt;&gt;Suite: Translate scenario through boundary mapping
+    Suite-&gt;&gt;SUT: Execute real Rust operations
+    SUT--&gt;&gt;Suite: Concrete outcome or error
+    Suite-&gt;&gt;Suite: Abstract concrete outcome and compare with oracle</code></pre>
+<h2 id="planned-slices">Planned slices</h2>
+<p>The slices are ordered to combine immediate value on existing pure Rust crates with early design-phase verification of the unimplemented production protocol.</p>
+<h3 id="slice-1-transaction-review-waivers-and-signing-session">Slice 1: Transaction review, waivers, and signing session</h3>
+<ul>
+<li><strong>Scope</strong>: <code>crates/signer-core/src/review.rs</code>, <code>crates/signer-core/src/session.rs</code>, and the request-to-review binding boundary (<code>#10</code>, <code>#14</code>).</li>
+<li><strong>Lean modules</strong>: <code>lean/AirGapSigner/Review.lean</code>, <code>lean/AirGapSigner/ReviewGoals.lean</code>, <code>lean/AirGapSigner/Session.lean</code>, <code>lean/AirGapSigner/SessionGoals.lean</code>.</li>
+<li><strong>Core guarantees to state and prove</strong>:</li>
+<li>No signing approval is enabled while any entry is neither shown in full nor covered by an active waiver.</li>
+<li>Waiving and unwaiving compose cleanly across nested branches: unwaiving an ancestor never marks an unread descendant as read or leaves an orphaned waiver record.</li>
+<li>Entering a level or detail page never hides a previously unseen entry as seen unless its row actually appeared within the visible window or its final detail page was reached.</li>
+<li>Signing is offered only for keys matching both the requested slot and the requested algorithm.</li>
+<li>Undoing a waiver invalidates any staged signatures and blocks <code>Done</code> from returning signatures until review is complete again.</li>
+<li><code>Done</code> with zero active signatures emits no signatures.</li>
+<li><strong>Immediate code payoff</strong>: resolves the nested-waiver visibility bug in <code>review.rs</code> under a proved invariant and pairs it with conformance tests.</li>
+</ul>
+<h3 id="slice-2-multi-token-backup-and-disposable-key-lifecycle">Slice 2: Multi-token backup and disposable key lifecycle</h3>
+<ul>
+<li><strong>Scope</strong>: <code>crates/signer-core/src/backup.rs</code>, <code>crates/signer-pi/src/key_trial.rs</code>, and backup/non-exportability policy (<code>#11</code>).</li>
+<li><strong>Lean modules</strong>: <code>lean/AirGapSigner/Backup.lean</code>, <code>lean/AirGapSigner/BackupGoals.lean</code>, <code>lean/AirGapSigner/KeyLifecycle.lean</code>.</li>
+<li><strong>Core guarantees to state and prove</strong>:</li>
+<li>A valid backup always has at least one enrolled token; removing the last token is always refused.</li>
+<li>Duplicate token credential enrollment is refused; adding a new token requires an already-enrolled token and an intact seed bound to the backup's public key.</li>
+<li>A stranger token, a token producing the wrong secret, or a tampered public key / sealed payload cannot restore or add tokens, and failed operations leave the backup state unchanged.</li>
+<li>Disposable key erasure is refused unless the saved archive, exported public key, and chip public key still match the verified identity.</li>
+</ul>
+<h3 id="slice-3-physical-input-qualification-and-eyes-free-pin-entry">Slice 3: Physical input qualification and eyes-free PIN entry</h3>
+<ul>
+<li><strong>Scope</strong>: <code>crates/panel-input/src/lib.rs</code>, <code>crates/panel-input/src/token_pin.rs</code>, and <code>crates/signer-pi/src/buttons.rs</code> (<code>#21</code>).</li>
+<li><strong>Lean modules</strong>: <code>lean/AirGapSigner/Input.lean</code>, <code>lean/AirGapSigner/InputGoals.lean</code>.</li>
+<li><strong>Core guarantees to state and prove</strong>:</li>
+<li>No switch held across entry or screen arming can emit a PIN symbol, keystroke, or confirmation until a full neutral release has been observed.</li>
+<li>Overlapping contacts (chords) never emit a symbol or action.</li>
+<li>Only directional controls repeat when held; Confirm, Select, Cancel, and Mode never repeat.</li>
+<li>In <code>wait_fresh</code>, any switch edge timestamped at or before the armed boundary is discarded and cannot approve the newly shown screen.</li>
+<li>Restarting or completing PIN entry clears the sequence buffer and resets length to zero; recovery keyboard selection respects UTF-8 byte bounds and minimum PIN length on Submit.</li>
+</ul>
+<h3 id="slice-4-target-signing-authority-protocol">Slice 4: Target signing authority protocol</h3>
+<ul>
+<li><strong>Scope</strong>: <code>hardware/front-board/secure-project.md</code>, <code>hardware/front-board/signer-recognition.md</code>, and issues <code>#10</code>, <code>#12</code>, <code>#32</code>, <code>#38</code>, <code>#39</code>.</li>
+<li><strong>Lean modules</strong>: <code>lean/AirGapSigner/Authority.lean</code>, <code>lean/AirGapSigner/AuthorityGoals.lean</code>.</li>
+<li><strong>Core guarantees to state and prove</strong>:</li>
+<li><strong>Pre-PIN recognition</strong>: an offline verifier accepts a signer only on a fresh single-use challenge signed by the enrolled board attestation key with an approved firmware measurement and valid policy version; replayed challenges, unknown boards, revoked firmware, or restored wallets on a second board never produce a positive recognition.</li>
+<li><strong>Dual-factor signing</strong>: neither local PIN + Confirm alone nor a paired phone/token response alone can authorize a signing call.</li>
+<li><strong>Single-use request binding</strong>: a phone approval is bound to <code>(board, operation, key_id, immutable_request_digest, session, challenge)</code> and consumed at most once; changing the request, key, or session, or encountering a display failure, cancel, or reset, invalidates pending approval.</li>
+<li><strong>Host isolation</strong>: untrusted host/USB input cannot supply trusted review text, read raw PIN inputs, or select arbitrary byte ranges to sign.</li>
+<li><strong>Identity separation and wipe</strong>: restoring a wallet seed onto replacement hardware never transfers the old board's attestation identity; factory wipe erases access to the old wallet before allowing new enrollment.</li>
+<li><strong>Design-phase leverage</strong>: this slice runs through the interactive simulator and want-ledger authority joins <em>before</em> STM32H573 firmware or SE051C2 applet policies are written.</li>
+</ul>
+<h3 id="slice-5-cross-machine-composition-want-ledger-and-conformance-ratchet">Slice 5: Cross-machine composition, want ledger, and conformance ratchet</h3>
+<ul>
+<li><strong>Scope</strong>: Whole-product composition across Slices 1–4, interactive operator simulator, and CI conformance ratchet.</li>
+<li><strong>Deliverables</strong>:</li>
+<li>Composition theorems linking input qualification → review/session → authority protocol → key lifecycle (explicitly documenting any uncomposed boundary).</li>
+<li>Maintained want ledger (guard fields joined against writers across authority levels) adjudicated by the owner.</li>
+<li>Project constitution principle recording the exact translation from concrete bytes/observations to model identities and listing unobservable proof-only fields.</li>
+<li>CI obligation ratchet preventing regression on mapped theorems and oracle replay coverage.</li>
+</ul>
+<h2 id="setup-choices-and-rejected-alternatives">Setup choices and rejected alternatives</h2>
+<table>
+<thead>
+<tr>
+<th>Chosen</th>
+<th>Rejected</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Standalone Lake project at <code>lean/</code> using <code>pkgs.lean4</code> (<code>v4.28.0</code>) from the already-locked <code>nixpkgs</code></td>
+<td>Separate <code>nixpkgs-lean</code> input or global <code>elan</code> install outside Nix</td>
+<td>The repository's existing <code>nixpkgs</code> lock already provides Lean <code>4.28.0</code> from cache; using it adds zero flake inputs and guarantees identical local and CI toolchains while keeping <code>lean/</code> compatible with <code>lean-lsp</code>.</td>
+</tr>
+<tr>
+<td>Abstract executable state machines (<code>stepFn</code> with named <code>StepResult.refused</code> reasons) and one generic JSON oracle executable</td>
+<td>Extracting Lean directly from Rust (Aeneas/Charon) or writing per-theorem Lean executables</td>
+<td>Rust-to-Lean extraction couples proofs to low-level implementation details and cannot model the unimplemented STM32/phone protocol; a single generic oracle avoids per-theorem projection drift.</td>
+</tr>
+<tr>
+<td>Start with pure state machines (<code>review</code>, <code>session</code>, <code>backup</code>, <code>panel-input</code>) alongside the target authority protocol</td>
+<td>Formalize CBOR parsing, Wasmtime, or cryptographic primitives in Lean</td>
+<td>High-risk failures in this product are state-transition and authorization bugs, not arithmetic inside audited crypto libraries.</td>
+</tr>
+<tr>
+<td>Wire <code>just lean</code> (build, zero <code>sorry</code>/<code>admit</code> check, positive and negative oracle smoke checks) directly into <code>just ci</code></td>
+<td>Keep Lean as an optional manual command outside CI</td>
+<td>Unchecked models drift immediately; <code>just ci</code> already drives hosted CI so adding <code>lean</code> keeps local and hosted gates identical.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="open-questions-for-owner-ruling">Open questions for owner ruling</h2>
+<p>Before freezing theorem statements for Slice 1 and Slice 4, four concrete design questions need explicit rulings:</p>
+<ol>
+<li><strong>Nested waiver semantics in <code>review.rs</code></strong>: when a user waives a child entry, then waives its parent branch, and later undoes the parent waiver, the current Rust code clears the child's <code>waived</code> flag while leaving it skipped by <code>remaining()</code>. Should waiving an ancestor supersede child waivers (so unwaiving the ancestor restores the child as pending), or should child waivers survive independently so unwaiving the ancestor leaves the child visibly waived (grey)?</li>
+<li><strong>When the secure element actually signs in <code>session.rs</code></strong>: currently pressing Confirm on a key in Sign mode calls the secure element immediately and caches the signature in RAM, whereas <code>secure-project.md</code> requires consuming a single-use approval once for the committed operation. Should Sign mode stage key selections in memory and invoke the secure element only on <code>Done</code>, or keep immediate per-key signing for the prototype and restrict atomic commit to the target protocol?</li>
+<li><strong>Slice execution order</strong>: should we run <strong>Slice 4 (target signing authority protocol)</strong> first—so its proofs and interactive simulator settle the STM32H573 + SE051C2 + paired-phone protocol before firmware work starts—or run <strong>Slice 1 (review and signing session)</strong> first to fix the live nested-waiver bug and establish the Lean-to-Rust JSON oracle harness on working code?</li>
+<li><strong>Possession factor scope in Slice 4</strong>: <code>secure-project.md</code> describes both a paired offline phone (with pre-PIN recognition and QR approval) and an evaluated FIDO2 USB security token alternative (without a display). Should Slice 4 model the paired phone as the primary authority and treat the FIDO2 token as a separate parameterised variant with its weaker display-trust boundary explicitly recorded?</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>
