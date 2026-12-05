@@ -19,6 +19,12 @@ pub const REVIEW_MAX: usize = 96 * 1024;
 /// input, so a transaction of [`MAX_TX_BYTES`] never fills it.
 pub(crate) const KEYS: usize = MAX_TX_BYTES / 2;
 
+/// Entries of the digest table: a structured item of a checked set or map
+/// (an input, a certificate, a proposal, a credential, a voter, an action
+/// id) is at least 32 bytes, so one set of a transaction of
+/// [`MAX_TX_BYTES`] has at most this many.
+pub(crate) const DIGESTS: usize = MAX_TX_BYTES / 32;
+
 /// Where the review text goes, a piece at a time.
 pub trait Sink {
     /// Append `text`, or say there is no room for it.
@@ -62,12 +68,13 @@ impl fmt::Display for Refusal {
     }
 }
 
-/// The decoder's fixed working memory: the key table (16,384 bytes) and
-/// the frames of the walks over nested data (256 of 8 bytes). The same
-/// whatever the transaction holds.
+/// The decoder's fixed working memory: the key table (16,384 bytes), the
+/// digest table (512 entries of 18 bytes) and the frames of the walks over
+/// nested data (256 of 8 bytes). The same whatever the transaction holds.
 pub struct Workspace {
     pub(crate) keys: [u16; KEYS],
     pub(crate) top: usize,
+    pub(crate) digests: [([u8; 16], u16); DIGESTS],
     pub(crate) frames: [Frame; MAX_NESTING],
 }
 
@@ -77,18 +84,19 @@ impl Workspace {
         Self {
             keys: [0; KEYS],
             top: 0,
+            digests: [([0; 16], 0); DIGESTS],
             frames: [NO_FRAME; MAX_NESTING],
         }
     }
 }
 
 // The workspace is the decoder's whole memory besides the stack: the key
-// table and the frames, nothing that grows.
+// table, the digest table and the frames, nothing that grows.
 const _: () = {
     assert!(core::mem::size_of::<Frame>() == 8);
     assert!(
         core::mem::size_of::<Workspace>()
-            <= 2 * KEYS + 8 * MAX_NESTING + core::mem::size_of::<usize>()
+            <= 2 * KEYS + 18 * DIGESTS + 8 * MAX_NESTING + core::mem::size_of::<usize>()
     );
 };
 

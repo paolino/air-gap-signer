@@ -462,3 +462,140 @@ fn compare(b: &[u8], x: usize, y: usize, depth: u8) -> Res<(Ordering, usize, usi
         }
     }
 }
+
+/// Bytes of tokens gathered before they go to the hash.
+const TOKENS: usize = 128;
+
+/// Tokens of a decoded value, gathered and hashed.
+struct Tokens {
+    hash: blake2::Blake2b<blake2::digest::consts::U16>,
+    buf: [u8; TOKENS],
+    n: usize,
+}
+
+impl Tokens {
+    fn new() -> Self {
+        use blake2::Digest;
+        Self {
+            hash: blake2::Blake2b::new(),
+            buf: [0; TOKENS],
+            n: 0,
+        }
+    }
+
+    fn put(&mut self, bytes: &[u8]) {
+        use blake2::Digest;
+        if self.n + bytes.len() > TOKENS {
+            self.hash.update(&self.buf[..self.n]);
+            self.n = 0;
+        }
+        if bytes.len() > TOKENS {
+            self.hash.update(bytes);
+        } else {
+            self.buf[self.n..self.n + bytes.len()].copy_from_slice(bytes);
+            self.n += bytes.len();
+        }
+    }
+
+    fn finish(mut self) -> [u8; 16] {
+        use blake2::Digest;
+        self.hash.update(&self.buf[..self.n]);
+        self.hash.finalize().into()
+    }
+}
+
+/// A 128-bit BLAKE2b digest of the decoded value of the item at `at`:
+/// integers by value, strings by their bytes, arrays and maps item by
+/// item, tags by number, whatever the encoding. Two items have the same
+/// digest when [`order`] finds them equal; distinct items have distinct
+/// digests unless BLAKE2b collides. The item is read once. An
+/// indefinite-length string, which no item compared here holds, gives the
+/// zero digest, so that such items are compared in full.
+pub(crate) fn digest(b: &[u8], mut at: usize, frames: &mut [Frame]) -> Res<[u8; 16]> {
+    let mut hash = Tokens::new();
+    let put = |hash: &mut Tokens, bytes: &[u8]| hash.put(bytes);
+    let token = |kind: u8, v: u64| {
+        let mut t = [0u8; 9];
+        t[0] = kind;
+        t[1..].copy_from_slice(&v.to_be_bytes());
+        t
+    };
+    let mut depth = 0;
+    loop {
+        take(frames, depth);
+        let mut h = head(b, at)?;
+        while h.major == 6 {
+            put(&mut hash, &token(b'G', h.arg));
+            at = h.next;
+            h = head(b, at)?;
+        }
+        match h.major {
+            0 | 1 => {
+                put(
+                    &mut hash,
+                    &token(if h.major == 0 { b'P' } else { b'N' }, h.arg),
+                );
+                at = h.next;
+            }
+            2 | 3 if h.indefinite => return Ok([0; 16]),
+            2 | 3 => {
+                let r = span(b, h.next, h.arg, at)?;
+                put(
+                    &mut hash,
+                    &token(if h.major == 2 { b'B' } else { b'T' }, h.arg),
+                );
+                put(&mut hash, &b[r.clone()]);
+                at = r.end;
+            }
+            4 | 5 => {
+                let n = if h.major == 5 {
+                    h.arg.saturating_mul(2)
+                } else {
+                    h.arg
+                };
+                if n > b.len() as u64 {
+                    return Err(bad(ENDS_EARLY, at));
+                }
+                put(&mut hash, if h.major == 5 { b"M" } else { b"A" });
+                let frame = Frame {
+                    left: n as u32,
+                    indefinite: h.indefinite,
+                    kind: if h.major == 5 { MAP } else { ARRAY },
+                    ..NO_FRAME
+                };
+                push(frames, &mut depth, frame, at)?;
+                at = h.next;
+            }
+            _ if h.indefinite => return Err(bad(NOT_WELL_FORMED, at)),
+            _ => {
+                put(&mut hash, &token(b'S', u64::from(b[at] & 31) << 56 | h.arg));
+                at = h.next;
+            }
+        }
+        // Close what this item completes, marking each end.
+        loop {
+            if depth == 0 {
+                return Ok(hash.finish());
+            }
+            let f = frames[depth - 1];
+            let done = if f.indefinite {
+                match b.get(at) {
+                    None => return Err(bad(ENDS_EARLY, at)),
+                    Some(0xff) if !f.value => {
+                        at += 1;
+                        true
+                    }
+                    Some(0xff) => return Err(bad(NOT_WELL_FORMED, at)),
+                    Some(_) => false,
+                }
+            } else {
+                f.left == 0
+            };
+            if !done {
+                break;
+            }
+            put(&mut hash, if f.kind == MAP { b"}" } else { b"]" });
+            depth -= 1;
+        }
+    }
+}

@@ -8,17 +8,18 @@ description = "WASM interpreter: Cardano transaction CBOR to review JSON, stream
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-# Without `std` the decoder needs no allocator and no dependency: the
-# board firmware builds it so. `std` adds the conveniences the Pi and the
-# host tools use: the review as a `String`, the Conway preview parsed with
-# `serde_json`, and the transaction id with `blake2`.
+# Without `std` the decoder needs no allocator; its one dependency is
+# `blake2`, for the digests that find duplicate structured items and for
+# the transaction id. The board firmware builds it so. `std` adds the
+# conveniences the Pi and the host tools use: the review as a `String` and
+# the Conway preview parsed with `serde_json`.
 [dependencies]
-blake2 = { version = "0.10", optional = true }
+blake2 = { version = "0.10", default-features = false }
 serde_json = { version = "1", optional = true, features = ["preserve_order"] }
 
 [features]
 default = ["std"]
-std = ["dep:blake2", "dep:serde_json"]
+std = ["dep:serde_json"]
 
 [dev-dependencies]
 signer-core = { path = "../../crates/signer-core" }

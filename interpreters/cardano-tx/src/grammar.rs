@@ -4,8 +4,8 @@
 //! "Faithful to the ledger".
 
 use crate::cbor::{
-    array, bad, bytes, chunks, head, int, is_null, map, order, push, skip, span, tag, take, text,
-    uint, Frame, Next, Res, Seq, ARRAY, ENDS_EARLY, MAP, NO_FRAME, WRONG_COUNT, WRONG_TYPE,
+    array, bad, bytes, chunks, digest, head, int, is_null, map, order, push, skip, span, tag, take,
+    text, uint, Frame, Next, Res, Seq, ARRAY, ENDS_EARLY, MAP, NO_FRAME, WRONG_COUNT, WRONG_TYPE,
 };
 use crate::stream::{Checked, Network, Refusal, Workspace};
 use core::ops::Range;
@@ -124,16 +124,60 @@ impl<'a, 'w> G<'a, 'w> {
 
     /// Refuse two equal items among those remembered since `mark`, then
     /// forget them.
+    ///
+    /// Flat items (byte strings of at most 32 bytes, integers) are sorted
+    /// and compared directly: a comparison reads at most 32 bytes.
+    /// Structured items (arrays, maps, tags) are each read once into a
+    /// digest of their decoded value; the digests are sorted, and only
+    /// items of equal digest are compared in full. So the work is linear in
+    /// the items' bytes plus k log k comparisons of 16 bytes, whatever their
+    /// order or shared prefixes, and a full comparison runs only where the
+    /// digests agree: on a duplicate, which ends the check, or on a BLAKE2b
+    /// collision. The equality is [`order`]'s, as before.
     fn unique(&mut self, mark: usize, what: &'static str) -> Res<()> {
         let b = self.b;
-        let items = &mut self.ws.keys[mark..self.ws.top];
-        items.sort_unstable_by(|&x, &y| order(b, usize::from(x), usize::from(y)));
-        for pair in items.windows(2) {
-            if order(b, usize::from(pair[0]), usize::from(pair[1])).is_eq() {
-                return Err(bad(what, usize::from(pair[0].max(pair[1]))));
+        let Workspace {
+            keys,
+            top,
+            digests,
+            frames,
+        } = &mut *self.ws;
+        let items = &mut keys[mark..*top];
+        let structured = items
+            .first()
+            .is_some_and(|&p| matches!(b[usize::from(p)] >> 5, 4..=6));
+        if !structured {
+            items.sort_unstable_by(|&x, &y| order(b, usize::from(x), usize::from(y)));
+            for pair in items.windows(2) {
+                if order(b, usize::from(pair[0]), usize::from(pair[1])).is_eq() {
+                    return Err(bad(what, usize::from(pair[0].max(pair[1]))));
+                }
+            }
+        } else {
+            let k = items.len();
+            let entries = digests.get_mut(..k).ok_or(bad(TABLE_FULL, b.len()))?;
+            for (entry, &p) in entries.iter_mut().zip(items.iter()) {
+                *entry = (digest(b, usize::from(p), frames)?, p);
+            }
+            entries.sort_unstable_by_key(|e| e.0);
+            let mut i = 0;
+            while i < k {
+                let run = entries[i..]
+                    .iter()
+                    .take_while(|e| e.0 == entries[i].0)
+                    .count();
+                for x in i..i + run {
+                    for y in x + 1..i + run {
+                        let (px, py) = (entries[x].1, entries[y].1);
+                        if order(b, usize::from(px), usize::from(py)).is_eq() {
+                            return Err(bad(what, usize::from(px.max(py))));
+                        }
+                    }
+                }
+                i += run;
             }
         }
-        self.ws.top = mark;
+        *top = mark;
         Ok(())
     }
 
