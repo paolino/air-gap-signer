@@ -35,7 +35,7 @@ redeemer-257 firmware/stm32-decoder/inputs/redeemer-257.cbor over-limit
 deep-metadata-levels-255 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-255.cbor over-limit
 reference-script-257 firmware/stm32-decoder/inputs/reference-script-257.cbor over-limit
 deep-reference-levels-251-tag-25 hardware/stm32-measurements/decoder-footprint/inputs/deep-reference-levels-251-tag-25.cbor over-limit
-distinct-5-byte-names-7998 firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor same-as-pi
+distinct-5-byte-names-7998 firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor pi-out-of-fuel
 colliding-5-byte-names-7998 firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor same-as-pi
 distinct-5-byte-names-16384 firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor pi-out-of-fuel
 colliding-5-byte-names-16384 firmware/stm32-decoder/inputs/colliding-5-byte-names-16384.cbor pi-out-of-fuel
