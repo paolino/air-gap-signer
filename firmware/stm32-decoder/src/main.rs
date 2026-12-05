@@ -49,12 +49,12 @@ include!(concat!(env!("OUT_DIR"), "/inputs.rs"));
 const MAX_TX_BYTES: usize = 16_384;
 
 /// Heap for the decoder: what is left of the 640 KiB of RAM once the
-/// receive buffer, the report buffer and a 40 KiB stack are placed (1.25
-/// times the deepest stack measured, 31,912 bytes), rounded down to 16 KiB.
-/// The largest heap of the test transactions is 541,336 bytes (2,710 asset
-/// names in one output), 8.2 % below this; transactions of at most
-/// `MAX_TX_BYTES` with more assets need more (issue 64), and nesting is not
-/// bounded yet (issue 59).
+/// receive buffer, the report buffer and a 40 KiB stack are placed (2.6
+/// times the deepest stack measured, 15,496 bytes, a datum nested 256
+/// levels), rounded down to 16 KiB. The largest heap of the test
+/// transactions is 541,336 bytes (2,710 asset names in one output), 8.2 %
+/// below this; at the nesting limit 64,720 bytes. Transactions of at most
+/// `MAX_TX_BYTES` with more assets need more (issue 64).
 const HEAP_BYTES: usize = 576 * 1024;
 
 /// Word written over the unused stack so that the deepest write shows.
