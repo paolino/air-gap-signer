@@ -43,14 +43,15 @@ follows the measurement in
   the nesting check ([The fixed hasher](#the-fixed-hasher)), and 5.32 s
   against 0.31 s on board run 5 ([Measurements](#measurements)).
 - **The two signers disagree on transactions with many assets.** The Pi's
-  sandbox runs out of fuel and refuses one output with 1,411 asset names
-  (10,000 bytes) or more, and even 1,882 one-byte names (5,999 bytes);
-  the board shows them. Above 16,384 bytes the board refuses and the Pi
-  shows. Since the nesting check (issue 59) the Pi also runs out of fuel
-  on one of the two 1,125-name transactions it reviewed before: a
-  regression, tracked as
-  [issue 67](https://github.com/paolino/air-gap-signer/issues/67), not an
-  accepted limit. See [Identity with the Pi](#identity-with-the-pi).
+  sandbox (16,000,000 fuel) runs out and refuses one output with 1,768
+  5-byte asset names counting up (12,499 bytes) or more, and 2,682
+  one-byte names over several policies (8,498 bytes); the board shows
+  them. Above 16,384 bytes the board refuses and the Pi
+  shows. The nesting check (issue 59) had made the Pi run out of fuel on
+  one of the two 1,125-name transactions it reviewed before;
+  [issue 67](https://github.com/paolino/air-gap-signer/issues/67) raised
+  the sandbox's budget, and the Pi reviews it again, identically to the
+  board. See [Identity with the Pi](#identity-with-the-pi).
 
 ## What the firmware is
 
@@ -212,7 +213,7 @@ Levels are the whole transaction's, as the nesting check counts them
 | `deep-metadata-levels-255` (metadatum) | 1,708 | 257 | refused: nesting | refused, identical line |
 | `reference-script-257` | 1,738 | 257 | refused: nesting | refused, identical line |
 | `deep-reference-levels-251-tag-25` (reference script) | 1,865 | 257 | refused: nesting | refused, identical line |
-| `distinct-5-byte-names-7998` | 7,998 | | refused: out of fuel (since issue 59, [issue 67](https://github.com/paolino/air-gap-signer/issues/67)) | shown |
+| `distinct-5-byte-names-7998` | 7,998 | | shown (refused out of fuel from issue 59 to [issue 67](https://github.com/paolino/air-gap-signer/issues/67)) | shown, identical |
 | `colliding-5-byte-names-7998` | 7,998 | | shown | shown, identical |
 | `distinct-5-byte-names-16384` | 16,384 | | refused: out of fuel | shown |
 | `colliding-5-byte-names-16384` | 16,384 | | refused: out of fuel | shown |
@@ -234,14 +235,17 @@ printing the reason:
   limit;
 - `not-a-transaction` is refused by both as before; the line now carries
   the reason;
-- `distinct-5-byte-names-7998`, reviewed identically by both before, is
-  now refused by the Pi: its sandbox runs out of fuel. This is a
-  regression of the Pi path since the nesting check, tracked as
-  [issue 67](https://github.com/paolino/air-gap-signer/issues/67), not an
-  accepted limit; its expectation is `pi-out-of-fuel` so that the
-  comparison states the Pi's behaviour at this commit. The board still
-  shows it, with the same review length (19,420 bytes), heap and
-  allocations as in run 4.
+- `distinct-5-byte-names-7998`, reviewed identically by both before, was
+  refused by the Pi in this run: the nesting check took its sandbox over
+  the budget of the time, and its expectation was `pi-out-of-fuel`. The
+  board still shows it, with the same review length (19,420 bytes), heap
+  and allocations as in run 4. Fixed by
+  [issue 67](https://github.com/paolino/air-gap-signer/issues/67): the
+  sandbox's budget is now 16,000,000 and the expectation `same-as-pi`
+  again. The same run 5 report compared with the repaired module gives
+  `IDENTICAL: 26 inputs, 92922 bytes of review output`, the four other
+  `pi-out-of-fuel` inputs still refused for fuel; no new board run, the
+  firmware being unchanged.
 
 The fuel each module uses on the two 1,125-name transactions, against the
 sandbox's budget of 10,000,000 (the sandbox's call, `alloc` then
@@ -257,7 +261,8 @@ The check costs about 315,000 units of fuel on a 7,998-byte transaction,
 enough to take the first over the budget. The figures agree with the
 sandbox: it refuses `distinct-5-byte-names-7998` with `wasm trap: all
 fuel consumed by WebAssembly` with `main`'s module and shows it with the
-earlier one (`pi-review-json`, rerun for this report).
+earlier one (`pi-review-json`, rerun for this report). Since issue 67 the
+budget is 16,000,000 and the sandbox shows it with `main`'s module too.
 
 The comparison can fail. Each change below was made to a copy of the
 board's run 5 report, or to `inputs.txt` (restored afterwards and compared
@@ -516,9 +521,10 @@ see [Measurements](#measurements)):
 
 The two transactions of a pair carry different asset names, so their
 reviews differ in content; they have the same length and the same heap
-use. At 7,998 bytes the colliding review is identical to the Pi's; the
-ordinary one was until the nesting check, after which the Pi runs out of
-fuel on it ([issue 67](https://github.com/paolino/air-gap-signer/issues/67)).
+use. At 7,998 bytes both reviews are identical to the Pi's (the ordinary
+one except between the nesting check and
+[issue 67](https://github.com/paolino/air-gap-signer/issues/67), when the
+Pi ran out of fuel on it).
 
 The cost of collisions grows with the square of the number of names
 (doubling 1,125 to 2,323 multiplies the extra time by 4.2). The slowest of
@@ -559,10 +565,12 @@ several policies or outputs makes separate maps and costs less.
   was not tried; the footprint report found that cargo
   folds the absolute path of each path dependency into symbol names
   there, so the layout differs.
-- **The Pi's thresholds.** The Pi's fuel runs out somewhere between 1,125
-  and 1,411 names in one policy (since the nesting check, at or below
-  1,125 for 5-byte names counting up), and below 1,882 one-byte names
-  over several policies; not located precisely.
+- **The Pi's thresholds.** At 16,000,000 fuel the Pi's sandbox runs out
+  between 1,696 and 1,768 5-byte names counting up in one policy
+  (between 1,982 and 2,053 colliding ones), and between 2,599 and 2,682
+  one-byte names over several policies: sweeps of 500 and 250 bytes
+  built with `asset_names_tx`, measured with `wasm-fuel`; not located
+  more precisely.
 - **Review fields not compared.** Certificates, withdrawals, datum
   hashes and validity starts appear in none of the inputs, so the board
   and the Pi were not compared on them.
