@@ -1,4 +1,4 @@
-//! Th    Some(cases::enc(|e| put(e, b, &root))) streamitems.iter().for_each(|i| put(e, b, i));ng decoder against today's decoder (`oracle`), input by
+//! The streaming decoder against today's decoder (`oracle`), input by
 //! input. For each, one of:
 //!
 //! - both review, and the texts are equal byte for byte;
