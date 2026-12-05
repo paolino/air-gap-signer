@@ -355,14 +355,17 @@ the old budget of 10,000,000 the check made the Pi refuse, out of fuel,
 `distinct-5-byte-names-7998`, which it reviewed before the check.
 
 **Cause: the decoder was already near the limit, and the check tips it
-over.** `wasm-fuel` (below) counts the fuel of each call. On the 39
+over.** `wasm-fuel` (below) counts the fuel of each call. On the 48
 inputs of the corpus (the three input directories and the four
-fixtures), the walk alone costs 20 to 46 fuel per byte, 3 to 5 % of the
-decoding; `distinct-5-byte-names-7998` took 9,764,628 before the check
-(2.4 % to spare) and 10,080,251 with it, 314,304 of which is the walk.
-It is the only input of the corpus the Pi reviewed before and refused
-after, apart from those the check refuses for depth; the 11 reviewed by
-both are identical byte for byte.
+fixtures), the walk alone costs 20 to 46 fuel per byte of the large
+inputs, 3 to 5 % of their decoding; `distinct-5-byte-names-7998` took
+9,764,628 before the check (2.4 % to spare) and 10,080,251 with it,
+314,304 of which is the walk. Of the 32 inputs the Pi reviewed before the
+check, it is the only one refused after other than the 14 the check
+refuses for depth. (Three of the 16,384-byte deep inputs did not finish
+before the check even with a thousand times the fuel: the decoder
+overflowed its stack after 13.9 to 23.5 million; the sandbox ran out of
+fuel first.)
 
 The walk's cost depends on the shape of the CBOR, though, and some shapes
 are cheap to decode and dear to walk. Walk alone, per byte, on about
@@ -401,16 +404,31 @@ the Pi to refuse for fuel (`firmware/stm32-decoder/inputs.txt`).
 | `most-assets-5999` / `-6998` / `-8000` | 11.0 / 12.9 / 14.7 M out of fuel | 11.6 / 13.5 / 15.4 M out of fuel | reviewed |
 | `colliding-5-byte-names-16384` and the three other `pi-out-of-fuel` inputs | 18.1–22.7 M | 18.7–23.4 M | out of fuel |
 
-Worst case: the costliest input the Pi now reviews is `most-assets-8000`,
-15,441,795 fuel; anything costlier stops at 16,000,000. A call that runs
-out at 16,000,000 took 2.0 to 2.8 ms on the development host (wasmtime
-with cranelift); on a Pi it was not measured.
+Worst case: the costliest input of the corpus the Pi now reviews is
+`most-assets-8000`, 15,441,795 fuel; anything costlier stops at
+16,000,000. A call that runs out at 16,000,000 took 2.0 to 2.8 ms on the
+development host (wasmtime with cranelift); on a Pi it was not measured.
+Every review the Pi gives now (21 inputs) is byte-identical to the one
+the module before the check gives.
 
-`interpreters/cardano-tx/tests/fuel.rs` holds both: every corpus input
-the Pi reviewed before the check is reviewed with the host's JSON byte
-for byte, or refused for depth with the host's reason; and the 14,000-byte
-metadata of empty lists is reviewed. Both failed on `35a2c49` (out of
-fuel) and pass now.
+The worst case and the margin hold for transactions of at most 16,384
+bytes. The Pi path does not enforce that size (it shows
+`over-size-16385`), and a larger input can cost the walk more: a
+57,806-byte one, built by the reviewer, runs out of 16,000,000. Such an
+input is not a valid Cardano transaction.
+
+Where the Pi now runs out (inputs from `asset_names_tx`, sweeps of 500
+and 250 bytes): between 1,696 and 1,768 5-byte names counting up in one
+policy (11,995 and 12,499 bytes), between 1,982 and 2,053 colliding ones,
+and between 2,599 and 2,682 one-byte names over several policies (8,249
+and 8,498 bytes).
+
+`interpreters/cardano-tx/tests/fuel.rs` holds the repair: each of the 32
+corpus inputs the Pi reviewed before the check is reviewed with the
+host's JSON byte for byte, or refused for depth with the host's reason
+(18 reviewed, 14 refused); and the 14,000-byte metadata of empty lists is
+reviewed. Both tests fail on `35a2c49` with `all fuel consumed by
+WebAssembly` and pass now.
 
 ## What had to change
 
@@ -510,9 +528,9 @@ for l in 250 251; do cargo run -p decoder-footprint-reference --bin deep-nesting
 
 The fuel of each input on the Pi path (section [Fuel](#fuel)): `wasm-fuel`
 makes the sandbox's calls with far more fuel than the sandbox has and
-prints what each used, next to what the real sandbox did with it
-(`reviewed`, `refused` or `exhausted`); it exits 1 if the two disagree
-about the budget.
+prints what each used and whether the calls completed or a trap stopped
+them, next to what the real sandbox did with it (`reviewed`, `refused` or
+`exhausted`); it exits 1 if the two disagree about the budget.
 
 ```sh
 nix develop -c just build-wasm
