@@ -102,3 +102,28 @@ fn the_costliest_valid_transaction_found_is_reviewed_within_the_fuel() {
     let host = cardano_tx::describe(&tx).unwrap();
     assert_eq!(module.interpret(&tx).unwrap(), host);
 }
+
+/// The inputs built to find the decoder's costliest shapes
+/// (`firmware/stm32-decoder/inputs/fuel-attack-*`): the Pi path gives the
+/// host's review or refusal for each, within its fuel.
+#[test]
+fn every_fuel_attack_input_gets_the_host_answer() {
+    let sandbox = Sandbox::new().unwrap();
+    let module = sandbox.load_module(&module()).unwrap();
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../firmware/stm32-decoder/inputs");
+    let mut seen = 0;
+    for entry in fs::read_dir(dir).unwrap().flatten() {
+        let name = entry.file_name().to_string_lossy().to_string();
+        if !name.starts_with("fuel-attack-") {
+            continue;
+        }
+        seen += 1;
+        let tx = fs::read(entry.path()).unwrap();
+        match (cardano_tx::describe(&tx), module.interpret(&tx)) {
+            (Ok(host), Ok(pi)) => assert_eq!(pi, host, "{name}"),
+            (Err(host), Err(SandboxError::Refused(pi))) => assert_eq!(pi, host, "{name}"),
+            (host, pi) => panic!("{name}: host {host:?}, Pi {pi:?}"),
+        }
+    }
+    assert_eq!(seen, 15);
+}

@@ -65,3 +65,23 @@ compact-limit-16383 firmware/stm32-decoder/inputs/compact-limit-16383.cbor revie
 # per byte, mint and outputs at the compact limit, names in no order and
 # escaped (interpreters/cardano-tx/tests/cases, largest_review_tx).
 largest-review-16383 firmware/stm32-decoder/inputs/largest-review-16383.cbor reviewed
+# Inputs built for the review of issue 64 to find the decoder's costliest
+# shapes for the Pi's fuel: sets of governance proposals sharing long
+# prefixes, in every order (bomb, p, pl), shuffled and reversed escaped asset
+# names (f1), Byron addresses, empty lists, stacked tags, many outputs, and
+# indefinite-length auxiliary data (f8).
+fuel-attack-bomb-k18-m826-rev firmware/stm32-decoder/inputs/fuel-attack-bomb-k18-m826-rev.cbor same-as-pi
+fuel-attack-bomb-k19-m778-rev firmware/stm32-decoder/inputs/fuel-attack-bomb-k19-m778-rev.cbor same-as-pi
+fuel-attack-bomb-k20-m735-rev firmware/stm32-decoder/inputs/fuel-attack-bomb-k20-m735-rev.cbor same-as-pi
+fuel-attack-bomb-k20-m735-s13 firmware/stm32-decoder/inputs/fuel-attack-bomb-k20-m735-s13.cbor same-as-pi
+fuel-attack-p-k20-m735-s7 firmware/stm32-decoder/inputs/fuel-attack-p-k20-m735-s7.cbor same-as-pi
+fuel-attack-pl-k32-m151 firmware/stm32-decoder/inputs/fuel-attack-pl-k32-m151.cbor same-as-pi
+fuel-attack-f1-shuffled-2byte-escaped-4106-names firmware/stm32-decoder/inputs/fuel-attack-f1-shuffled-2byte-escaped-4106-names.cbor same-as-pi
+fuel-attack-f1b-reversed-2byte-escaped-4106-names firmware/stm32-decoder/inputs/fuel-attack-f1b-reversed-2byte-escaped-4106-names.cbor same-as-pi
+fuel-attack-f2-byron128-x120 firmware/stm32-decoder/inputs/fuel-attack-f2-byron128-x120.cbor same-as-pi
+fuel-attack-f3-props-identical-prefix-k32-m428 firmware/stm32-decoder/inputs/fuel-attack-f3-props-identical-prefix-k32-m428.cbor same-as-pi
+fuel-attack-f4-inline-datum-empty-lists-16250 firmware/stm32-decoder/inputs/fuel-attack-f4-inline-datum-empty-lists-16250.cbor same-as-pi
+fuel-attack-f5-aux-empty-lists-16296 firmware/stm32-decoder/inputs/fuel-attack-f5-aux-empty-lists-16296.cbor same-as-pi
+fuel-attack-f6-stacked-253-tags-x63 firmware/stm32-decoder/inputs/fuel-attack-f6-stacked-253-tags-x63.cbor same-as-pi
+fuel-attack-f7-minimal-shelley-outputs-x441 firmware/stm32-decoder/inputs/fuel-attack-f7-minimal-shelley-outputs-x441.cbor same-as-pi
+fuel-attack-f8-indef-allegra-aux firmware/stm32-decoder/inputs/fuel-attack-f8-indef-allegra-aux.cbor same-as-pi

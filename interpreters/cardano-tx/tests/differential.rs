@@ -517,7 +517,7 @@ fn the_fixtures_and_board_corpora_are_reviewed_as_today() {
     inputs.extend(directory(
         &repository().join("hardware/stm32-measurements/decoder-footprint/inputs"),
     ));
-    assert_eq!(inputs.len(), 55);
+    assert_eq!(inputs.len(), 70);
     let tally = run(&inputs);
     // The four mainnet fixtures and the preprod one are reviewed alike.
     assert!(
