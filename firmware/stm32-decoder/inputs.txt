@@ -3,9 +3,10 @@
 #   same-as-pi       the board's review line equals the Pi path's, byte for byte
 #   at-limit         as same-as-pi, and both show a review: nested 256 levels, the limit
 #   over-limit       as same-as-pi, and both refuse with `the transaction nests deeper than 256 levels`
-#   pi-out-of-fuel   the board shows a review; the Pi's sandbox runs out of fuel and refuses
-#   too-large        longer than the 16,384-byte receive buffer: refused by the board before decoding
-#   measured         decoded on the board for its cost only (inputs-heap-ladder.txt)
+#   reviewed         as same-as-pi, and both show a review
+#   too-large        longer than the 16,384-byte receive buffer: as same-as-pi, both refusing
+#                    for size, the board before receiving it
+# Every input must report 0 allocations: the decoder allocates nothing.
 # The name is the file name without .cbor, as the Pi's review tool prints it.
 # Nesting is counted over the whole transaction (interpreters/cardano-tx/src/nesting.rs):
 # the deep-*-levels-<d> inputs name the nested item's own depth, 6 levels
@@ -20,13 +21,13 @@ not-a-transaction hardware/stm32-measurements/decoder-footprint/inputs/not-a-tra
 deep-datum-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor over-limit
 deep-metadata-2500 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-2500.cbor over-limit
 deep-datum-levels-250 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-250.cbor at-limit
-inline-datum-256-tag-25 firmware/stm32-decoder/inputs/inline-datum-256-tag-25.cbor at-limit
-inline-datum-256-tag-0 firmware/stm32-decoder/inputs/inline-datum-256-tag-0.cbor at-limit
+inline-datum-256-tag-25 firmware/stm32-decoder/inputs/inline-datum-256-tag-25.cbor same-as-pi
+inline-datum-256-tag-0 firmware/stm32-decoder/inputs/inline-datum-256-tag-0.cbor same-as-pi
 witness-datum-256 firmware/stm32-decoder/inputs/witness-datum-256.cbor at-limit
 redeemer-256 firmware/stm32-decoder/inputs/redeemer-256.cbor at-limit
 deep-metadata-levels-254 hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-254.cbor at-limit
 reference-script-256 firmware/stm32-decoder/inputs/reference-script-256.cbor at-limit
-reference-script-256-tag-25 firmware/stm32-decoder/inputs/reference-script-256-tag-25.cbor at-limit
+reference-script-256-tag-25 firmware/stm32-decoder/inputs/reference-script-256-tag-25.cbor same-as-pi
 deep-datum-levels-251 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251.cbor over-limit
 deep-datum-levels-251-tag-25 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-25.cbor over-limit
 deep-datum-levels-251-tag-0 hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-0.cbor over-limit
@@ -37,8 +38,26 @@ reference-script-257 firmware/stm32-decoder/inputs/reference-script-257.cbor ove
 deep-reference-levels-251-tag-25 hardware/stm32-measurements/decoder-footprint/inputs/deep-reference-levels-251-tag-25.cbor over-limit
 distinct-5-byte-names-7998 firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor same-as-pi
 colliding-5-byte-names-7998 firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor same-as-pi
-distinct-5-byte-names-16384 firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor pi-out-of-fuel
-colliding-5-byte-names-16384 firmware/stm32-decoder/inputs/colliding-5-byte-names-16384.cbor pi-out-of-fuel
-distinct-4-byte-names-16383 firmware/stm32-decoder/inputs/distinct-4-byte-names-16383.cbor pi-out-of-fuel
-colliding-4-byte-names-16383 firmware/stm32-decoder/inputs/colliding-4-byte-names-16383.cbor pi-out-of-fuel
+distinct-5-byte-names-16384 firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor same-as-pi
+colliding-5-byte-names-16384 firmware/stm32-decoder/inputs/colliding-5-byte-names-16384.cbor same-as-pi
+distinct-4-byte-names-16383 firmware/stm32-decoder/inputs/distinct-4-byte-names-16383.cbor same-as-pi
+colliding-4-byte-names-16383 firmware/stm32-decoder/inputs/colliding-4-byte-names-16383.cbor same-as-pi
 over-size-16385 firmware/stm32-decoder/inputs/over-size-16385.cbor too-large
+# One output with as many assets as fit (policies of 256 one-byte names),
+# at growing sizes: before the streaming decoder, the board's heap ran out
+# at most-assets-11999. Each holds more names than the ledger accepts in
+# one output (44 x names + 28 x policies <= 65,535): both refuse it.
+most-assets-5999 firmware/stm32-decoder/inputs/most-assets-5999.cbor same-as-pi
+most-assets-6998 firmware/stm32-decoder/inputs/most-assets-6998.cbor same-as-pi
+most-assets-8000 firmware/stm32-decoder/inputs/most-assets-8000.cbor same-as-pi
+most-assets-8998 firmware/stm32-decoder/inputs/most-assets-8998.cbor same-as-pi
+most-assets-9998 firmware/stm32-decoder/inputs/most-assets-9998.cbor same-as-pi
+most-assets-11000 firmware/stm32-decoder/inputs/most-assets-11000.cbor same-as-pi
+most-assets-11999 firmware/stm32-decoder/inputs/most-assets-11999.cbor same-as-pi
+most-assets-16382 firmware/stm32-decoder/inputs/most-assets-16382.cbor same-as-pi
+# The most assets a transaction the ledger accepts can carry, at growing
+# sizes: outputs of 1,488 two-byte names each, the compact limit.
+compact-limit-5999 firmware/stm32-decoder/inputs/compact-limit-5999.cbor reviewed
+compact-limit-8999 firmware/stm32-decoder/inputs/compact-limit-8999.cbor reviewed
+compact-limit-11999 firmware/stm32-decoder/inputs/compact-limit-11999.cbor reviewed
+compact-limit-16383 firmware/stm32-decoder/inputs/compact-limit-16383.cbor reviewed
