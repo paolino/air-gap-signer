@@ -10,16 +10,24 @@ follows the measurement in
 ## Result
 
 - **Same review as the Pi.** For every decoder test fixture, the
-  size-limit transaction, the two nested transactions of about 1,040
-  levels, and two transactions of 1,125 asset names, the board prints the
-  Pi path's review output byte for byte: 10 inputs, 81,763 bytes of review
-  output identical on board run 4.
+  size-limit transaction, the transactions at the nesting limit and one
+  over it, and one transaction of 1,125 asset names, the board prints the
+  Pi path's review or refusal byte for byte, refusal reason included:
+  25 inputs, 73,464 bytes of output identical on board run 5.
+- **Nesting limit, as on the Pi.** A transaction nested deeper than 256
+  levels is refused before decoding with `the transaction nests deeper
+  than 256 levels`, for an inline datum, a witness datum, a redeemer, a
+  metadatum and a reference script, and for embedded CBOR under tags 25
+  and 0; at 256 levels each is reviewed. At the limit the board needs at
+  most 15,496 bytes of stack, 64,720 bytes of heap and 16.1 ms; a refusal
+  takes 8,448 bytes of stack, one 82-byte allocation (the reason) and at
+  most 1.5 ms. See [Nesting](#nesting).
 - **Size limit.** A transaction longer than 16,384 bytes is refused before
   decoding, with nothing allocated, and the firmware goes on.
-- **Resources** (64 MHz, instruction cache on): flash 468,036 bytes (22 %,
-  of which 121,560 are the compiled-in test transactions), heap 576 KiB,
+- **Resources** (64 MHz, instruction cache on): flash 496,448 bytes (24 %,
+  of which 147,135 are the compiled-in test transactions), heap 576 KiB,
   stack 44,936 bytes; the size-limit transaction of the footprint report
-  takes 104 ms, the largest heap of the test set is 541,336 bytes.
+  takes 110 ms, the largest heap of the test set is 541,336 bytes.
 - **Not every transaction under the size limit fits the board.** Heap use
   grows with the number of assets, about 160 bytes each, and 16,384 bytes
   can carry more than 5,000. One output with many one-byte asset names is
@@ -37,7 +45,11 @@ follows the measurement in
   sandbox runs out of fuel and refuses one output with 1,411 asset names
   (10,000 bytes) or more, and even 1,882 one-byte names (5,999 bytes);
   the board shows them. Above 16,384 bytes the board refuses and the Pi
-  shows.
+  shows. Since the nesting check (issue 59) the Pi also runs out of fuel
+  on one of the two 1,125-name transactions it reviewed before: a
+  regression, tracked as
+  [issue 67](https://github.com/paolino/air-gap-signer/issues/67), not an
+  accepted limit. See [Identity with the Pi](#identity-with-the-pi).
 
 ## What the firmware is
 
@@ -61,8 +73,9 @@ on the transaction, then the JSON text, the same work the WASM module's
   (`memory.x`; a 600 KiB heap fails to link with that message).
 - **Report.** Over the debug probe's RTT channel: chip identity and clock,
   then per transaction its cost and its review line, printed exactly as
-  the Pi path's review tool prints it. A panic or a fault prints its cause
-  and ends the run.
+  the Pi path's review tool prints it: the review JSON, or `REFUSED` with
+  the decoder's reason. A panic or a fault prints its cause and ends the
+  run.
 - **Its own workspace.** The crate has its own `Cargo.lock` and build
   directory, outside the repository's workspace: it substitutes `no_std`
   copies of pallas and `serde_json`, and cargo applies such substitutions
@@ -96,7 +109,9 @@ transaction by the expectation listed there:
 
 | Expectation | Check |
 |---|---|
-| `same-as-pi` | the board's `JSON` or `REFUSED` line equals the Pi path's (`cardano_tx.wasm` in the signer's sandbox, through `pi-review-json`), byte for byte |
+| `same-as-pi` | the board's `JSON` or `REFUSED` line equals the Pi path's (`cardano_tx.wasm` in the signer's sandbox, through `pi-review-json`), byte for byte, refusal reason included |
+| `at-limit` | as `same-as-pi`, and the Pi shows a review: a transaction nested 256 levels |
+| `over-limit` | as `same-as-pi`, and the Pi refuses with `the transaction nests deeper than 256 levels` |
 | `pi-out-of-fuel` | the Pi path refuses with its sandbox's fuel error (any other reason fails), and the board's review is valid JSON of exactly the length the board measured for it |
 | `too-large` | the board refuses for size, with 0 allocations |
 
@@ -112,7 +127,13 @@ The generated inputs come from `firmware/stm32-decoder/tools/asset_names_tx.rs`
 (plain `rustc -O --edition 2021`; `asset_names_tx colliding 5 16384 out.cbor`,
 `distinct 4 16384`, `most-assets 11000`, ...) and the footprint
 measurement's `size-limit-tx` (`over-size-16385`, at 16,385 bytes); both
-regenerate the committed files byte for byte.
+regenerate the committed files byte for byte. The nesting inputs not
+taken from the footprint measurement come from
+`firmware/stm32-decoder/tools/nesting_limit_tx.rs` (plain `rustc -O
+--edition 2021`; `nesting_limit_tx witness-datum 256 <fixture> out.cbor`,
+`redeemer`, `reference-script`, `inline-datum`, with `tag=25` or `tag=0`
+for another tag than 24), which builds them from `0a0f9d4c3b15` as the
+decoder's own tests do (`interpreters/cardano-tx/tests/nesting.rs`).
 
 ## The patched libraries
 
@@ -138,45 +159,120 @@ has the same versions as the footprint measurement's; the Rust toolchain
 The identity check is evidence for the code paths its inputs exercise:
 Shelley and Byron addresses (a Byron output in `f7f38dff538e`), assets,
 minting, inline datums, collateral, reference inputs and required signers,
-nested datums and metadata (metadata is decoded, not shown), and one output
-with 1,125 asset names. No input carries certificates, withdrawals, a datum
-hash, a reference script or a validity start, so those review fields are
-not compared.
+nested datums and metadata (metadata is decoded, not shown), reference
+scripts (shown as `present`), witness datums and redeemers (decoded, not
+shown), and one output with 1,125 asset names. No input carries
+certificates, withdrawals, a datum hash or a validity start, so those
+review fields are not compared.
 
 ## Identity with the Pi
 
-`compare-with-pi.sh` on the report of board run 4 (the run itself went
-through `just stm32-decoder-on-board`):
+`compare-with-pi.sh` on the report of board run 5 (the same steps as
+`just stm32-decoder-on-board`, run one by one: `just build-stm32-decoder`,
+`just build-wasm`, the footprint measurement's `run-on-board.sh`, then
+the comparison):
 
 ```
+PI-OUT-OF-FUEL distinct-5-byte-names-7998: the Pi runs out of fuel, the board shows a 19420-byte review
 PI-OUT-OF-FUEL distinct-5-byte-names-16384: the Pi runs out of fuel, the board shows a 39786-byte review
 PI-OUT-OF-FUEL colliding-5-byte-names-16384: the Pi runs out of fuel, the board shows a 39786-byte review
 PI-OUT-OF-FUEL distinct-4-byte-names-16383: the Pi runs out of fuel, the board shows a 40945-byte review
 PI-OUT-OF-FUEL colliding-4-byte-names-16383: the Pi runs out of fuel, the board shows a 40945-byte review
 TOO-LARGE over-size-16385: refused by the board before decoding (0 allocations); the Pi JSON
-IDENTICAL: 10 inputs, 81763 bytes of review output
+IDENTICAL: 25 inputs, 73464 bytes of review output
 ```
 
-| Input | Bytes | Pi | Board |
-|---|---:|---|---|
-| `0a0f9d4c3b15` | 1,492 | shown | shown, identical |
-| `46581875a39e` | 272 | shown | shown, identical |
-| `9d9da28fdba6` | 193 | shown | shown, identical |
-| `f7f38dff538e` | 287 | shown | shown, identical |
-| `size-limit-16384` | 16,384 | shown | shown, identical |
-| `not-a-transaction` | 17 | refused | refused, identical line |
-| `deep-datum-2500` | 2,500 | shown | shown, identical |
-| `deep-metadata-2500` | 2,500 | shown | shown, identical |
-| `distinct-5-byte-names-7998` | 7,998 | shown | shown, identical |
-| `colliding-5-byte-names-7998` | 7,998 | shown | shown, identical |
-| `distinct-5-byte-names-16384` | 16,384 | refused: out of fuel | shown |
-| `colliding-5-byte-names-16384` | 16,384 | refused: out of fuel | shown |
-| `distinct-4-byte-names-16383` | 16,383 | refused: out of fuel | shown |
-| `colliding-4-byte-names-16383` | 16,383 | refused: out of fuel | shown |
-| `over-size-16385` | 16,385 | shown | refused for size, nothing allocated |
+Levels are the whole transaction's, as the nesting check counts them
+(see [Nesting](#nesting)).
+
+| Input | Bytes | Levels | Pi | Board |
+|---|---:|---:|---|---|
+| `0a0f9d4c3b15` | 1,492 | | shown | shown, identical |
+| `46581875a39e` | 272 | | shown | shown, identical |
+| `9d9da28fdba6` | 193 | | shown | shown, identical |
+| `f7f38dff538e` | 287 | | shown | shown, identical |
+| `size-limit-16384` | 16,384 | | shown | shown, identical |
+| `not-a-transaction` | 17 | | refused: `not a Cardano transaction: ...` | refused, identical line |
+| `deep-datum-2500` (datum of 1,041 levels) | 2,500 | 1,047 | refused: nesting | refused, identical line |
+| `deep-metadata-2500` (metadatum of 1,047 levels) | 2,500 | 1,049 | refused: nesting | refused, identical line |
+| `deep-datum-levels-250` (inline datum) | 1,708 | 256 | shown | shown, identical |
+| `inline-datum-256-tag-25` | 1,581 | 256 | shown | shown, identical |
+| `inline-datum-256-tag-0` | 1,580 | 256 | shown | shown, identical |
+| `witness-datum-256` | 1,285 | 256 | shown | shown, identical |
+| `redeemer-256` | 1,289 | 256 | shown | shown, identical |
+| `deep-metadata-levels-254` (metadatum) | 1,707 | 256 | shown | shown, identical |
+| `reference-script-256` | 1,706 | 256 | shown | shown, identical |
+| `reference-script-256-tag-25` | 1,706 | 256 | shown | shown, identical |
+| `deep-datum-levels-251` (inline datum) | 1,709 | 257 | refused: nesting | refused, identical line |
+| `deep-datum-levels-251-tag-25` | 1,709 | 257 | refused: nesting | refused, identical line |
+| `deep-datum-levels-251-tag-0` | 1,708 | 257 | refused: nesting | refused, identical line |
+| `witness-datum-257` | 1,286 | 257 | refused: nesting | refused, identical line |
+| `redeemer-257` | 1,290 | 257 | refused: nesting | refused, identical line |
+| `deep-metadata-levels-255` (metadatum) | 1,708 | 257 | refused: nesting | refused, identical line |
+| `reference-script-257` | 1,738 | 257 | refused: nesting | refused, identical line |
+| `deep-reference-levels-251-tag-25` (reference script) | 1,865 | 257 | refused: nesting | refused, identical line |
+| `distinct-5-byte-names-7998` | 7,998 | | refused: out of fuel (since issue 59, [issue 67](https://github.com/paolino/air-gap-signer/issues/67)) | shown |
+| `colliding-5-byte-names-7998` | 7,998 | | shown | shown, identical |
+| `distinct-5-byte-names-16384` | 16,384 | | refused: out of fuel | shown |
+| `colliding-5-byte-names-16384` | 16,384 | | refused: out of fuel | shown |
+| `distinct-4-byte-names-16383` | 16,383 | | refused: out of fuel | shown |
+| `colliding-4-byte-names-16383` | 16,383 | | refused: out of fuel | shown |
+| `over-size-16385` | 16,385 | | shown | refused for size, nothing allocated |
+
+"Refused: nesting" is the line `REFUSED name=<n> the transaction nests
+deeper than 256 levels` on both sides. The firmware prints each refusal
+with the decoder's reason, as the Pi path's review tool does since the
+nesting check (issue 59); before, both printed a bare `REFUSED`.
+
+**Changes from board run 4.** Four inputs give another line than in run
+4. The cause is the nesting check in `main`; the firmware's only part is
+printing the reason:
+
+- `deep-datum-2500` and `deep-metadata-2500`, reviewed by both before,
+  are now refused by both for nesting: 1,047 and 1,049 levels, over the
+  limit;
+- `not-a-transaction` is refused by both as before; the line now carries
+  the reason;
+- `distinct-5-byte-names-7998`, reviewed identically by both before, is
+  now refused by the Pi: its sandbox runs out of fuel. This is a
+  regression of the Pi path since the nesting check, tracked as
+  [issue 67](https://github.com/paolino/air-gap-signer/issues/67), not an
+  accepted limit; its expectation is `pi-out-of-fuel` so that the
+  comparison states the Pi's behaviour at this commit. The board still
+  shows it, with the same review length (19,420 bytes), heap and
+  allocations as in run 4.
+
+The fuel each module uses on the two 1,125-name transactions, against the
+sandbox's budget of 10,000,000 (the sandbox's call, `alloc` then
+`interpret`, repeated with the same engine settings and a larger budget,
+outside the repository):
+
+| Module | `distinct-5-byte-names-7998` | `colliding-5-byte-names-7998` | `0a0f9d4c3b15` |
+|---|---:|---:|---:|
+| before the nesting check (0d44d71, `987c7ad3…`) | 9,764,628 | 8,380,803 | 392,906 |
+| `main` and this branch (`cdf98250…`) | 10,080,251 | 8,695,180 | 425,418 |
+
+The check costs about 315,000 units of fuel on a 7,998-byte transaction,
+enough to take the first over the budget. The figures agree with the
+sandbox: it refuses `distinct-5-byte-names-7998` with `wasm trap: all
+fuel consumed by WebAssembly` with `main`'s module and shows it with the
+earlier one (`pi-review-json`, rerun for this report).
 
 The comparison can fail. Each change below was made to a copy of the
-board's run 4 report, or to an input, and the script run again:
+board's run 5 report, or to `inputs.txt` (restored afterwards and compared
+with `cmp`), and the script run again:
+
+| Change | Result |
+|---|---|
+| the reason of `redeemer-257`'s refusal: `256` to `255` | `DIFFERENT redeemer-257`, exit 1, the diff shows the lines |
+| `witness-datum-256` reported refused for nesting instead of reviewed | `DIFFERENT witness-datum-256`, exit 1 |
+| `reference-script-257` refused without a reason | `DIFFERENT reference-script-257`, exit 1 |
+| `inputs.txt`: `deep-datum-levels-250` expected `over-limit` (board and Pi both review it) | `UNEXPECTED deep-datum-levels-250 (over-limit): the Pi printed 'JSON ...'`, exit 1 |
+| `inputs.txt`: `deep-datum-levels-251` expected `at-limit` (board and Pi both refuse it) | `UNEXPECTED deep-datum-levels-251 (at-limit): the Pi printed 'REFUSED ...'`, exit 1 |
+| nothing changed | `IDENTICAL: 25 inputs, 73464 bytes`, exit 0 |
+
+The checks of board run 4 below exercise the script's other branches,
+unchanged since:
 
 | Change | Result |
 |---|---|
@@ -188,31 +284,31 @@ board's run 4 report, or to an input, and the script run again:
 | the board's review of `colliding-4-byte-names-16383` replaced by the word `invalid`, its measurement kept | `UNEXPECTED ... not whole JSON of its measured 40945 bytes (7 bytes)`, exit 1 |
 | the same review with its last character `}` changed to `x`: same length, not JSON | `UNEXPECTED ... (40945 bytes)`, exit 1 |
 | `colliding-4-byte-names-16383.cbor` emptied, restored afterwards and its hash checked: the Pi refuses it with `NullPointer` | `UNEXPECTED ... the Pi refused, not for fuel: ... NullPointer`, exit 1 |
-| nothing changed | `IDENTICAL: 10 inputs, 81763 bytes`, exit 0 |
 
-The Pi path's reasons, from the reference tool's error output: `wasm trap:
-all fuel consumed by WebAssembly` for `distinct-5-byte-names-16384`,
-`colliding-4-byte-names-16383` and `most-assets-5999`; `NullPointer` (the
-module returned no review) for `not-a-transaction`.
+The Pi path's fuel refusals, from the reference tool's error output:
+`wasm trap: all fuel consumed by WebAssembly` for every `pi-out-of-fuel`
+input (the script checks it for each).
 
-**The Pi's module is unchanged.** `cardano_tx.wasm` built from this branch
-and from `main` (0d44d71, in a clean copy) both have SHA-256
-`987c7ad3b9c31add14ec1eb9f83c484a4a676836939499aa628231c4df67ad44`, the
-value the footprint report recorded. No file of the decoder or of the Pi
-build changed. Control: the same build with one character of
-`interpreters/cardano-tx` changed (`ADA` to `ADa`) gives `836eee90…`.
+**The Pi's module is the one in `main`.** `cardano_tx.wasm` built from
+this branch and from `main` (35a2c49, in a clean copy) both have SHA-256
+`cdf98250629eb53060827b2f78ab070484c1037ecf543ec08359a96fe1e1e710`: no
+file of the decoder or of the Pi build changed. Control: the same build
+of `main` with one character of `interpreters/cardano-tx` changed (`ADA`
+to `ADa`) gives `215b971f…`. Before the nesting check the module was
+`987c7ad3…` (0d44d71, rebuilt for this report).
 
 ## Measurements
 
-Board run 4, image `e30abceb…0a35b62` built by `just build-stm32-decoder`
-from commit `c3ce3c1` (the image built from the repaired head is byte for
-byte the same: only comments, scripts and this page changed). Read from the chip: `DBGMCU_IDCODE` `0x10076484`,
+Board run 5, image `b41bbb12…cfcfde6` built by `just build-stm32-decoder`
+from commit `45cfa80` (the image built from the final commit is byte for
+byte the same: inputs.txt expectations, comments and this page changed).
+Read from the chip: `DBGMCU_IDCODE` `0x10076484`,
 2,048 KiB of flash. The firmware switches the internal oscillator to
 64 MHz and turns the instruction cache on (voltage scale and 3 flash wait
 states unchanged), then spins 256 million cycles between two report
-lines: the host's timestamps put them 3.97 s apart, 64.4 MHz (run 1:
-3.96 s). The host's timestamps around the longest decode, 5.31 s, agree
-with its cycle count, 5.25 s, so the 32-bit counter did not wrap.
+lines: the host's timestamps put them 4.00 s apart, 63.9 MHz (run 4:
+3.97 s). The host's timestamps around the longest decode, 5.43 s, agree
+with its cycle count, 5.32 s, so the 32-bit counter did not wrap.
 
 Per transaction: cycles from the processor's cycle counter around the
 call; stack as the deepest word overwritten below a painted stack (a known
@@ -221,33 +317,59 @@ call; stack as the deepest word overwritten below a painted stack (a known
 once, the same with the allocator's headers, and the highest heap address
 reached, holes included, which is what the first-fit heap needs (a known
 10,000-byte block measures 10,000 on all three). After each transaction
-the heap is back to 0 bytes held. The receive buffer is outside the heap.
+the heap is back to 0 bytes held (all 31). The receive buffer is outside
+the heap. The rows at and over the nesting limit are in
+[Nesting](#nesting).
 
 | Transaction | Input | Review | Cycles | Time | Stack | Heap peak | Allocator peak | Heap high-water | Allocations |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `0a0f9d4c3b15` | 1,492 | 1,986 | 372,124 | 5.81 ms | 11,424 | 13,090 | 13,196 | 13,408 | 252 |
-| `46581875a39e` | 272 | 423 | 106,628 | 1.67 ms | 10,624 | 3,495 | 3,540 | 3,576 | 75 |
-| `9d9da28fdba6` | 193 | 226 | 64,951 | 1.01 ms | 10,784 | 2,979 | 3,008 | 3,096 | 51 |
-| `f7f38dff538e` | 287 | 422 | 173,291 | 2.71 ms | 10,624 | 3,513 | 3,556 | 3,605 | 84 |
-| `size-limit-16384` | 16,384 | 33,604 | 6,626,095 | 104 ms | 11,424 | 219,825 | 221,472 | 320,024 | 3,753 |
-| `not-a-transaction` | 17 | refused | 7,185 | 0.11 ms | 5,960 | 196 | 200 | 200 | 7 |
-| `deep-datum-2500` (1,041 levels) | 2,500 | 3,987 | 2,736,955 | 42.8 ms | 31,912 | 297,849 | 297,852 | 297,960 | 2,341 |
-| `deep-metadata-2500` (1,047 levels) | 2,500 | 1,986 | 1,631,240 | 25.5 ms | 30,848 | 188,886 | 188,904 | 189,040 | 1,303 |
-| `distinct-5-byte-names-7998` (1,125 names) | 7,998 | 19,420 | 7,328,736 | 115 ms | 11,424 | 229,535 | 241,016 | 255,904 | 4,770 |
-| `colliding-5-byte-names-7998` (1,125 names) | 7,998 | 19,420 | 71,024,914 | 1.11 s | 11,424 | 229,535 | 241,016 | 255,904 | 4,770 |
-| `distinct-5-byte-names-16384` (2,323 names) | 16,384 | 39,786 | 15,525,432 | 243 ms | 11,424 | 460,629 | 483,768 | 513,504 | 9,763 |
-| `colliding-5-byte-names-16384` (2,323 names) | 16,384 | 39,786 | 284,345,925 | 4.44 s | 11,424 | 460,629 | 483,768 | 513,504 | 9,763 |
-| `distinct-4-byte-names-16383` (2,710 names) | 16,383 | 40,945 | 18,841,202 | 294 ms | 11,424 | 481,116 | 504,540 | 541,336 | 11,376 |
-| `colliding-4-byte-names-16383` (2,710 names) | 16,383 | 40,945 | 335,925,345 | 5.25 s | 11,424 | 481,116 | 504,540 | 541,336 | 11,376 |
-| `over-size-16385` | 16,385 | refused for size | 66 | 0.001 ms | under 256 | 0 | 0 | 0 | 0 |
+| `0a0f9d4c3b15` | 1,492 | 1,986 | 408,720 | 6.39 ms | 13,992 | 13,090 | 13,196 | 13,408 | 252 |
+| `46581875a39e` | 272 | 423 | 116,248 | 1.82 ms | 13,192 | 3,495 | 3,540 | 3,576 | 75 |
+| `9d9da28fdba6` | 193 | 226 | 72,882 | 1.14 ms | 13,352 | 2,979 | 3,008 | 3,096 | 51 |
+| `f7f38dff538e` | 287 | 422 | 182,823 | 2.86 ms | 13,192 | 3,513 | 3,556 | 3,605 | 84 |
+| `size-limit-16384` | 16,384 | 33,604 | 7,026,620 | 110 ms | 13,992 | 219,825 | 221,472 | 320,024 | 3,753 |
+| `not-a-transaction` | 17 | refused | 9,275 | 0.14 ms | 8,528 | 196 | 200 | 200 | 7 |
+| `deep-datum-2500` (1,047 levels) | 2,500 | refused | 69,540 | 1.09 ms | 8,448 | 82 | 84 | 82 | 1 |
+| `deep-metadata-2500` (1,049 levels) | 2,500 | refused | 97,706 | 1.53 ms | 8,448 | 82 | 84 | 82 | 1 |
+| `distinct-5-byte-names-7998` (1,125 names) | 7,998 | 19,420 | 7,669,183 | 120 ms | 13,992 | 229,535 | 241,016 | 255,904 | 4,770 |
+| `colliding-5-byte-names-7998` (1,125 names) | 7,998 | 19,420 | 71,969,839 | 1.12 s | 13,992 | 229,535 | 241,016 | 255,904 | 4,770 |
+| `distinct-5-byte-names-16384` (2,323 names) | 16,384 | 39,786 | 16,227,127 | 254 ms | 13,992 | 460,629 | 483,768 | 513,504 | 9,763 |
+| `colliding-5-byte-names-16384` (2,323 names) | 16,384 | 39,786 | 287,705,798 | 4.50 s | 13,992 | 460,629 | 483,768 | 513,504 | 9,763 |
+| `distinct-4-byte-names-16383` (2,710 names) | 16,383 | 40,945 | 19,721,801 | 308 ms | 13,992 | 481,116 | 504,540 | 541,336 | 11,376 |
+| `colliding-4-byte-names-16383` (2,710 names) | 16,383 | 40,945 | 340,408,598 | 5.32 s | 13,992 | 481,116 | 504,540 | 541,336 | 11,376 |
+| `over-size-16385` | 16,385 | refused for size | 47 | 0.001 ms | under 256 | 0 | 0 | 0 | 0 |
 
-Bytes unless stated; time is cycles at 64 MHz. Board run 1 (a 560 KiB heap,
-otherwise the same code, names `*-asset-names-*` for the 5-byte pairs)
-gave the same stack, heap and allocation figures for every input it shared
-with run 4, and cycle counts within 0.1 %. The first eight rows repeat the
-footprint report's figures: heap identical, stack within 8 bytes, cycles at
-64 MHz within 1.3 % (5.86 ms there for
-`0a0f9d4c3b15`, 105 ms for the size limit).
+Bytes unless stated; time is cycles at 64 MHz.
+
+**Against board run 4, before the nesting check.** Review output, heap
+peak, allocator peak, heap high-water and allocations are identical for
+every input that is still decoded. Three things changed, all from the
+decoder in `main`:
+
+- **Stack: 2,568 bytes more for every decoded transaction** (11,424 to
+  13,992 for the largest; `not-a-transaction` 5,960 to 8,528). In this
+  image the check is inlined into `cardano_tx::describe`: the walk has no
+  symbol of its own (`llvm-nm` shows only its helpers,
+  `nesting::Walk::byte`, `push`, `argument`, `completed`), and
+  `describe` reserves 8,036 bytes of stack on entry, so the check's
+  3,072 bytes of frames (256 of 12 bytes) stay reserved while the decoder
+  runs under it. The footprint measurement's harness, which calls the
+  same function, kept the ordinary stack unchanged at 11,432 bytes; the
+  layout of this image differs. Keeping the check out of line is a change
+  to the decoder, not made here.
+- **Time: 1 % to 12 % more** for decoded transactions, the check's walk
+  over the input (`0a0f9d4c3b15` 372,124 to 408,720 cycles; `9d9da28fdba6`
+  64,951 to 72,882; the size-limit
+  transaction 6,626,095 to 7,026,620; the slowest, 335,925,345 to
+  340,408,598, 1.3 %).
+- **The two nested inputs of about 1,040 levels are refused** before
+  decoding: 82 bytes of heap (the reason) instead of 297,960 and 189,040,
+  1.1 ms and 1.5 ms instead of 42.8 ms and 25.5 ms.
+
+The heap ladder of board run 2 below was measured before the nesting
+check and not repeated: its heap figures do not depend on the check (run
+5 shows heap identical to the byte for every input decoded in both); its
+stack is now 2,568 bytes higher and its times a few percent longer.
 
 ### Flash and RAM
 
@@ -256,22 +378,28 @@ Sections of the image (`llvm-size`), bytes:
 | Section | Size | Where |
 |---|---:|---|
 | vector table | 1,984 | flash |
-| code | 317,584 | flash |
-| read-only data | 148,468 | flash, of which 121,560 the compiled-in transactions |
+| code | 319,596 | flash |
+| read-only data | 174,868 | flash, of which 147,135 the compiled-in transactions |
 | zero-initialised data | 610,424 | RAM: heap 589,824, receive buffer 16,384, report buffer and state 4,216 |
 | stack | 44,936 | RAM, the rest up to `0x200A0000` |
 
-Flash in all: 468,036 bytes (457 KiB) of 2,048 KiB, 22 %; without the
-compiled-in transactions 346,476 bytes. The code is close to the
+Flash in all: 496,448 bytes (485 KiB) of 2,048 KiB, 24 %; without the
+compiled-in transactions 349,313 bytes. The code is close to the
 footprint measurement's with the decoder (318,452 bytes
 there, with its measuring passes).
 
 ### Heap
 
 The heap is what the RAM leaves once the 16,384-byte receive buffer, the
-report buffer and a 40 KiB stack are placed (40 KiB is 1.25 times the
-deepest stack measured, 31,912 bytes, for a datum nested 1,041 levels),
-rounded down to 16 KiB: 576 KiB, 589,824 bytes.
+report buffer and a 40 KiB stack are placed, rounded down to 16 KiB:
+576 KiB, 589,824 bytes. The stack gets the rest, 44,936 bytes. The
+deepest stack measured is now 15,496 bytes, for an inline datum at the
+nesting limit: 40 KiB is 2.6 times that, and the 44,936 bytes 2.9 times.
+The 40 KiB were set at 1.25 times 31,912 bytes, for a datum nested 1,041
+levels; such a transaction is now refused before decoding, with
+8,448 bytes of stack. The sizes are unchanged: the numbers do not require
+a change, and the RAM the rest of the firmware (USB, display, signing)
+will take is not known yet.
 
 That holds every transaction above with margin, the tightest being 2,710
 four-byte asset names in one output (541,336 bytes, 8 % below). It does not
@@ -305,10 +433,60 @@ review in memory: tracked as
 of this work. The Pi refuses all of these transactions anyway (it runs out
 of fuel).
 
-Nesting: the operator set the depth limit to 256 levels (issue 59, not yet
-merged). The 40 KiB stack covers the 1,041-level inputs measured here;
-the stack and heap at 256 levels will be measured once that limit is in
-`main`. Until then nested data is bounded only by the size limit.
+### Nesting
+
+The decoder refuses, before decoding, a transaction whose CBOR nests
+deeper than 256 levels ([issue 59](https://github.com/paolino/air-gap-signer/issues/59)):
+`cardano_tx::describe` runs the check first, so the firmware needed no
+change to apply it, only to print the reason. Levels are counted over the
+whole transaction, embedded CBOR under any tag included; how they are
+counted, and why 256, is in the footprint report's
+[Nesting](stm32-decoder-footprint.md#nesting). Each place a nested item
+can sit gets 256 less the levels around it; the inputs put a list (a
+native script for the reference script) at each, making the transaction
+256 levels deep, then 257. Board run 5:
+
+| Where | Input | Levels | Board | Stack | Heap peak | Heap high-water | Allocations | Cycles | Time |
+|---|---|---:|---|---:|---:|---:|---:|---:|---:|
+| inline datum | `deep-datum-levels-250` | 256 | shown | 15,496 | 63,894 | 64,064 | 754 | 1,029,090 | 16.1 ms |
+| inline datum, tag 25 | `inline-datum-256-tag-25` | 256 | shown | 15,496 | 64,595 | 64,720 | 741 | 970,759 | 15.2 ms |
+| inline datum, tag 0 | `inline-datum-256-tag-0` | 256 | shown | 15,496 | 64,595 | 64,720 | 741 | 970,915 | 15.2 ms |
+| witness datum, set | `witness-datum-256` | 256 | shown | 14,312 | 62,230 | 62,448 | 501 | 829,976 | 13.0 ms |
+| redeemer, map | `redeemer-256` | 256 | shown | 14,336 | 62,230 | 62,448 | 501 | 830,571 | 13.0 ms |
+| metadatum, Shelley map | `deep-metadata-levels-254` | 256 | shown | 14,384 | 41,078 | 41,168 | 507 | 774,312 | 12.1 ms |
+| reference script | `reference-script-256` | 256 | shown | 13,992 | 31,875 | 32,000 | 485 | 829,411 | 13.0 ms |
+| reference script, tag 25 | `reference-script-256-tag-25` | 256 | shown | 13,992 | 31,875 | 32,000 | 485 | 831,572 | 13.0 ms |
+| inline datum | `deep-datum-levels-251` | 257 | refused | 8,448 | 82 | 82 | 1 | 65,402 | 1.02 ms |
+| inline datum, tag 25 | `deep-datum-levels-251-tag-25` | 257 | refused | 8,448 | 82 | 82 | 1 | 67,250 | 1.05 ms |
+| inline datum, tag 0 | `deep-datum-levels-251-tag-0` | 257 | refused | 8,448 | 82 | 82 | 1 | 67,193 | 1.05 ms |
+| witness datum, set | `witness-datum-257` | 257 | refused | 8,448 | 82 | 82 | 1 | 87,068 | 1.36 ms |
+| redeemer, map | `redeemer-257` | 257 | refused | 8,448 | 82 | 82 | 1 | 86,027 | 1.34 ms |
+| metadatum, Shelley map | `deep-metadata-levels-255` | 257 | refused | 8,448 | 82 | 82 | 1 | 95,591 | 1.49 ms |
+| reference script | `reference-script-257` | 257 | refused | 8,448 | 82 | 82 | 1 | 90,403 | 1.41 ms |
+| reference script, tag 25 | `deep-reference-levels-251-tag-25` | 257 | refused | 8,448 | 82 | 82 | 1 | 84,362 | 1.32 ms |
+
+Bytes unless stated; time is cycles at 64 MHz. Every refusal is the line
+`REFUSED name=<n> the transaction nests deeper than 256 levels`, and
+every line, shown or refused, is identical to the Pi path's (see
+[Identity with the Pi](#identity-with-the-pi)). The 82 bytes of heap are
+one allocation, the reason's text; a refusal's 8,448 bytes of stack are
+`describe`'s frame with the check in it: the decoder never runs.
+
+At the limit the deepest stack is 15,496 bytes and the largest heap
+high-water 64,720 bytes, 11 % of the heap; with the stack and heap sizes
+above, the stack is 2.9 times and the heap 9 times what the limit needs.
+Against the footprint measurement (datum at 256 levels): stack 2,560
+bytes higher (12,936 there), close to the 2,568 bytes this image adds to
+every decoded transaction for the inlined check; heap high-water
+identical (64,064 bytes); time within 1 % (16.1 ms there).
+
+The inputs: the inline datum and metadatum at 256 and 257, the retagged
+datums at 257 and the retagged reference script at 257 are the footprint
+measurement's (`hardware/stm32-measurements/decoder-footprint/inputs/`;
+their names give the nested item's own depth); the witness datum,
+redeemer and reference script cases, and the retagged ones at 256, are
+built by `tools/nesting_limit_tx.rs` (their names give the whole
+transaction's depth).
 
 ### The fixed hasher
 
@@ -325,7 +503,8 @@ key is compared with every earlier one; the tool checks every name with
 the same hasher code as the patch. `distinct` makes names of the same
 length counting up. One policy holds the most names when they are 4 bytes
 long (each costs 6 bytes: 2,710 in 16,383 bytes); 5-byte names are
-measured too:
+measured too (board run 4, before the nesting check; run 5 adds 1 % to 5 %,
+see [Measurements](#measurements)):
 
 | Names in one policy | Bytes | Ordinary | Colliding | Ratio |
 |---|---:|---:|---:|---:|
@@ -335,7 +514,9 @@ measured too:
 
 The two transactions of a pair carry different asset names, so their
 reviews differ in content; they have the same length and the same heap
-use, and at 7,998 bytes each review is identical to the Pi's.
+use. At 7,998 bytes the colliding review is identical to the Pi's; the
+ordinary one was until the nesting check, after which the Pi runs out of
+fuel on it ([issue 67](https://github.com/paolino/air-gap-signer/issues/67)).
 
 The cost of collisions grows with the square of the number of names
 (doubling 1,125 to 2,323 multiplies the extra time by 4.2). The slowest of
@@ -346,8 +527,20 @@ several policies or outputs makes separate maps and costs less.
 
 ## Not verified
 
-- **Nesting at the decided limit.** Stack and heap at 256 levels wait for
-  issue 59 in `main`; the figures here are for 1,041 and 1,047 levels.
+- **Worst case under the nesting limit.** At 256 levels the board was
+  measured with lists of one element and a chain of `all` scripts, at
+  each place an item can nest. A transaction 256 levels deep and wide at
+  every level, up to 16,384 bytes, was not tried; the footprint report
+  leaves the same case open.
+- **Other forms around a nested item.** The witness datum was measured in
+  its set form (tag 258), the redeemer in its Conway map form and the
+  metadatum in the Shelley map form; the plain-list witness datum, the
+  list redeemer and the tagged (Alonzo on) metadatum, covered by the
+  decoder's tests on the host, were not run on the board.
+- **Why the check's frames stay on the stack.** That the 2,568 extra
+  bytes are the check's frames inlined into `describe` is read from the
+  image (no symbol for the walk, `describe`'s 8,036-byte frame), not
+  shown by building the image with the check out of line.
 - **Worst cases other than nesting and assets.** Transactions full of
   certificates, governance proposals, or many outputs were not tried; the
   heap ladder shows that shape matters more than size.
@@ -356,17 +549,21 @@ several policies or outputs makes separate maps and costs less.
   element channel, signing) is not here and will need RAM this firmware
   now gives to the heap.
 - **250 MHz.** Times are at 64 MHz with the instruction cache on.
+- **The heap ladder after the nesting check.** Board run 2 was not
+  repeated; see [Measurements](#measurements).
 - **Reproducibility across directories.** Rebuilt in the same checkout
-  (port regenerated, `just build-stm32-decoder`) the image is identical,
-  `e30abceb…`. A build in another directory was not tried; the footprint
-  report found that cargo folds the absolute path of each path dependency
-  into symbol names there, so the layout differs.
+  from the final commit (`just build-stm32-decoder`) the image is
+  identical to board run 5's, `b41bbb12…`. A build in another directory
+  was not tried; the footprint report found that cargo
+  folds the absolute path of each path dependency into symbol names
+  there, so the layout differs.
 - **The Pi's thresholds.** The Pi's fuel runs out somewhere between 1,125
-  and 1,411 names in one policy, and below 1,882 one-byte names over
-  several policies; not located precisely.
+  and 1,411 names in one policy (since the nesting check, at or below
+  1,125 for 5-byte names counting up), and below 1,882 one-byte names
+  over several policies; not located precisely.
 - **Review fields not compared.** Certificates, withdrawals, datum
-  hashes, reference scripts and validity starts appear in none of the
-  inputs, so the board and the Pi were not compared on them.
+  hashes and validity starts appear in none of the inputs, so the board
+  and the Pi were not compared on them.
 - **The patched `consumes()`** in pallas-traverse is not exercised.
 - **Not on the board in CI.** CI builds the firmware; flashing and the
   comparison with the Pi run only by hand, where the board is.
@@ -383,6 +580,22 @@ several policies or outputs makes separate maps and costs less.
 | `hardware/stm32-measurements/decoder-footprint/inputs/not-a-transaction.cbor` | 17 | `e2e27fd985c49f132e70acb2b3cf780cc2cbd0ccc5124145ab0a6a70d04fff29` |
 | `hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor` | 2,500 | `2817acb2fb50b4f1efb5dc1f1b62c4f1772a7b27f5ba97b0536a102c5c3bd1cc` |
 | `hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-2500.cbor` | 2,500 | `cc054d85bace7298f9343fcbccb324617f48af5e0868637d973b4974c0e36942` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-250.cbor` | 1,708 | `802bec4f83fdf663fabd78d1d3a14aaf15f47d751c6c5a256e92ab150247568a` |
+| `firmware/stm32-decoder/inputs/inline-datum-256-tag-25.cbor` | 1,581 | `d0e73cde899af7d8c29814f5dccc3fd3a85f351c6b29a1a35c9f8bc421009063` |
+| `firmware/stm32-decoder/inputs/inline-datum-256-tag-0.cbor` | 1,580 | `458fc02f32dda5422f75b0535e5b5d5dca95082b4380f05b04feb26dd7d1dffc` |
+| `firmware/stm32-decoder/inputs/witness-datum-256.cbor` | 1,285 | `97f460c117d7322ab641d1a3c4cc7c6d5fc227e191dff25df1a8b8d151d16d6c` |
+| `firmware/stm32-decoder/inputs/redeemer-256.cbor` | 1,289 | `cf8c6c266a40037572d3b23389ba9ad7ff33c321807750708eadaee37dbb2337` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-254.cbor` | 1,707 | `6460d9ebee7fa7dfd340d45ca199e2c47b92710262db5302dba8ecb23f74169f` |
+| `firmware/stm32-decoder/inputs/reference-script-256.cbor` | 1,706 | `cb69eaa3873f02ed7aa2a6d17876ebdc220c3e123f3ee96720596955b9ede12f` |
+| `firmware/stm32-decoder/inputs/reference-script-256-tag-25.cbor` | 1,706 | `03de9e80760be316d8167b995310c783d63dce5246b99bd669b1e558c48d6425` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251.cbor` | 1,709 | `237910c2bec5a57c591d44aebe5b763bcf13eeaac4e53eab789e9ebcece0ddca` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-25.cbor` | 1,709 | `c9fd160c32362f7c29b595e2ce4993380f1e5a19f139084b4df21af603735d4d` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-0.cbor` | 1,708 | `0c9e8239b1d89651d9683b8b7a0663af993017cbb41005f6f87ad0ada0e44d35` |
+| `firmware/stm32-decoder/inputs/witness-datum-257.cbor` | 1,286 | `af6460cec737cae253ecedc6769894ffe4d84c9b3ce28496c155cd063575bf0e` |
+| `firmware/stm32-decoder/inputs/redeemer-257.cbor` | 1,290 | `dd1e49ba680d43fade1ba66b16487a45a73fc9656a314bf7b99ff71614c5b89b` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-255.cbor` | 1,708 | `4bd31b4c643b65ac1c2db9a7e7508c230e7b8cceebda4ad796a53d55ce29828e` |
+| `firmware/stm32-decoder/inputs/reference-script-257.cbor` | 1,738 | `dc5498617a9084f075311af1d4a05245f259840819c923fc5ee837368ad742ef` |
+| `hardware/stm32-measurements/decoder-footprint/inputs/deep-reference-levels-251-tag-25.cbor` | 1,865 | `ccc3e322af637d4feeee6fc3f21d59b2ae9c73f0f895504de0973a54acc001ab` |
 | `firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor` | 7,998 | `c81b3a3bf5e1bb7992519ef9c395a1d3750ee22aa15e6498bb726d0a5b7da33e` |
 | `firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor` | 7,998 | `88967e399e53ab50f810d0d9b5700a1b7c2ed6484367cfc924deb0c91c780177` |
 | `firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor` | 16,384 | `18fe3abe67e7e28d4f11bb4e560778afae1317233b31a5d5ac81feb6b221065f` |
@@ -400,4 +613,5 @@ several policies or outputs makes separate maps and costs less.
 
 The four fixtures are public mainnet transactions (named by the start of
 their transaction IDs); every other input is synthetic, derived from
-`0a0f9d4c3b15` or built by `asset_names_tx`. No keys are involved.
+`0a0f9d4c3b15` or built by `asset_names_tx` or `nesting_limit_tx`. No keys
+are involved.
