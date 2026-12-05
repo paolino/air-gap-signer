@@ -18,6 +18,10 @@ mod cbor;
 mod emit;
 mod grammar;
 mod nesting;
+#[cfg(feature = "count-sort")]
+pub mod sort;
+#[cfg(not(feature = "count-sort"))]
+mod sort;
 mod stream;
 mod text;
 

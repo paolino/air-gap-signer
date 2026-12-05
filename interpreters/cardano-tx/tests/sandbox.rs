@@ -127,3 +127,20 @@ fn every_fuel_attack_input_gets_the_host_answer() {
     }
     assert_eq!(seen, 24);
 }
+
+/// The shapes the fuel bound measures sorting on, the costliest found
+/// among them (2-byte names with 2-byte length headers) included: the Pi
+/// path gives the host's review within its fuel.
+#[test]
+fn every_sort_shape_is_reviewed_within_the_fuel() {
+    let sandbox = Sandbox::new().unwrap();
+    let module = sandbox.load_module(&module()).unwrap();
+    for (w, l) in [(1, 1), (1, 2), (2, 2), (3, 2), (9, 2), (2, 32), (9, 32)] {
+        let tx = cases::sort_shape_tx(w, l);
+        assert_eq!(
+            module.interpret(&tx).unwrap(),
+            cardano_tx::describe(&tx).unwrap(),
+            "h{w} l{l}"
+        );
+    }
+}

@@ -7,6 +7,7 @@ use crate::cbor::{
     array, bad, bytes, chunks, digest, head, int, is_null, map, order, push, skip, span, tag, take,
     text, uint, Frame, Next, Res, Seq, ARRAY, ENDS_EARLY, MAP, NO_FRAME, WRONG_COUNT, WRONG_TYPE,
 };
+use crate::sort::heapsort;
 use crate::stream::{Checked, Network, Refusal, Workspace};
 use core::ops::Range;
 
@@ -135,6 +136,8 @@ impl<'a, 'w> G<'a, 'w> {
     /// digests agree: on a duplicate, which ends the check, or on a BLAKE2b
     /// collision. The equality is [`order`]'s, as before.
     fn unique(&mut self, mark: usize, what: &'static str) -> Res<()> {
+        // A measurement build scans nothing after its sort does nothing.
+        let scan = |k: usize| if cfg!(feature = "measure-sort") { 0 } else { k };
         let b = self.b;
         let Workspace {
             keys,
@@ -146,9 +149,13 @@ impl<'a, 'w> G<'a, 'w> {
         let structured = items
             .first()
             .is_some_and(|&p| matches!(b[usize::from(p)] >> 5, 4..=6));
+        let k_flat = items.len();
         if !structured {
-            items.sort_unstable_by(|&x, &y| order(b, usize::from(x), usize::from(y)));
-            for pair in items.windows(2) {
+            heapsort(items, |&x, &y| {
+                order(b, usize::from(x), usize::from(y)).is_lt()
+            });
+            for pair in items.windows(2).take(scan(k_flat)) {
+                crate::sort::counted(1);
                 if order(b, usize::from(pair[0]), usize::from(pair[1])).is_eq() {
                     return Err(bad(what, usize::from(pair[0].max(pair[1]))));
                 }
@@ -159,15 +166,16 @@ impl<'a, 'w> G<'a, 'w> {
             for (entry, &p) in entries.iter_mut().zip(items.iter()) {
                 *entry = (digest(b, usize::from(p), frames)?, p);
             }
-            entries.sort_unstable_by_key(|e| e.0);
+            heapsort(entries, |x, y| x.0 < y.0);
             let mut i = 0;
-            while i < k {
+            while i < scan(k) {
                 let run = entries[i..]
                     .iter()
                     .take_while(|e| e.0 == entries[i].0)
                     .count();
                 for x in i..i + run {
                     for y in x + 1..i + run {
+                        crate::sort::counted(1);
                         let (px, py) = (entries[x].1, entries[y].1);
                         if order(b, usize::from(px), usize::from(py)).is_eq() {
                             return Err(bad(what, usize::from(px.max(py))));
@@ -790,18 +798,38 @@ impl<'a, 'w> G<'a, 'w> {
             4 | 8 | 23 | 24 | 27 => g.u16(v),
             9 | 33 => g.nonnegative_interval(v),
             10 | 11 => g.unit_interval(v),
-            18 => g.dict(
-                v,
-                false,
-                |g, a| g.uint_max(a, 255),
-                |g, a| Ok(g.list(a, false, false, G::int64)?.0),
-            ),
+            18 => g.cost_models(v),
             19 => g.tuple(v, &[G::nonnegative_interval, G::nonnegative_interval]),
             20 | 21 => g.tuple(v, &[G::step, G::step]),
             25 => g.intervals(v, 5),
             _ => g.intervals(v, 10),
         })?;
         Ok(end)
+    }
+
+    /// Cost models: keys 0 to 255, none twice, found with a bit per key
+    /// (no sort: the keys are integers by value, the comparator's
+    /// equality); each value a list of 64-bit integers.
+    fn cost_models(&mut self, at: usize) -> Res<usize> {
+        let (mut seq, mut at) = map(self.b, at)?;
+        let mut seen = [0u64; 4];
+        loop {
+            match seq.next(self.b, at)? {
+                Next::Item(k) => {
+                    let (key, v) = uint(self.b, k)?;
+                    if key > 255 {
+                        return Err(bad(OUT_OF_RANGE, k));
+                    }
+                    let (word, bit) = ((key / 64) as usize, key % 64);
+                    if seen[word] >> bit & 1 == 1 {
+                        return Err(bad(KEY_TWICE, k));
+                    }
+                    seen[word] |= 1 << bit;
+                    at = self.list(v, false, false, G::int64)?.0;
+                }
+                Next::Done(end) => return Ok(end),
+            }
+        }
     }
 
     fn step(&mut self, at: usize) -> Res<usize> {

@@ -889,3 +889,72 @@ pub fn largest_review_tx() -> Vec<u8> {
         .unwrap();
     build(full, partial)
 }
+
+/// A transaction filling `MAX_TX_BYTES` with asset names of `len` bytes
+/// written with a `width`-byte length header (1, 2, 3, 5 or 9: shortest
+/// form or not), sharing every byte but the last two, shuffled: the shape
+/// family the fuel bound measures a comparison's cost on. One policy per
+/// output, at most 1,488 names (256 when one byte long).
+pub fn sort_shape_tx(width: usize, len: usize) -> Vec<u8> {
+    let per_policy = if len == 1 { 256 } else { 1488 };
+    let name = |i: usize| -> Vec<u8> {
+        let mut n = vec![0x61u8; len];
+        if len == 1 {
+            n[0] = i as u8;
+        } else {
+            n[len - 2] = (i >> 8) as u8;
+            n[len - 1] = i as u8;
+        }
+        let mut h = match width {
+            1 => vec![0x40 | len as u8],
+            2 => vec![0x58, len as u8],
+            3 => vec![0x59, 0, len as u8],
+            5 => vec![0x5a, 0, 0, 0, len as u8],
+            _ => vec![0x5b, 0, 0, 0, 0, 0, 0, 0, len as u8],
+        };
+        h.extend(n);
+        h
+    };
+    let mut seed = 0x2545_f491u32;
+    let mut order: Vec<usize> = (0..per_policy).collect();
+    for i in (1..order.len()).rev() {
+        seed ^= seed << 13;
+        seed ^= seed >> 17;
+        seed ^= seed << 5;
+        order.swap(i, seed as usize % (i + 1));
+    }
+    let output = |count: usize| -> Vec<u8> {
+        let mut o = enc(|e| {
+            e.array(2).unwrap().bytes(&ENTERPRISE).unwrap();
+            e.array(2).unwrap().u64(2_000_000).unwrap().map(1).unwrap();
+            e.bytes(&[5; 28]).unwrap().map(count as u64).unwrap();
+        });
+        for &i in order.iter().filter(|&&i| i < count) {
+            o.extend(name(i));
+            o.push(0x01);
+        }
+        o
+    };
+    let build = |full: usize, last: usize| {
+        let n = full + usize::from(last > 0);
+        let mut outs = enc(|e| {
+            e.u8(1).unwrap().array(n as u64).unwrap();
+        });
+        for _ in 0..full {
+            outs.extend(output(per_policy));
+        }
+        if last > 0 {
+            outs.extend(output(last));
+        }
+        tx(&[input(), outs, fee(1)], &[])
+    };
+    let full = (0..)
+        .take_while(|&f| build(f, 0).len() <= MAX_TX_BYTES)
+        .last()
+        .unwrap();
+    let last = (0..per_policy)
+        .take_while(|&l| build(full, l).len() <= MAX_TX_BYTES)
+        .last()
+        .unwrap();
+    build(full, last)
+}

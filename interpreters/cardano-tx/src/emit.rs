@@ -280,8 +280,9 @@ impl<S: Sink> W<'_, '_, '_, S> {
             let v = sure(crate::cbor::skip(b, k, &mut self.ws.frames))?;
             p = sure(crate::cbor::skip(b, v, &mut self.ws.frames))?;
         }
-        self.ws.keys[mark..self.ws.top]
-            .sort_unstable_by(|&x, &y| order(b, usize::from(x), usize::from(y)));
+        crate::sort::heapsort(&mut self.ws.keys[mark..self.ws.top], |&x, &y| {
+            order(b, usize::from(x), usize::from(y)).is_lt()
+        });
         Ok(mark)
     }
 

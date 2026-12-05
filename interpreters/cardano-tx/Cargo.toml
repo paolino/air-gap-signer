@@ -20,6 +20,16 @@ serde_json = { version = "1", optional = true, features = ["preserve_order"] }
 [features]
 default = ["std"]
 std = ["dep:serde_json"]
+# For measurement builds only: sorting and the duplicate scan do nothing,
+# so that the fuel they cost is the difference with the shipped build.
+measure-sort = []
+# For measurement builds only: count the comparisons sorting makes.
+count-sort = []
+
+[[example]]
+name = "sort-count"
+path = "examples/sort_count.rs"
+required-features = ["count-sort"]
 
 [dev-dependencies]
 signer-core = { path = "../../crates/signer-core" }

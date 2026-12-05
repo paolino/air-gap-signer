@@ -375,13 +375,42 @@ fn rank(major: u8) -> u8 {
 /// there are definite and nesting is shallow; anything else compares
 /// equal, so that a duplicate is refused rather than missed.
 pub(crate) fn order(b: &[u8], x: usize, y: usize) -> Ordering {
-    // Most keys are byte strings: compare their bytes at once.
+    // Most keys are byte strings or integers: compare them at once.
     if let (Some((mx, sx)), Some((my, sy))) = (definite_string(b, x), definite_string(b, y)) {
         if mx == my {
             return sx.cmp(sy);
         }
     }
+    if let (Some(vx), Some(vy)) = (integer(b, x), integer(b, y)) {
+        return vx.cmp(&vy);
+    }
     compare(b, x, y, 0).map_or(Ordering::Equal, |r| r.0)
+}
+
+/// The value of an integer at `at`, when that is what is there.
+fn integer(b: &[u8], at: usize) -> Option<i128> {
+    let first = *b.get(at)?;
+    let size = match first & 31 {
+        n @ 0..=23 => return signed(first >> 5, u64::from(n)),
+        24 => 1,
+        25 => 2,
+        26 => 4,
+        27 => 8,
+        _ => return None,
+    };
+    let v = b
+        .get(at + 1..at + 1 + size)?
+        .iter()
+        .fold(0u64, |v, &x| v << 8 | u64::from(x));
+    signed(first >> 5, v)
+}
+
+fn signed(major: u8, v: u64) -> Option<i128> {
+    match major {
+        0 => Some(i128::from(v)),
+        1 => Some(-1 - i128::from(v)),
+        _ => None,
+    }
 }
 
 /// The major type and bytes of a definite-length byte or text string at
@@ -392,15 +421,22 @@ fn definite_string(b: &[u8], at: usize) -> Option<(u8, &[u8])> {
     if major != 2 && major != 3 {
         return None;
     }
-    let (len, start) = match first & 31 {
-        n @ 0..=23 => (usize::from(n), at + 1),
-        24 => (usize::from(*b.get(at + 1)?), at + 2),
-        25 => (
-            usize::from(u16::from_be_bytes([*b.get(at + 1)?, *b.get(at + 2)?])),
-            at + 3,
-        ),
+    let size = match first & 31 {
+        n @ 0..=23 => return Some((major, b.get(at + 1..at + 1 + usize::from(n))?)),
+        24 => 1,
+        25 => 2,
+        26 => 4,
+        27 => 8,
         _ => return None,
     };
+    // Any header width, as `head` reads it: a 4- or 8-byte length must not
+    // send the comparison down the slow path.
+    let len = b
+        .get(at + 1..at + 1 + size)?
+        .iter()
+        .fold(0u64, |v, &x| v << 8 | u64::from(x));
+    let len = usize::try_from(len).ok()?;
+    let start = at + 1 + size;
     Some((major, b.get(start..start.checked_add(len)?)?))
 }
 
@@ -568,7 +604,8 @@ pub(crate) fn digest(b: &[u8], mut at: usize, frames: &mut [Frame]) -> Res<[u8; 
             }
             _ if h.indefinite => return Err(bad(NOT_WELL_FORMED, at)),
             _ => {
-                put(&mut hash, &token(b'S', u64::from(b[at] & 31) << 56 | h.arg));
+                put(&mut hash, &[b'S', b[at] & 31]);
+                put(&mut hash, &h.arg.to_be_bytes());
                 at = h.next;
             }
         }
