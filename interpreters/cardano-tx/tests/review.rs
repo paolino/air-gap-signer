@@ -119,66 +119,9 @@ fn a_sink_without_room_reports_full() {
     );
 }
 
-/// The largest review a valid transaction gives per byte: the mint at the
-/// compact limit, 1,488 names of the printable ASCII `"` and `\` family
-/// at quantity -24, then outputs each at the compact limit, filling
-/// 16,384 bytes.
-fn largest_review_tx() -> Vec<u8> {
-    let names: Vec<Vec<u8>> = (0u32..)
-        .map(|i| {
-            let mut n = vec![b'"'];
-            let mut i = i;
-            while i > 0 {
-                n.push(b' ' + (i % 95) as u8);
-                i /= 95;
-            }
-            n
-        })
-        .take(1488)
-        .collect();
-    let minted: Vec<(&[u8], i64)> = names.iter().map(|n| (n.as_slice(), -24)).collect();
-    let mint = multiasset(&[(&[5; 28], &minted)]);
-    let held: Vec<(&[u8], i64)> = names.iter().map(|n| (n.as_slice(), 23)).collect();
-    // `full` outputs of 1,488 names, then one of `partial` names.
-    let build = |full: usize, partial: usize| {
-        let sizes: Vec<usize> = (0..full)
-            .map(|_| 1488)
-            .chain((partial > 0).then_some(partial))
-            .collect();
-        let outputs = entry(1, |e| {
-            e.array(sizes.len() as u64).unwrap();
-            for &n in &sizes {
-                e.array(2).unwrap().bytes(&ENTERPRISE).unwrap();
-                e.array(2).unwrap().u64(2_000_000).unwrap();
-                e.writer_mut().extend(multiasset(&[(&[6; 28], &held[..n])]));
-            }
-        });
-        tx(
-            &[
-                input(),
-                outputs,
-                fee(1),
-                entry(9, |e| {
-                    e.writer_mut().extend(&mint);
-                }),
-            ],
-            &[],
-        )
-    };
-    let full = (0..)
-        .take_while(|&f| build(f, 0).len() <= MAX_TX_BYTES)
-        .last()
-        .unwrap();
-    let partial = (0..1488)
-        .take_while(|&p| build(full, p).len() <= MAX_TX_BYTES)
-        .last()
-        .unwrap();
-    build(full, partial)
-}
-
 #[test]
 fn the_largest_review_fits_the_output_buffer() {
-    let cbor = largest_review_tx();
+    let cbor = cases::largest_review_tx();
     assert!(cbor.len() > MAX_TX_BYTES - 8, "{}", cbor.len());
     let text = review(&cbor).unwrap();
     println!(

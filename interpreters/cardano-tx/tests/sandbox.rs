@@ -86,3 +86,19 @@ fn every_refusal_states_the_host_reason_whole() {
         "the transaction is longer than 16384 bytes"
     );
 }
+
+#[path = "cases/mod.rs"]
+mod cases;
+
+/// The costliest valid transaction found for the Pi's fuel: the largest
+/// review per byte (the mint and the outputs at the compact limit, names
+/// in no order, each to be escaped), 16,383 bytes. The Pi must show it as
+/// the board does, within the sandbox's fuel.
+#[test]
+fn the_costliest_valid_transaction_found_is_reviewed_within_the_fuel() {
+    let sandbox = Sandbox::new().unwrap();
+    let module = sandbox.load_module(&module()).unwrap();
+    let tx = cases::largest_review_tx();
+    let host = cardano_tx::describe(&tx).unwrap();
+    assert_eq!(module.interpret(&tx).unwrap(), host);
+}
