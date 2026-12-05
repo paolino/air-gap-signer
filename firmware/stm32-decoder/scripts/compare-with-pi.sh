@@ -5,6 +5,10 @@
 #   same-as-pi      the board's JSON or REFUSED line equals, byte for byte,
 #                   what the Pi path prints: cardano_tx.wasm run in the
 #                   signer's own sandbox (pi-review-json);
+#   at-limit        as same-as-pi, and the Pi shows a review (nested 256
+#                   levels, the limit);
+#   over-limit      as same-as-pi, and the Pi refuses with `the transaction
+#                   nests deeper than 256 levels`;
 #   pi-out-of-fuel  the Pi path refuses because its sandbox ran out of fuel
 #                   (that error, not another), and the board shows a whole
 #                   review: valid JSON of exactly the length it measured;
@@ -61,8 +65,17 @@ failed=0 same=0 same_bytes=0
 for i in "${!names[@]}"; do
   n=${names[$i]} b=${board[$i]} p=${pi[$i]}
   case ${expect[$i]} in
-    same-as-pi)
-      if [[ $b == "$p" ]]; then
+    same-as-pi | at-limit | over-limit)
+      case ${expect[$i]} in
+        at-limit) wanted="JSON name=$n " ;;
+        over-limit) wanted="REFUSED name=$n the transaction nests deeper than 256 levels" ;;
+        *) wanted= ;;
+      esac
+      if [[ ${expect[$i]} == at-limit && $p != "$wanted"* ]] \
+        || [[ ${expect[$i]} == over-limit && $p != "$wanted" ]]; then
+        echo "UNEXPECTED $n (${expect[$i]}): the Pi printed '${p:0:80}'" >&2
+        failed=1
+      elif [[ $b == "$p" ]]; then
         same=$((same + 1)) same_bytes=$((same_bytes + ${#p} + 1))
       else
         echo "DIFFERENT $n" >&2
