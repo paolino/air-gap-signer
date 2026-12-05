@@ -39,8 +39,9 @@ follows the measurement in
   [Heap](#heap).
 - **The fixed hasher costs up to 18 times the time.** 2,710 asset names
   whose review keys all collide in the patched `serde_json` map take
-  5.25 s against 0.29 s for 2,710 ordinary names: see
-  [The fixed hasher](#the-fixed-hasher).
+  5.25 s against 0.29 s for 2,710 ordinary names on board run 4, before
+  the nesting check ([The fixed hasher](#the-fixed-hasher)), and 5.32 s
+  against 0.31 s on board run 5 ([Measurements](#measurements)).
 - **The two signers disagree on transactions with many assets.** The Pi's
   sandbox runs out of fuel and refuses one output with 1,411 asset names
   (10,000 bytes) or more, and even 1,882 one-byte names (5,999 bytes);
@@ -422,8 +423,9 @@ run 4):
 At 11,999 bytes the decoder asks for 10,944 more bytes and the allocation
 fails; the firmware prints the panic and stops (that run's image also held
 three larger rungs, never reached, since removed). A hostile USB host can
-therefore stop the controller with a transaction the size limit admits,
-as it can with deep nesting. The heap cannot grow enough: the high-water
+therefore stop the controller with a transaction the size limit admits.
+(Deep nesting no longer can: it is refused before decoding, see
+[Nesting](#nesting).) The heap cannot grow enough: the high-water
 rises by about 160 bytes per asset, so 5,200 assets would need about
 850 KB, more than the board's RAM.
 Bounding it needs a limit both signers apply before decoding (on assets,
