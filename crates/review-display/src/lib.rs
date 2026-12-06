@@ -217,6 +217,19 @@ impl Screen for Page {
     }
 }
 
+/// The colour a row's text is drawn in: the header amber; on a level, a
+/// pending row red, a waived one grey, the others white; every row of a
+/// value's page white.
+pub fn shades_for(kind: ScreenKind, marks: RowMarks) -> &'static Shades {
+    match (marks.header, kind, marks.pending, marks.waived) {
+        (true, _, _, _) => &ACCENT,
+        (false, ScreenKind::Detail, _, _) => &TEXT,
+        (false, ScreenKind::Overview, true, _) => &PENDING,
+        (false, ScreenKind::Overview, false, true) => &WAIVED,
+        (false, ScreenKind::Overview, false, false) => &TEXT,
+    }
+}
+
 /// Write the pixel rows `y0 .. y0 + band.len() / WIDTH` of `page` into
 /// `band`, row after row, as the Pi draws the whole screen.
 pub fn draw_band(page: &Page, y0: usize, band: &mut [u16]) {
@@ -229,13 +242,7 @@ pub fn draw_band(page: &Page, y0: usize, band: &mut [u16]) {
     for i in 0..page.rows {
         let (glyphs, marks) = page.row(i);
         let y = i * LINE_HEIGHT;
-        let shades = match (marks.header, page.kind, marks.pending, marks.waived) {
-            (true, _, _, _) => &ACCENT,
-            (false, ScreenKind::Detail, _, _) => &TEXT,
-            (false, ScreenKind::Overview, true, _) => &PENDING,
-            (false, ScreenKind::Overview, false, true) => &WAIVED,
-            (false, ScreenKind::Overview, false, false) => &TEXT,
-        };
+        let shades = shades_for(page.kind, marks);
         for (k, &g) in glyphs.iter().enumerate() {
             clip.glyph(band, k * ADVANCE, y, &glyphs::GLYPHS[g as usize], shades);
         }
