@@ -3,6 +3,8 @@
 //! with the Raspberry Pi reads), or in the list `STM32_DECODER_INPUTS`
 //! names: the measurements of transactions expected to stop the firmware
 //! use their own lists, so that the product image always runs to the end.
+//! The demo shows the transaction `STM32_KIT_DEMO` names, or
+//! `0a0f9d4c3b15` when the list holds it, or the list's first.
 
 use std::{env, fs, path::PathBuf};
 
@@ -12,12 +14,13 @@ fn main() {
     println!("cargo:rustc-link-search={}", out.display());
     println!("cargo:rerun-if-changed=memory.x");
     println!("cargo:rerun-if-env-changed=STM32_DECODER_INPUTS");
+    println!("cargo:rerun-if-env-changed=STM32_KIT_DEMO");
     let list = env::var("STM32_DECODER_INPUTS").unwrap_or_else(|_| "inputs.txt".into());
     println!("cargo:rerun-if-changed={list}");
 
     let repo = PathBuf::from(env::var_os("CARGO_MANIFEST_DIR").unwrap()).join("../..");
     let mut table = String::from("static INPUTS: &[(&str, &[u8])] = &[\n");
-    let mut count = 0;
+    let mut names = Vec::new();
     for line in fs::read_to_string(&list)
         .unwrap_or_else(|e| panic!("{list}: {e}"))
         .lines()
@@ -39,9 +42,27 @@ fn main() {
             "    ({name:?}, include_bytes!({:?})),\n",
             path.display().to_string()
         ));
-        count += 1;
+        names.push(name.to_string());
     }
-    assert!(count > 0, "{list} lists no transaction");
+    assert!(!names.is_empty(), "{list} lists no transaction");
     table.push_str("];\n");
     fs::write(out.join("inputs.rs"), table).unwrap();
+
+    let listed = |name: &str| names.iter().any(|n| n == name);
+    let demo = match env::var("STM32_KIT_DEMO") {
+        Ok(name) => {
+            assert!(
+                listed(&name),
+                "STM32_KIT_DEMO={name}: no such transaction in {list}"
+            );
+            name
+        }
+        Err(_) if listed("0a0f9d4c3b15") => "0a0f9d4c3b15".into(),
+        Err(_) => names[0].clone(),
+    };
+    fs::write(
+        out.join("demo.rs"),
+        format!("static DEMO: &str = {demo:?};\n"),
+    )
+    .unwrap();
 }
