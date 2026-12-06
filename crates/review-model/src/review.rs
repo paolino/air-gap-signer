@@ -863,18 +863,16 @@ impl<'t, 's> Review<'t, 's> {
 
     /// The keys from the top to `target` (`outputs›_0`), or `REVIEW` at
     /// the root.
-    fn branch(&self, target: Target, out: &mut impl Out) {
-        let mut first = true;
-        self.path(target, |n| {
-            if !first {
+    fn branch(&self, path: &[Node], out: &mut impl Out) {
+        for (i, &n) in path.iter().enumerate() {
+            if i > 0 {
                 out.put(GROUP_MARK);
             }
-            first = false;
             if !text::label(self.text, n, out) {
                 out.put('?');
             }
-        });
-        if first {
+        }
+        if path.is_empty() {
             out.str(ROOT_NAME);
         }
     }
@@ -892,16 +890,21 @@ impl<'t, 's> Review<'t, 's> {
         if room == 0 {
             ellipsized(screen, len, cols, |c| c.str(status.as_str()));
         } else {
-            let branch = width(|o| self.branch(target, o));
+            // The entries down to `target`, found once.
+            let mut nodes = [self.root; MAX_DEPTH + 1];
+            let mut depth = 0;
+            self.path(target, |n| {
+                nodes[depth] = n;
+                depth += 1;
+            });
+            let path = &nodes[..depth];
+            let branch = width(|o| self.branch(path, o));
             let left = if branch <= room {
-                self.branch(target, &mut Clip::all(screen));
+                self.branch(path, &mut Clip::all(screen));
                 branch
             } else {
                 screen.text("…");
-                self.branch(
-                    target,
-                    &mut Clip::new(screen, branch - (room - 1), room - 1),
-                );
+                self.branch(path, &mut Clip::new(screen, branch - (room - 1), room - 1));
                 room
             };
             spaces(screen, cols - left - len);

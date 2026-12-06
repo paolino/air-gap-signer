@@ -36,7 +36,7 @@ pages() { awk -v g="$grids" '/^PAGES-START /{keep = ($3 ~ "^(" g ")$")} keep{pri
 pages "$tmp/report" >"$tmp/board-pages"
 pages "$tmp/host" >"$tmp/host-pages"
 if ! diff -q "$tmp/host-pages" "$tmp/board-pages" >/dev/null; then
-  diff -u --label host "$tmp/host-pages" --label board "$tmp/board-pages" | head -40 >&2
+  diff -u --label host "$tmp/host-pages" --label board "$tmp/board-pages" | head -40 >&2 || true
   echo "DIFFERENT pages" >&2
   exit 1
 fi
@@ -49,7 +49,7 @@ fi
 
 walks=$(grep -vc ' refused$' "$tmp/board-walks" || true)
 refused=$(grep -c ' refused$' "$tmp/board-walks" || true)
-steps=$(grep -oE ' steps=[0-9]+' "$tmp/board-walks" | cut -d= -f2 | paste -sd+ - | bc)
+steps=$(grep -oE ' steps=[0-9]+' "$tmp/board-walks" | cut -d= -f2 | awk '{s += $1} END {print s + 0}')
 printed=$(grep -c '^PAGES-START ' "$tmp/board-pages" || true)
 slowest=$(grep -oE 'slowest_event_cycles=[0-9]+' "$tmp/report" | cut -d= -f2 | sort -n | tail -1)
 slowest_name=$(grep -E "slowest_event_cycles=$slowest " "$tmp/report" | head -1 | grep -oE 'name=[^ ]+')
