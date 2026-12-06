@@ -2291,6 +2291,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "review-model"
+version = "0.1.0"
+dependencies = [
+ "cardano-tx",
+ "review-model",
+ "serde_json",
+]
+
+[[package]]
 name = "rustc-demangle"
 version = "0.1.28"
 source = "registry+https://github.com/rust-lang/crates.io-index"
