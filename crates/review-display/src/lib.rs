@@ -220,5 +220,76 @@ impl Screen for Page {
 /// Write the pixel rows `y0 .. y0 + band.len() / WIDTH` of `page` into
 /// `band`, row after row, as the Pi draws the whole screen.
 pub fn draw_band(page: &Page, y0: usize, band: &mut [u16]) {
-    let _ = (page, y0, band);
+    let y1 = (y0 + band.len() / WIDTH).min(HEIGHT);
+    band.fill(colour::BACKGROUND.to_565());
+    if y0 >= y1 {
+        return;
+    }
+    let clip = Clip { y0, y1 };
+    for i in 0..page.rows {
+        let (glyphs, marks) = page.row(i);
+        let y = i * LINE_HEIGHT;
+        let shades = match (marks.header, page.kind, marks.pending, marks.waived) {
+            (true, _, _, _) => &ACCENT,
+            (false, ScreenKind::Detail, _, _) => &TEXT,
+            (false, ScreenKind::Overview, true, _) => &PENDING,
+            (false, ScreenKind::Overview, false, true) => &WAIVED,
+            (false, ScreenKind::Overview, false, false) => &TEXT,
+        };
+        for (k, &g) in glyphs.iter().enumerate() {
+            clip.glyph(band, k * ADVANCE, y, &glyphs::GLYPHS[g as usize], shades);
+        }
+        if marks.selected && !marks.header && page.kind == ScreenKind::Overview {
+            // The cursor: a stripe in the right margin, past the last
+            // column, so it never covers text.
+            clip.fill(
+                band,
+                WIDTH - CURSOR_WIDTH,
+                y,
+                CURSOR_WIDTH,
+                LINE_HEIGHT,
+                colour::CURSOR.to_565(),
+            );
+        }
+    }
+}
+
+/// The pixel rows `y0 .. y1` a band holds.
+struct Clip {
+    y0: usize,
+    y1: usize,
+}
+
+impl Clip {
+    /// A glyph whose cell's top-left corner is (`x`, `y`): each pixel it
+    /// covers at all set to its shade, as `Frame::draw_text` does.
+    fn glyph(&self, band: &mut [u16], x: usize, y: usize, g: &Glyph, shades: &Shades) {
+        let (w, h) = (g.width as usize, g.height as usize);
+        let left = x as i32 + g.left as i32;
+        let top = y as i32 + g.top as i32;
+        for j in 0..h {
+            let py = top + j as i32;
+            if py < self.y0 as i32 || py >= self.y1 as i32 {
+                continue;
+            }
+            let row = (py as usize - self.y0) * WIDTH;
+            let cov = &glyphs::COVERAGE[g.offset as usize + j * w..][..w];
+            for (i, &c) in cov.iter().enumerate() {
+                let px = left + i as i32;
+                if c != 0 && px >= 0 && (px as usize) < WIDTH {
+                    band[row + px as usize] = shades[c as usize];
+                }
+            }
+        }
+    }
+
+    /// A rectangle, clipped to the band and the panel.
+    fn fill(&self, band: &mut [u16], x: usize, y: usize, w: usize, h: usize, c: u16) {
+        for py in y.max(self.y0)..(y + h).min(self.y1) {
+            let row = (py - self.y0) * WIDTH;
+            for px in x..(x + w).min(WIDTH) {
+                band[row + px] = c;
+            }
+        }
+    }
 }
