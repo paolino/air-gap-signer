@@ -37,7 +37,7 @@ mod linux {
         #[arg(long)]
         fb: Option<PathBuf>,
 
-        /// Font size in pixels: 18 gives 22 characters per row
+        /// Font size in pixels: 18 gives 21 characters per row
         #[arg(long, default_value_t = 18.0)]
         size: f32,
 
