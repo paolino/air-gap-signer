@@ -1,6 +1,6 @@
 # One review model for the Pi and the STM32 controller
 
-Status: design, for review before any code ([issue 71](https://github.com/paolino/air-gap-signer/issues/71)).
+Status: design, revised after its first review, before any code ([issue 71](https://github.com/paolino/air-gap-signer/issues/71)).
 The STM32 controller must behave as the Pi signer does: the same review,
 controls, confirmation and messages
 ([front board](https://github.com/paolino/air-gap-signer/blob/main/hardware/front-board/README.md)).
@@ -41,7 +41,7 @@ allocates. Callers: `signer-pi` (`flow.rs`, `key_trial/preprod.rs`,
 | What it consumes | the review as JSON text, in a buffer the caller owns (`&str`) | events streamed from the decoder; re-running the decoder's review pass for each screen | the decoder already writes text through a sink and its largest review is bounded (`REVIEW_MAX`, 98,304 bytes); the Pi's WASM path already has text, and today parses it only to flatten it. Re-running the review pass costs up to 478 ms on the board for one press ([decoder](streaming-decoder.md#memory-and-time)). Events would need a second interface on the decoder, which this ticket does not own |
 | What it keeps of the review | nothing but the text: positions into it, and three bits per entry | a tree of nodes; an index of entries | a tree or an index grows by a word or more per entry; the bits are the only state that the text cannot give back |
 | What it yields | a screen, written through a sink: the header row, then each row's text in pieces with its marks (selected, pending, waived), or a value's page | a `View` of `String`s; a fixed array of rows | the decoder's own pattern ([Sinks](streaming-decoder.md#sinks)): the kit's driver draws rows as they come and needs no screen buffer; the Pi builds today's `View` from the same calls, so its drawing code does not change |
-| Text the model refuses | exactly what `serde_json` refuses today, including its depth limit (127 nested arrays or objects; 128 refused, measured) | a different grammar | refusals stay the same on the Pi; the reason's wording does change (the model names the byte position and the rule) |
+| Text the model refuses | RFC 8259 JSON, nested at most 127 deep, with no lone surrogate and no leading byte-order mark ([Refusals](#refusals)): what `serde_json` refuses today, except a number outside the range of a 64-bit float | `serde_json`'s own range rule for numbers | `serde_json` refuses `1e400` and even `1.7976931348623158e308`, which Rust's own float parser takes as finite (measured by the reviewer); copying that cutoff needs a float parser on the board to refuse a number the model then shows as written anyway. The reason's wording changes (the model names the byte position and the rule) |
 
 ## The model
 
@@ -62,9 +62,12 @@ pub fn state_bytes(text_len: usize) -> usize;      // bytes of entry bits for a 
 
 impl<'t, 's> Review<'t, 's> {
     pub fn new(text: &'t str, cols: usize, rows: usize, bits: &'s mut [u8])
-        -> Result<Self, ReviewError>;               // GridTooSmall, Empty, Malformed { at, reason }
+        -> Result<Self, ReviewError>;
+        // GridTooSmall, Empty, Malformed { at, reason },
+        // TextTooLong (over u32::MAX bytes), BitsTooShort { need }
     pub fn handle(&mut self, event: ButtonEvent) -> Outcome;
     pub fn view(&self, screen: &mut impl Screen);
+    pub fn screen_rows(&self) -> usize;               // the session sizes its own lists by it
     pub fn remaining(&self) -> usize;
     pub fn first_unread(&self) -> Option<UnreadPage>;  // the guided reading of Sign mode
     pub fn unread_view(&self, page: &UnreadPage, screen: &mut impl Screen);
@@ -97,10 +100,23 @@ position together. Per entry it keeps three bits:
 An entry is *covered* when it or an ancestor is accepted. Everything
 today's `unseen`, `unopened` and `waived` vectors say is derived:
 unseen = not seen and not covered; still cut = too long, not opened and
-not covered; drawn as waived = covered. While an entry is covered its
-bits do not change, so undoing an acceptance gives back exactly the
-state from before it, which is what today's saved copy of the branch
-does, with no copy.
+not covered; drawn as waived = covered; pending = still cut, or a child
+unseen or pending (as today).
+
+**The rules for #5 and the three bits:**
+
+- *seen* and *opened* never change while the entry is covered: what is
+  shown inside an accepted branch is not counted as read.
+- *accepted* changes only by #5 on that entry. #5 on an accepted entry
+  clears its *accepted*, whether or not an ancestor is also accepted; #5
+  on a pending entry sets it (a covered entry is never pending). Otherwise #5 approves
+  when nothing is left, and does nothing when something is.
+- So undoing an acceptance gives back exactly the state from before it,
+  which is what today's saved copy of the branch means to do, with no
+  copy; an entry undone while an ancestor is still accepted stays
+  covered (drawn waived, not pending) until that ancestor is undone too.
+- The header's `N waived` counts the entries whose *accepted* is set, as
+  today counts its saved branches.
 
 The rest of the state is the path from the root to the level shown
 (each step: the entry's position and rank, and the cursor and first row
@@ -112,8 +128,11 @@ scan).
 **What a row shows is computed from the text when it is drawn.** Keys
 and values are unescaped and spelled out as today (`\u{hex}` for every
 character outside printable ASCII, `\\` for a backslash, quotes around a
-string that is empty or has blanks at either end, `[n items]` and `{}`
-for empty lists and objects, list items `_i` below the top level).
+string that is empty or starts or ends with a character for which
+`char::is_whitespace` holds, as `str::trim` decides today (so `\u{a0}`
+and `\u{3000}` count), `[0 items]` and `{}` for an empty list and an
+empty object (a non-empty one is a group and shows only its key), list
+items `_i` below the top level and `[i]` at it).
 Every character the model writes is then ASCII except `…` and `›`, so
 widths are counted without decoding. Cutting a value in its middle
 needs its length first: two scans of one string.
@@ -122,13 +141,19 @@ needs its length first: two scans of one string.
 
 With `L` the text's length in bytes and `D` = 127 the deepest nesting:
 
-- **entries**: every value but the top-level one follows its own `[`,
-  `,` or `:`, and is at least one byte itself, so a text of `L` bytes
-  holds at most N = ⌊(L + 1) / 2⌋ entries;
+- **entries**: a value holding n entries (itself included) is at least
+  2n − 1 bytes long. A scalar is n = 1 and at least 1 byte; a list or
+  object of k ≥ 1 children holding n₁ … n_k is at least its two brackets,
+  the children and k − 1 commas, 2 + Σ(2nᵢ − 1) + k − 1 = 2(1 + Σnᵢ) − 1
+  (an object's keys only add); an empty one is n = 1 and 2 bytes. So a
+  text of `L` bytes holds at most N = ⌊(L + 1) / 2⌋ entries, reached by
+  `[0,0,…,0]`;
 - **entry bits**: `state_bytes(L)` = ⌈3N / 8⌉, a buffer the caller
-  passes in;
-- **the review itself**: the path, D steps of 16 bytes (2,032 B), and at
-  most 128 B of other fields, checked at compile time;
+  passes in; a shorter one is refused (`BitsTooShort`), not a panic;
+- **the review itself**: positions, ranks, cursors and counts are `u32`
+  on every target (a text over `u32::MAX` bytes is refused,
+  `TextTooLong`), so the path is D steps of 16 bytes (2,032 B), and the
+  other fields at most 128 B, checked at compile time;
 - **stack**: no recursion (the depth limit makes every walk an explicit
   path); measured on the board;
 - **heap**: none; the crate does not link `alloc`.
@@ -157,42 +182,93 @@ change of the model.
 ## What changes on screen, and what does not
 
 Nothing changes for any review the decoder writes, on any button
-sequence, with one exception that is a defect today:
+sequence, except where two accepted branches nest, which today has two
+defects. On every other sequence the rules above give today's screens.
 
-1. **Undoing an accepted branch inside another accepted branch.**
-   Today: accept `x` (a cut value) unread, accept its grand-parent `h`
-   unread, undo `x`, then undo `h`: `x` counts as read although its value
-   was never shown in full, the header says `done`, not `waived`, and
-   Confirm approves. Measured at the base commit `2ca9ca8` with a probe
-   test on `{"o": {"h": {"a": {"x": <61 chars>, "y": <61 chars>}}}}` at
-   22 × 11, which becomes a regression test of the new model (output
-   below). The new model gives `x` back as it was before it was
-   accepted: still cut, still pending.
+**The case.** `{"o": {"h": {"a": {"x": <61 chars>, "y": <61 chars>}}}}`
+at 22 × 11: `x` and `y` are cut values in `a`, inside `h`. Today's
+screens below were measured at the base commit `2ca9ca8` (by a probe of
+this design and, independently, by the design's reviewer); the new
+model's follow from the rules and become its regression tests. A row is
+written `text [marks]`: `p` pending, `w` drawn waived.
 
-   ```text
-   h accepted ("REVIEW        2 waived", …) remaining=0
-   x undone   ("o›h             1 left", [… ("  x: Xxxxxxxx…xxxxxxxx", selected, pending, not waived) …])
-   h undone   ("REVIEW          1 left", …) remaining=1      ← y only; x already counts as read
-   final      ("REVIEW            done", …) remaining=0
-   outcome Confirmed; x's value was never shown in full
-   ```
+Common start, the same on both:
+
+| Step | Header | Rows inside `h` |
+|---|---|---|
+| Open `h` | `o›h 2 left` | `a [p]`, `x [p]`, `y [p]` |
+| #5 on `x` (accept) | `o›h 1 left` | `a [p]`, `x [w]`, `y [p]` |
+| Back, #5 on `h` (accept) | `REVIEW 2 waived` | |
+| Open `h` | `o›h 2 waived` | `a [w]`, `x [w]`, `y [w]` |
+
+1. **Inner first: undo `x`, then `h`.** Today `x` comes back pending
+   inside an accepted `h`; undoing `h` then restores `x` as it was when
+   `h` was accepted, that is as if read, while `x` is no longer counted
+   as accepted: `x` counts as read although its value was never shown,
+   and Confirm approves once `y` is read (issue 77). The new model keeps
+   `x` covered while `h` is accepted and gives it back cut when `h` is
+   undone.
+
+   | Step | Today | New |
+   |---|---|---|
+   | #5 on `x` (undo) | `o›h 1 left`; `a [p w]`, `x [p]`, `y [w]` | `o›h 1 waived`; `a [w]`, `x [w]`, `y [w]` |
+   | Back, #5 on `h` (undo) | `REVIEW 1 left`; `h [p]` | `REVIEW 2 left`; `h [p]` |
+   | Open `h` | `o›h 1 left`; `a [p]`, `x`, `y [p]` | `o›h 2 left`; `a [p]`, `x [p]`, `y [p]` |
+   | read `y` in full, Back to the root | `REVIEW done` | `REVIEW 1 left` |
+   | #5 | approves | nothing: `x` is still to read |
+
+2. **Outer first: undo `h`, then `x`.** Today undoing `h` clears the
+   waived mark of everything under it, `x` included, while `x` is still
+   an accepted branch: `x` is drawn neither waived nor pending while the
+   header counts it (`1 waived`). The new model draws `x` waived as long
+   as it is accepted. Counts and outcomes are the same.
+
+   | Step | Today | New |
+   |---|---|---|
+   | Back, #5 on `h` (undo) | `REVIEW 1 left`; `h [p]` | the same |
+   | Open `h` | `o›h 1 left`; `a [p]`, `x`, `y [p]` | `o›h 1 left`; `a [p]`, `x [w]`, `y [p]` |
+   | read `y` in full | `o›h 1 waived`; `x` | `o›h 1 waived`; `x [w]` |
+   | #5 on `x` (undo) | `o›h 1 left`; `x [p]` | the same |
 
 Interpreter output that is not the decoder's (the WASM path accepts any
-interpreter) can show three further differences, none reachable from
-the Cardano decoder, whose review holds only strings and no repeated
-key:
+interpreter) can show four further differences, none reachable from the
+Cardano decoder, whose review holds only strings and no repeated key:
 
-2. **Numbers are shown as written.** Today `serde_json` re-formats them
+3. **Numbers are shown as written.** Today `serde_json` re-formats them
    (measured): `1.50` shows `1.5`, `1e2` shows `100.0`, `-0` shows
    `-0.0`, and `123456789012345678901` shows `1.2345678901234567e+20`,
    which drops digits. Integers within 64 bits look the same both ways.
-3. **A repeated key shows every value, in order.** Today the last value
+4. **A repeated key shows every value, in order.** Today the last value
    replaces the first, in the first one's place (`{"a":"1","b":"2","a":"3"}`
    shows `a: 3`, `b: 2`).
-4. **The wording of a refusal of malformed text** (the set refused is
-   the same).
+5. **A number of any size is accepted.** Today `serde_json` refuses a
+   number outside a 64-bit float's range (`1e400`, and from
+   `1.7976931348623158e308` up); the model shows it as written.
+6. **The wording of a refusal of malformed text.** The set refused is
+   the same, apart from 5.
 
-These need the parent's approval; each gets its own test.
+Approved by the parent (2026-12-06); each has its own test.
+
+## Refusals
+
+The model accepts a text exactly when all of these hold, and refuses it
+otherwise, naming the byte position and the rule:
+
+- it is one JSON value by RFC 8259 (values, objects, arrays, numbers,
+  strings and their escapes; whitespace is space, tab, line feed and
+  carriage return), with whitespace allowed before and after it and
+  nothing else after it;
+- no array or object is nested more than 127 deep (`serde_json`'s
+  recursion limit: 127 accepted, 128 refused, measured);
+- every `\uD800`–`\uDBFF` escape is followed by a `\uDC00`–`\uDFFF`
+  escape, and no `\uDC00`–`\uDFFF` escape stands alone;
+- it does not start with a byte-order mark (`serde_json` does not skip
+  one).
+
+Characters below U+0020 inside a string are refused by RFC 8259 itself;
+the text is a `&str`, so its UTF-8 is already valid. Any further
+disagreement with `serde_json` that the refusal test finds is added
+here, or fixed, before the code is accepted.
 
 ## How "screens unchanged" is proved
 
@@ -206,7 +282,18 @@ every input be driven through any number of button sequences.
 (53), the footprint inputs (21), the committed mainnet transactions
 (201), the fixtures (4). Each is decoded by `cardano_tx::describe`; for
 the fixtures also by `conway_preview`, the Pi's native path. Refused
-inputs have no review and are counted as such.
+inputs have no review and are counted as such. Beside them, a synthetic
+corpus of JSON shapes the decoder never writes but other interpreters
+may: depth 127; a top-level list (`["a","b"]`, `[[1,2]]`) and top-level
+scalars (`"hello"`, `" "`, `true`, `null`); empty keys; `{}` and `[]`
+at the top and nested; booleans, `null` and integers at the 64-bit
+limits; non-ASCII text and surrogate pairs (`😀`); control
+characters, backslashes and Unicode blanks (` `, `　`) at
+either end of keys and values; values whose `key: value` is exactly
+`cols − 2`, `cols − 1` and `cols` wide, and whose key leaves exactly
+`MIN_VALUE` columns and one fewer; a value so long that at 16 × 4 the
+guided reading's page counter fills the header (no room for the
+branch).
 
 **The grids.** 22 × 11 (the Pi: 240 × 240 at the 18-pixel font); the
 kit's display is also 240 × 240, so with the same font issue 72 gets the
@@ -218,20 +305,44 @@ simulator).
 comparing the outcome, `remaining`, and the whole screen (header, every
 row's text, its selected, pending and waived marks):
 
-- *every level*: on each row the cursor stops at, Open; a value is paged
-  down to its last page and back up, then Back; a group is entered and
-  walked the same way, then Back; then #5 twice (accept, undo) where the
-  row is pending; held Up and Down to both ends and one wrapping press;
-- *the guided reading*: `first_unread` and `advance_unread` until
-  nothing is left;
-- *random walks*: 1,000 events per input and grid from a fixed seed. A
-  walk that undoes an accepted branch inside another accepted branch
-  stops there (difference 1) and is counted.
+- *every level*, on each row the cursor stops at, in this order:
+  1. #5 twice (accept, undo) when the row is pending, before anything
+     reads it;
+  2. Open. A value: paged down to its last page with Down, back to the
+     first with Up, down again with `DownHeld` and up with `UpHeld`,
+     then Back. A group whose name is not cut: entered, its level walked
+     the same way, then Back. A group whose name is cut (every 56-digit
+     policy under `assets` and `mint`): Open shows the name, and Open
+     again enters. When the name spans pages, the second Open comes on
+     its first page, entering before the name was read to its end; the
+     row is then visited again after Back, the name paged to its last
+     page, and Open enters;
+  3. after the rows: held Up and Down to both ends, and one wrapping
+     press each way;
+- *the ends of a review*, each on its own fresh review: Reject from the
+  first level and from a value's page (`Rejected`); after the whole walk,
+  #5 with nothing left (`Confirmed`, header `done`); and on a review
+  where every pending branch was accepted, #5 with nothing left
+  (`Confirmed`, header `N waived`);
+- *the guided reading* (`first_unread`, `unread_view`, `advance_unread`
+  until nothing is left), on a fresh review, and on one partly read and
+  with a branch accepted: the walk above stopped after its first half
+  of the rows, with the first pending row there accepted;
+- *random walks*: 1,000 events per input and grid from a fixed seed,
+  over every event but Reject (which ends a walk, and is covered
+  above). A walk stops, and is counted, at the first #5 that undoes an
+  accepted entry that has an accepted ancestor or an accepted
+  descendant (differences 1 and 2); the two cases are pinned by their
+  own tests instead.
 
 **Refusals.** Every review text, truncated at every byte for texts up
 to 2 KB and mutated at 1,000 seeded positions otherwise, plus hand-made
-cases (depth 127 and 128, `1e400`, lone surrogates, control characters,
-trailing characters): the model refuses exactly when `serde_json` does.
+cases for each rule under [Refusals](#refusals) (depth 127 and 128,
+lone and reversed surrogates, a leading byte-order mark, control
+characters, trailing characters, every malformed number form): the model
+refuses exactly when `serde_json` does, except for numbers outside a
+64-bit float's range, which the model accepts (difference 5, with
+`1e400` and `1.7976931348623158e308` as its cases).
 
 **No heap.** A test binary with a counting allocator builds the review,
 runs the walks and draws every screen into a fixed buffer: 0
@@ -266,7 +377,7 @@ text), and every `serde_json` parse made only to feed the review.
 | `crates/review-model` | new; workspace member |
 | `signer-core` | `View` and `Row` move to `screen.rs` with the `Screen` sink that builds them; `session.rs` holds the new `Review`; re-exports |
 | `signer-hal` | `show_lines` takes plain text lines instead of `DisplayLine` (its only users are the simulator's PIN prompt and the Pi's forwarding, which draw key-less, indent-0 lines, so they draw the same); re-exports. **Not in the brief's owned files: approval asked here** |
-| `signer-pi` | `flow.rs`, `key_trial/preprod.rs`, `bin/demo.rs`: text to the model, bits in a `Vec`; `layout.rs` `wrap_lines` on plain lines |
+| `signer-pi` | `flow.rs`, `key_trial/preprod.rs`, `bin/demo.rs`: text to the model, bits in a `Vec`; `layout.rs` `wrap_lines` on plain lines; `display.rs` and `bin/signer-pi.rs` (line 81), which forward `show_lines` |
 | `signer-sim` | `flow.rs`, `main.rs`, `display.rs`: the same |
 | `firmware/stm32-decoder` | the board run above |
 
