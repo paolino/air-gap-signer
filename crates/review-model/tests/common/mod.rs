@@ -317,7 +317,10 @@ pub fn compare(name: &str, text: &str, cols: usize, rows: usize) -> (u64, bool) 
         rows,
         &mut bits,
         seed(name),
-        1_000,
+        review_model::walk::Limits {
+            random_events: 1_000,
+            guided_pages: u32::MAX,
+        },
         &mut compare,
     )
     .unwrap_or_else(|e| panic!("{name} at {cols}x{rows}: refused: {e}"));

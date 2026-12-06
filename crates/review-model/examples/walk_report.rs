@@ -14,7 +14,6 @@ use review_model::walk::{every_scenario, Bytes, Only, Scenario, Transcript};
 /// kit's 30 x 15.
 const GRIDS: [(usize, usize); 2] = [(22, 11), (30, 15)];
 const PAGES_MAX: usize = 64 * 1024;
-const RANDOM_EVENTS: u32 = 1_000;
 
 struct Digest32 {
     hasher: Blake2b<U32>,
@@ -73,7 +72,7 @@ fn main() {
                 rows,
                 &mut bits,
                 seed(name),
-                RANDOM_EVENTS,
+                review_model::walk::BOARD,
                 &mut Transcript { out: &mut digest },
             )
             .expect("a decoder review is reviewable");
@@ -91,7 +90,7 @@ fn main() {
                 rows,
                 &mut bits,
                 seed(name),
-                RANDOM_EVENTS,
+                review_model::walk::BOARD,
                 &mut Only::new(Scenario::Full, &mut Transcript { out: &mut pages }),
             )
             .expect("reviewable");

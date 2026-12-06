@@ -107,7 +107,18 @@ fn run(text: &str, keep: bool) -> (u64, u64) {
     };
     let mut result = Ok(Default::default());
     let count = allocations(|| {
-        result = every_scenario(text, 22, 11, &mut bits, 7, 1_000, &mut draw);
+        result = every_scenario(
+            text,
+            22,
+            11,
+            &mut bits,
+            7,
+            review_model::walk::Limits {
+                random_events: 1_000,
+                guided_pages: u32::MAX,
+            },
+            &mut draw,
+        );
     });
     let tally = result.unwrap_or_else(|e| panic!("refused: {e}"));
     assert_eq!(tally.steps, draw.steps);

@@ -57,6 +57,24 @@ pub struct Tally {
     pub random_stopped: bool,
 }
 
+/// How long the open-ended scenarios run.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Limits {
+    /// Presses of the random walk.
+    pub random_events: u32,
+    /// Pages of each guided reading, at most.
+    pub guided_pages: u32,
+}
+
+/// The limits the board runs with, and the host report it is compared
+/// with: the guided reading finds each page's entry from the start of the
+/// text, so all of it, twice, would take the board hours on the largest
+/// reviews. The equivalence test reads every page.
+pub const BOARD: Limits = Limits {
+    random_events: 1_000,
+    guided_pages: 200,
+};
+
 /// Run every [`Scenario`] on `text`, each on a fresh review.
 pub fn every_scenario(
     text: &str,
@@ -64,7 +82,7 @@ pub fn every_scenario(
     rows: usize,
     bits: &mut [u8],
     seed: u64,
-    random_events: u32,
+    limits: Limits,
     observer: &mut impl Observer,
 ) -> Result<Tally, ReviewError> {
     let mut d = Driver {
@@ -114,15 +132,15 @@ pub fn every_scenario(
                 }
                 d.press(&mut r, Confirm);
             }
-            Scenario::Guided => d.guided(&mut r),
+            Scenario::Guided => d.guided(&mut r, limits.guided_pages),
             Scenario::PartlyThenGuided => {
                 let half = (r.stops_in_level() / 2).max(1);
                 d.level(&mut r, Some(half), &mut true);
-                d.guided(&mut r);
+                d.guided(&mut r, limits.guided_pages);
             }
             Scenario::Random => {
                 let mut x = seed | 1;
-                for _ in 0..random_events {
+                for _ in 0..limits.random_events {
                     x ^= x << 13;
                     x ^= x >> 7;
                     x ^= x << 17;
@@ -161,11 +179,12 @@ impl<O: Observer> Driver<'_, O> {
         self.step(r, Step::Press(event), outcome, None);
     }
 
-    fn guided(&mut self, r: &mut Review) {
+    fn guided(&mut self, r: &mut Review, pages: u32) {
         self.observer.before(Step::FirstUnread);
         let mut page = r.first_unread();
         self.step(r, Step::FirstUnread, Outcome::Continue, page.as_ref());
-        while let Some(p) = page {
+        for _ in 0..pages {
+            let Some(p) = page else { break };
             self.observer.before(Step::AdvanceUnread);
             page = r.advance_unread(p);
             self.step(r, Step::AdvanceUnread, Outcome::Continue, page.as_ref());
