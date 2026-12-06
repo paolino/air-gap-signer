@@ -3,6 +3,8 @@
 //! accepted and undone, every group entered, the guided reading, the ends
 //! of a review, and seeded random presses.
 
+use core::fmt::Write as _;
+
 use crate::{ButtonEvent, Outcome, Review, ReviewError, UnreadPage};
 
 /// One run on a fresh review.
@@ -39,6 +41,8 @@ pub enum Step {
 pub trait Observer {
     /// A fresh review starts.
     fn start(&mut self, scenario: Scenario);
+    /// Just before `step` is applied (to time it).
+    fn before(&mut self, _step: Step) {}
     /// After `step`; `review` is in its new state. `unread` is the guided
     /// reading's page after `FirstUnread` and `AdvanceUnread`.
     fn after(&mut self, review: &Review, step: Step, outcome: Outcome, unread: Option<&UnreadPage>);
@@ -152,14 +156,17 @@ impl<O: Observer> Driver<'_, O> {
     }
 
     fn press(&mut self, r: &mut Review, event: ButtonEvent) {
+        self.observer.before(Step::Press(event));
         let outcome = r.handle(event);
         self.step(r, Step::Press(event), outcome, None);
     }
 
     fn guided(&mut self, r: &mut Review) {
+        self.observer.before(Step::FirstUnread);
         let mut page = r.first_unread();
         self.step(r, Step::FirstUnread, Outcome::Continue, page.as_ref());
         while let Some(p) = page {
+            self.observer.before(Step::AdvanceUnread);
             page = r.advance_unread(p);
             self.step(r, Step::AdvanceUnread, Outcome::Continue, page.as_ref());
         }
@@ -269,5 +276,124 @@ impl<O: Observer> Driver<'_, O> {
             self.press(r, UpHeld);
         }
         self.press(r, UpHeld);
+    }
+}
+
+/// Takes the bytes of a [`Transcript`].
+pub trait Bytes {
+    fn bytes(&mut self, b: &[u8]);
+}
+
+/// Writes every scenario, step and screen of a walk as lines of text, the
+/// same on the host and on the board, so that the two compare by digest
+/// or by `diff`:
+///
+/// ```text
+/// SCENARIO Full
+/// STEP Press(Down) Continue left=3
+/// Overview
+/// H|REVIEW          3 left
+/// R s..|fee: 0.170000 ADA
+/// ```
+///
+/// A row's marks are `s` selected, `p` pending, `w` waived, `.` for each
+/// one unset; a page of a value in full is `Detail` with rows `R ...|`.
+pub struct Transcript<'a, B: Bytes> {
+    pub out: &'a mut B,
+}
+
+impl<B: Bytes> core::fmt::Write for Transcript<'_, B> {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        self.out.bytes(s.as_bytes());
+        Ok(())
+    }
+}
+
+impl<B: Bytes> Observer for Transcript<'_, B> {
+    fn start(&mut self, scenario: Scenario) {
+        let _ = writeln!(self, "SCENARIO {scenario:?}");
+    }
+
+    fn after(
+        &mut self,
+        review: &Review,
+        step: Step,
+        outcome: Outcome,
+        unread: Option<&UnreadPage>,
+    ) {
+        let _ = writeln!(
+            self,
+            "STEP {step:?} {outcome:?} left={}",
+            review.remaining()
+        );
+        match unread {
+            Some(page) => review.unread_view(page, self),
+            None => review.view(self),
+        }
+    }
+}
+
+impl<B: Bytes> crate::Screen for Transcript<'_, B> {
+    fn begin(&mut self, kind: crate::ScreenKind) {
+        let _ = writeln!(self, "{kind:?}");
+    }
+    fn begin_row(&mut self, m: crate::RowMarks) {
+        if m.header {
+            self.out.bytes(b"H|");
+        } else {
+            let mark = |on: bool, c: u8| if on { c } else { b'.' };
+            self.out.bytes(&[
+                b'R',
+                b' ',
+                mark(m.selected, b's'),
+                mark(m.pending, b'p'),
+                mark(m.waived, b'w'),
+                b'|',
+            ]);
+        }
+    }
+    fn text(&mut self, piece: &str) {
+        self.out.bytes(piece.as_bytes());
+    }
+    fn end_row(&mut self) {
+        self.out.bytes(b"\n");
+    }
+}
+
+/// Passes on only the steps of one scenario.
+pub struct Only<'a, O: Observer> {
+    pub scenario: Scenario,
+    pub inner: &'a mut O,
+    current: Option<Scenario>,
+}
+
+impl<'a, O: Observer> Only<'a, O> {
+    pub fn new(scenario: Scenario, inner: &'a mut O) -> Self {
+        Self {
+            scenario,
+            inner,
+            current: None,
+        }
+    }
+}
+
+impl<O: Observer> Observer for Only<'_, O> {
+    fn start(&mut self, scenario: Scenario) {
+        self.current = Some(scenario);
+        if scenario == self.scenario {
+            self.inner.start(scenario);
+        }
+    }
+
+    fn after(
+        &mut self,
+        review: &Review,
+        step: Step,
+        outcome: Outcome,
+        unread: Option<&UnreadPage>,
+    ) {
+        if self.current == Some(self.scenario) {
+            self.inner.after(review, step, outcome, unread);
+        }
     }
 }

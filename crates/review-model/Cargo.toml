@@ -16,3 +16,5 @@ walk = []
 review-model = { path = ".", features = ["walk"] }
 cardano-tx = { path = "../../interpreters/cardano-tx" }
 serde_json.workspace = true
+blake2.workspace = true
+hex.workspace = true
