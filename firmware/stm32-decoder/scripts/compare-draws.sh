@@ -4,7 +4,8 @@
 # read-back controls, and for each input the digest of every screen read
 # back from the controller's memory against the digest of the same screens
 # drawn on the host by review_display::draw_band. Every screen must have
-# read back with 0 mismatches, 0 characters dropped, 0 allocations.
+# read back with 0 mismatches, 0 characters dropped, 0 allocations, and
+# been written ahead of the panel's refresh (0 crossings).
 #
 #   compare-draws.sh <report.log> [inputs list]
 #
@@ -26,6 +27,7 @@ sed -E 's/^[0-9:.]+: //' "$report" | tr -d '\r' >"$tmp/report"
 grep -qx DONE "$tmp/report" || fail "the report does not end with DONE"
 
 # The controller's start-up state.
+grep -qE '^REFRESH at_blanking=' "$tmp/report" || fail "no REFRESH line: the tearing signal was not measured"
 lcd=$(grep -E '^LCD ' "$tmp/report") || fail "no LCD line"
 for field in id power access format image; do
   got=$(grep -oE " $field=0x[0-9a-f]+" <<<"$lcd" | cut -d= -f2)
@@ -44,6 +46,10 @@ control 'changed-pixel x=100 y=100' | grep -q ' mismatches=1 rows=100..100 first
   fail "CONTROL changed-pixel: $(control 'changed-pixel')"
 control 'missing-band rows=216..239' | grep -q ' mismatches=5760 rows=216..239 ' ||
   fail "CONTROL missing-band: $(control 'missing-band')"
+control in-blanking | grep -qE ' tear_crossings=0 .* no_signal=false' ||
+  fail "CONTROL in-blanking: $(control in-blanking)"
+control from-refresh-start | grep -qE ' tear_crossings=[1-9][0-9]* .* no_signal=false' ||
+  fail "CONTROL from-refresh-start: $(control from-refresh-start)"
 
 # The screens: the board's digests of what it read back, the host's of
 # what it drew.
@@ -54,8 +60,8 @@ if ! diff -u --label host "$tmp/host-draws" --label board "$tmp/board-draws" >&2
   fail "DIFFERENT draws"
 fi
 if grep -E '^DRAW .* mismatches=' "$tmp/report" |
-  grep -vE ' mismatches=0 dropped=0 .* allocations=0 first=none$' >&2; then
-  fail "MISMATCHED, DROPPED OR ALLOCATED"
+  grep -vE ' mismatches=0 dropped=0 .* tear_crossings=0 .* no_signal=0 .* allocations=0 first=none$' >&2; then
+  fail "MISMATCHED, DROPPED, TORN OR ALLOCATED"
 fi
 
 draws=$(grep -vc ' refused$' "$tmp/board-draws" || true)
@@ -63,5 +69,6 @@ screens=$(grep -oE ' screens=[0-9]+' "$tmp/board-draws" | cut -d= -f2 | awk '{s 
 most() { grep -oE "$1=[0-9]+" "$tmp/report" | cut -d= -f2 | sort -n | tail -1; }
 draw=$(most slowest_draw_cycles)
 press=$(most slowest_press_and_draw_cycles)
+margin=$(grep -oE 'tear_min_margin_rows=-?[0-9]+' "$tmp/report" | cut -d= -f2 | sort -n | head -1)
 stack=$(grep -E '^DRAW ' "$tmp/report" | grep -oE 'stack_bytes=[0-9]+' | cut -d= -f2 | sort -n | tail -1)
-echo "IDENTICAL: $draws inputs, $screens screens read back from the controller equal to the host's drawing; slowest page drawn $draw cycles; slowest press with its drawing $press cycles; deepest stack $stack bytes"
+echo "IDENTICAL: $draws inputs, $screens screens read back from the controller equal to the host's drawing; slowest page drawn $draw cycles; slowest press with its drawing $press cycles; no page torn, smallest margin $margin rows; deepest stack $stack bytes"

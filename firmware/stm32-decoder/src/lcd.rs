@@ -53,7 +53,7 @@ pub struct Status {
     pub id: u8,
     /// `0x0A`: booster on, sleep out, normal mode, display on: `0x9C`.
     pub power: u8,
-    /// `0x0B`: the memory access order sent, `0x60`.
+    /// `0x0B`: the memory access order sent, `0x00`.
     pub access: u8,
     /// `0x0C`: 16 bits per pixel on the bus, `0x05`: the controller reads
     /// the unused RGB interface's bits as 0 although `0x55` was written
@@ -67,7 +67,7 @@ impl Status {
     pub const EXPECTED: Status = Status {
         id: 0x85,
         power: 0x9c,
-        access: 0x60,
+        access: 0x00,
         format: 0x05,
         image: 0x20,
     };
@@ -175,6 +175,8 @@ pub fn init() -> Status {
         alternate(GPIOE, pin, 12, false);
     }
     alternate(GPIOF, 0, 12, false);
+    // The tearing signal, PD3, an input.
+    modify32(GPIOD, 0b11 << 6, 0);
 
     device_region();
     write32(FMC_BTR1, READ_TIMING);
@@ -211,7 +213,10 @@ pub fn init() -> Status {
     delay_ms(200);
     command(0x11); // sleep out
     delay_ms(120);
-    command_with(0x36, &[0x60]); // memory access order
+    // The memory's own order: the host's rows are memory rows, which the
+    // panel refreshes in turn (ST7789V figure 33; ST sends 0x60, the
+    // picture turned 90° clockwise).
+    command_with(0x36, &[0x00]);
     command_with(0x3a, &[0x55]); // 16 bits per pixel
     command(0x21); // inversion on
     command_with(0x2a, &[0, 0, 0, 239]);
@@ -236,7 +241,7 @@ pub fn init() -> Status {
             0xd0, 0x08, 0x10, 0x08, 0x06, 0x06, 0x39, 0x44, 0x51, 0x0b, 0x16, 0x14, 0x2f, 0x31,
         ],
     );
-    command_with(0x35, &[0x01]); // tearing signal on
+    command_with(0x35, &[0x00]); // tearing signal on, blanking only
     command(0x29); // display on
     command(0x11); // sleep out, as ST's DisplayOn
     delay_ms(10);
@@ -318,4 +323,96 @@ pub fn read_frame(mut f: impl FnMut(usize, u16)) {
     }
     after_reads();
     command_with(0x3a, &[0x55]);
+}
+
+/// The tearing signal, PD3: high while the panel is in vertical blanking
+/// (`TEON` parameter 0).
+pub fn blanking() -> bool {
+    read32(GPIOD + 0x10) & (1 << 3) != 0
+}
+
+/// Wait until the tearing signal goes to `level` from the other level;
+/// `false` if it did not within `limit` cycles.
+fn wait_level(level: bool, limit: u32) -> bool {
+    let start = cortex_m::peripheral::DWT::cycle_count();
+    let mut other = false;
+    loop {
+        let b = blanking();
+        if b != level {
+            other = true;
+        } else if other {
+            return true;
+        }
+        if cortex_m::peripheral::DWT::cycle_count().wrapping_sub(start) > limit {
+            return false;
+        }
+    }
+}
+
+/// The line the panel refreshes now, counted from the first line of
+/// vertical sync (`GSCAN`, ST7789V 9.1.36).
+pub fn scan_line() -> u16 {
+    command(0x45);
+    let _ = read();
+    let hi = read() as u8;
+    let lo = read() as u8;
+    after_reads();
+    u16::from_be_bytes([hi, lo])
+}
+
+/// The panel's refresh, measured at start-up.
+#[derive(Debug, Clone, Copy)]
+pub struct Refresh {
+    /// The line counter when the tearing signal rises (blanking starts).
+    pub at_blanking: u16,
+    /// The line counter when it falls: memory row 0 is refreshed then.
+    pub first_visible: u16,
+    /// The largest line counter seen over a frame.
+    pub last_line: u16,
+    /// Cycles from one rise to the next, and from a rise to the fall.
+    pub frame_cycles: u32,
+    pub blank_cycles: u32,
+}
+
+/// Two frames at least, at 60 Hz, in cycles: the longest a wait for the
+/// tearing signal may take.
+const TWO_FRAMES: u32 = crate::clock::HZ / 30;
+
+/// Measure the refresh over one frame; `None` if the tearing signal does
+/// not toggle.
+pub fn calibrate() -> Option<Refresh> {
+    use cortex_m::peripheral::DWT;
+    if !wait_level(true, TWO_FRAMES) {
+        return None;
+    }
+    let rise = DWT::cycle_count();
+    let at_blanking = scan_line();
+    if !wait_level(false, TWO_FRAMES) {
+        return None;
+    }
+    let fall = DWT::cycle_count();
+    let first_visible = scan_line();
+    let mut last_line = first_visible;
+    while !blanking() {
+        last_line = last_line.max(scan_line());
+        if DWT::cycle_count().wrapping_sub(rise) > TWO_FRAMES {
+            return None;
+        }
+    }
+    let next = DWT::cycle_count();
+    Some(Refresh {
+        at_blanking,
+        first_visible,
+        last_line,
+        frame_cycles: next.wrapping_sub(rise),
+        blank_cycles: fall.wrapping_sub(rise),
+    })
+}
+
+/// Wait for vertical blanking to start (`blanking`) or to end: the cycles
+/// waited, or `None` if the tearing signal did not change within two frames.
+pub fn wait_edge(blanking: bool) -> Option<u32> {
+    let start = cortex_m::peripheral::DWT::cycle_count();
+    wait_level(blanking, TWO_FRAMES)
+        .then(|| cortex_m::peripheral::DWT::cycle_count().wrapping_sub(start))
 }

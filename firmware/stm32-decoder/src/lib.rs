@@ -72,10 +72,55 @@ impl cardano_tx::Sink for TextSink<'_> {
 /// The band of pixel rows drawn at a time.
 pub type Band = [u16; review_display::WIDTH * review_display::BAND_ROWS];
 
-/// Draw `page` on the panel band by band, each band in its own window;
-/// `skip` leaves one band out (a control).
-pub fn draw_page(page: &review_display::Page, band: &mut Band, skip: Option<usize>) {
+/// How a page's write met the panel's refresh.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Tear {
+    /// Bands whose first row the refresh had reached before the band was
+    /// written (or a write that outlasted the frame's visible part).
+    pub crossings: u32,
+    /// The smallest distance, in rows, between a band's first row and the
+    /// row the refresh was on when that band was written.
+    pub min_margin: i32,
+    /// Cycles waited for blanking to start.
+    pub waited: u32,
+    /// The tearing signal did not rise: the page was written untimed.
+    pub no_signal: bool,
+}
+
+/// Draw `page` on the panel band by band, each band in its own window,
+/// starting when vertical blanking starts so the write stays ahead of the
+/// refresh, which runs down the same rows (memory access order `0x00`);
+/// after each band, the refresh's line read back and compared with the
+/// band's first row. `skip` leaves one band out (a control).
+pub fn draw_page(
+    page: &review_display::Page,
+    band: &mut Band,
+    skip: Option<usize>,
+    refresh: &lcd::Refresh,
+) -> Tear {
+    draw_page_from(page, band, skip, refresh, true)
+}
+
+/// [`draw_page`], started when blanking starts or, as a control that must
+/// tear, when it ends and the refresh starts down the rows.
+pub fn draw_page_from(
+    page: &review_display::Page,
+    band: &mut Band,
+    skip: Option<usize>,
+    refresh: &lcd::Refresh,
+    at_blanking: bool,
+) -> Tear {
+    use cortex_m::peripheral::DWT;
     use review_display::{draw_band, BAND_ROWS, HEIGHT, WIDTH};
+    let mut tear = Tear {
+        min_margin: i32::MAX,
+        ..Tear::default()
+    };
+    match lcd::wait_edge(at_blanking) {
+        Some(w) => tear.waited = w,
+        None => tear.no_signal = true,
+    }
+    let start = DWT::cycle_count();
     for (k, y0) in (0..HEIGHT).step_by(BAND_ROWS).enumerate() {
         let rows = BAND_ROWS.min(HEIGHT - y0);
         let b = &mut band[..rows * WIDTH];
@@ -83,5 +128,19 @@ pub fn draw_page(page: &review_display::Page, band: &mut Band, skip: Option<usiz
         if Some(k) != skip {
             lcd::write_rows(y0, b);
         }
+        let line = lcd::scan_line();
+        let elapsed = DWT::cycle_count().wrapping_sub(start);
+        // The row being refreshed, or -1 while still in blanking.
+        let row = if line >= refresh.first_visible && line <= refresh.last_line {
+            i32::from(line - refresh.first_visible)
+        } else {
+            -1
+        };
+        let margin = y0 as i32 - row;
+        tear.min_margin = tear.min_margin.min(margin);
+        if margin <= 0 || elapsed >= refresh.frame_cycles - refresh.blank_cycles {
+            tear.crossings += 1;
+        }
     }
+    tear
 }
