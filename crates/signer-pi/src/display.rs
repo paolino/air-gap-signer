@@ -90,7 +90,7 @@ pub struct FbDisplay {
 impl FbDisplay {
     /// Open an existing framebuffer `device` (never creating a file) and
     /// check its geometry under `sysfs`. `px` is the font size; 18 gives
-    /// 22 columns and 11 rows.
+    /// 21 columns and 11 rows.
     pub fn open(sysfs: &Path, device: &Path, px: f32) -> Result<Self, HalError> {
         if !(8.0..=60.0).contains(&px) {
             return Err(HalError::Display(format!(
