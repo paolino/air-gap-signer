@@ -200,8 +200,9 @@ most `k · L` byte steps for a fixed `k`:
   on screen are siblings or their children, so together at most twice
   the level;
 - accepting or undoing reads the branch, to keep the count left;
-- whether a row is too long stops reading as soon as it knows; a value's
-  page is written from one reading of the value; a string of printable
+- whether a row is too long stops counting as soon as it knows (it still
+  finds the end of each string it reads, so the cost stays linear in
+  the string); a value's page is written from one reading of the value; a string of printable
   ASCII with no escape (hex, addresses) is cut and paged by slicing its
   bytes;
 - a press of the guided reading reads the text up to the next entry
@@ -496,13 +497,13 @@ The Pi's native Cardano path turns `cardano_tx::conway_preview`'s value
 back into text with `serde_json::to_string` (decided: a text-returning
 `conway_preview` is not this ticket's).
 
-Pages this change makes stale and this ticket does not own:
-`docs/dev/streaming-decoder.md` ("How the Pi consumes it" names
-`json_to_lines`) and `docs/dev/phases.md` (`signer-core/display.rs`).
+`docs/dev/streaming-decoder.md` ("How the Pi consumes it") and
+`docs/dev/phases.md` now name the shared model.
 
 ## Not verified
 
-- The 100 ms target on the 8 largest reviews: missed at 64 MHz
+- The 100 ms target on the 10 walks over it, all on the largest built
+  reviews: missed at 64 MHz
   ([Time per press](#time-per-press)); a faster clock was not tried.
 - On the board the guided readings are bounded to 200 pages and the
   random walks to 1,000 presses; the host's equivalence test reads every
@@ -511,3 +512,6 @@ Pages this change makes stale and this ticket does not own:
   row, page and group of every input, and the random walks cover orders
   of presses the fixed walks do not.
 - No display was driven: the screens are text (issue 72).
+- A key long enough to span pages is read once per row of its page,
+  where a long value is read once per page: linear for a fixed screen,
+  and Cardano keys are short; not measured.
