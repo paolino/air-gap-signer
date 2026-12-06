@@ -378,10 +378,31 @@ pub struct Refresh {
 }
 
 impl Refresh {
-    /// Lines the refresh has run since the rise, from a counter value.
-    pub fn elapsed(&self, line: u16) -> u16 {
+    /// The memory row the refresh is on, from a counter value: row 0 at the
+    /// signal's fall; rows 240 and up are not shown, then come the porches.
+    pub fn row(&self, line: u16) -> u16 {
         let t = u32::from(self.total_lines);
-        ((u32::from(line) + t - u32::from(self.te_rise) % t) % t) as u16
+        ((u32::from(line) + t - u32::from(self.te_fall) % t) % t) as u16
+    }
+}
+
+/// Wait until the refresh passes the last shown row, 239: the counter's
+/// row goes from below 240 to 240 or more. The cycles waited, or `None`
+/// within two frames.
+pub fn wait_past_shown_rows(refresh: &Refresh) -> Option<u32> {
+    use cortex_m::peripheral::DWT;
+    let start = DWT::cycle_count();
+    let mut below = false;
+    loop {
+        let shown = refresh.row(scan_line()) < 240;
+        if shown {
+            below = true;
+        } else if below {
+            return Some(DWT::cycle_count().wrapping_sub(start));
+        }
+        if DWT::cycle_count().wrapping_sub(start) > TWO_FRAMES {
+            return None;
+        }
     }
 }
 

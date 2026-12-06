@@ -46,8 +46,10 @@ control 'changed-pixel x=100 y=100' | grep -q ' mismatches=1 rows=100..100 first
   fail "CONTROL changed-pixel: $(control 'changed-pixel')"
 control 'missing-band rows=216..239' | grep -q ' mismatches=5760 rows=216..239 ' ||
   fail "CONTROL missing-band: $(control 'missing-band')"
-control in-blanking | grep -qE ' tear_crossings=0 .* no_signal=false' ||
-  fail "CONTROL in-blanking: $(control in-blanking)"
+control after-row-239 | grep -qE ' tear_crossings=0 .* no_signal=false' ||
+  fail "CONTROL after-row-239: $(control after-row-239)"
+control at-rise | grep -qE ' tear_crossings=[1-9][0-9]* .* no_signal=false' ||
+  fail "CONTROL at-rise: $(control at-rise)"
 control late | grep -qE ' tear_crossings=[1-9][0-9]* .* no_signal=false' ||
   fail "CONTROL late: $(control late)"
 

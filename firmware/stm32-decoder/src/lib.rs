@@ -76,42 +76,52 @@ pub type Band = [u16; review_display::WIDTH * review_display::BAND_ROWS];
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Tear {
     /// Bands the refresh reached before they were written, or written more
-    /// than half a frame after the rise (where the line count could alias).
+    /// than half a frame after the start (where the line count could alias).
     pub crossings: u32,
     /// The smallest margin, in lines, between the refresh and a band's
     /// first row when the band was written.
     pub min_margin: i32,
-    /// Cycles waited for blanking to start.
+    /// Cycles waited before the write started.
     pub waited: u32,
-    /// The tearing signal did not rise: the page was written untimed.
+    /// The wait timed out: the page was written untimed.
     pub no_signal: bool,
 }
 
 /// When a page's write starts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Start {
-    /// As blanking starts: the product's way.
-    Blanking,
-    /// 3 ms after the refresh starts down the rows: a control that must
-    /// cross it.
+    /// As the refresh passes the last shown row, 239: the product's way;
+    /// it reaches row 0 again about 82 lines (4 ms) later.
+    PastShownRows,
+    /// As the tearing signal rises, 2 lines before row 0: a control that
+    /// must cross the refresh in band 0.
+    AtRise,
+    /// 3 ms after the signal falls, the refresh near row 60: a control
+    /// that must cross it.
     Late,
 }
 
 /// Draw `page` on the panel band by band, each band in its own window,
-/// from the start of vertical blanking, so the write stays ahead of the
-/// refresh, which runs down the same rows (memory access order `0x00`).
-/// After each band, the refresh's line is read and the band's margin
-/// computed. `skip` leaves one band out (a control).
+/// starting as the refresh passes the last shown row, so the write stays
+/// ahead of it down the same rows (memory access order `0x00`). After each
+/// band the refresh's row is read and the band's margin computed. `skip`
+/// leaves one band out (a control).
 pub fn draw_page(
     page: &review_display::Page,
     band: &mut Band,
     skip: Option<usize>,
     refresh: &lcd::Refresh,
 ) -> Tear {
-    draw_page_from(page, band, skip, refresh, Start::Blanking)
+    draw_page_from(page, band, skip, refresh, Start::PastShownRows)
 }
 
 /// [`draw_page`], started as `start` says.
+///
+/// From the row `row0` the refresh is on when the write starts, it next
+/// reaches band `k` (rows `24k ..`) after `d = (24k − row0) mod
+/// total_lines` lines, or at once if `row0` is inside the band. Band `k`
+/// is tear-free if fewer than `d` lines have passed when it is written:
+/// the margin is `d` minus the lines passed.
 pub fn draw_page_from(
     page: &review_display::Page,
     band: &mut Band,
@@ -125,15 +135,22 @@ pub fn draw_page_from(
         min_margin: i32::MAX,
         ..Tear::default()
     };
-    match lcd::wait_edge(true) {
+    let waited = match start {
+        Start::PastShownRows => lcd::wait_past_shown_rows(refresh),
+        Start::AtRise => lcd::wait_edge(true),
+        Start::Late => lcd::wait_edge(true).and_then(|_| {
+            let w = lcd::wait_edge(false);
+            spin(3 * clock::HZ / 1000);
+            w
+        }),
+    };
+    match waited {
         Some(w) => tear.waited = w,
         None => tear.no_signal = true,
     }
-    let rise = DWT::cycle_count();
-    if start == Start::Late {
-        let _ = lcd::wait_edge(false);
-        spin(3 * clock::HZ / 1000);
-    }
+    let t0 = DWT::cycle_count();
+    let total = i32::from(refresh.total_lines);
+    let row0 = i32::from(refresh.row(lcd::scan_line()));
     for (k, y0) in (0..HEIGHT).step_by(BAND_ROWS).enumerate() {
         let rows = BAND_ROWS.min(HEIGHT - y0);
         let b = &mut band[..rows * WIDTH];
@@ -141,11 +158,16 @@ pub fn draw_page_from(
         if Some(k) != skip {
             lcd::write_rows(y0, b);
         }
-        let elapsed = refresh.elapsed(lcd::scan_line());
-        let same_frame = DWT::cycle_count().wrapping_sub(rise) < refresh.frame_cycles / 2;
-        // The refresh reaches row y0 when `blank + y0` lines have run
-        // since the rise.
-        let margin = i32::from(refresh.blank) + y0 as i32 - i32::from(elapsed);
+        let row = i32::from(refresh.row(lcd::scan_line()));
+        let same_frame = DWT::cycle_count().wrapping_sub(t0) < refresh.frame_cycles / 2;
+        let first = y0 as i32;
+        let until_band = if (first..first + rows as i32).contains(&row0) {
+            0
+        } else {
+            (first - row0).rem_euclid(total)
+        };
+        let passed = (row - row0).rem_euclid(total);
+        let margin = until_band - passed;
         tear.min_margin = tear.min_margin.min(margin);
         if margin <= 0 || !same_frame {
             tear.crossings += 1;

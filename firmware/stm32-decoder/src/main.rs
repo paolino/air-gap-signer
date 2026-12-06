@@ -457,10 +457,14 @@ fn controls(
         );
         print_first(c.first);
     }
-    // The tearing measurement: a page written from the start of blanking
-    // must not cross the refresh; one written 3 ms after the refresh
-    // started down the rows must.
-    for (label, start) in [("in-blanking", Start::Blanking), ("late", Start::Late)] {
+    // The tearing measurement: a page written as the refresh passes the
+    // last shown row must not cross it; one written as the tearing signal
+    // rises, 2 lines before row 0, and one 3 ms into the shown rows must.
+    for (label, start) in [
+        ("after-row-239", Start::PastShownRows),
+        ("at-rise", Start::AtRise),
+        ("late", Start::Late),
+    ] {
         let tear = draw_page_from(&page, band, None, refresh, start);
         rprintln!(
             "CONTROL {} name={} tear_crossings={} tear_min_margin_rows={} no_signal={}",

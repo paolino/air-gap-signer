@@ -579,17 +579,22 @@ So **a page's write starts when the refresh passes row 239**: the firmware
 reads the counter until the refresh's row, `row = (line − te_fall) mod
 total_lines`, goes from below 240 to 240 or more (the tearing signal
 still calibrates `te_fall` and `total_lines`, and still proves the
-counter alive). After band `k` it reads `row` again; the refresh has
-**wrapped** to the next frame if `row` is below the row it started at.
-Band `k` is tear-free if the refresh has not wrapped (margin
-`total_lines − row + 24k` lines), or has wrapped and is still above the
-band's first row, `row < 24k` (margin `24k − row`); and only within half
-a frame's cycles of the start, so no lap can alias. A page written from
-the rise, as before, crosses in band 0; the late page (3 ms after the
-fall, the refresh near row 60) crosses from band 0 to 2 at least; both
-stay as controls, the first renamed `at-rise` and expected to cross,
-`compare-draws.sh` requiring crossings on both and none on the pages of
-the walks and the in-order control `after-row-239`.
+counter alive). **The tear-free condition, for any start**: from the row
+`row0` the refresh is on when the write starts, it next reaches band `k`
+(rows `24k` to `24k + 23`) after `d = (24k − row0) mod total_lines`
+lines, or at once if `row0` is inside the band. After band `k` is written
+the firmware reads the row again: `passed = (row − row0) mod
+total_lines` lines have gone by, counted only within half a frame's
+cycles of the start so no lap can alias (otherwise a crossing). Band `k`
+is tear-free if `passed < d`, with a margin of `d − passed` lines. From
+row 240, band 0 has `d` = 94 lines against about 12 passed. A page
+written at the rise (`row0` = 332, `d` = 2 for band 0) must cross, and so
+must one written 3 ms after the fall (`row0` near 61: the refresh reaches
+band 3 after 11 lines, while bands 0 to 3 take about 48): both stay as
+controls (`at-rise`, `late`), and a page written after row 239
+(`after-row-239`) must not cross; `compare-draws.sh` checks all three and
+requires 0 crossings on the pages of the walks. This replaces the
+condition measured from the rise above.
 
 **What else changes**: the expected `0x0B` is `0x00`; reading back keeps
 its own full window `0..239 × 0..239`, now in the same order as the
