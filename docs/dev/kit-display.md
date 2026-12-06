@@ -450,11 +450,12 @@ input's full walk, up to its first 1,000, is filled, drawn, timed and
 read back: 22,043 screens on the first image (all of its 22 walks of at
 most 1,000, 3,043 screens, and the first 1,000 of the 19 others) and
 15,995 on the second (all of them; the longest full walk there is 813):
-38,038 screens, about 25 and 18 minutes at about 65 ms each, plus issue
-71's walks (19 and 6 minutes at 64 MHz, about a quarter of that at
-250 MHz). The other presses of the walks run as issue 71's walks do,
-their screens digested as text, not drawn. The first image's run gets a
-60-minute limit (`BOARD_TIMEOUT=3600`), the second keeps 40.
+38,038 screens. Measured: the first image's run took 43 minutes, the
+second's 28, issue 71's walks included (about 115 ms a checked screen:
+the fill, the wait for the refresh, the page, the read-back and the
+digest). The other presses of the walks run as issue 71's walks do,
+their screens digested as text, not drawn. Both runs have a 60-minute
+limit (`BOARD_TIMEOUT`, default 3600).
 
 **Timed**, per input over the drawn screens: the cycles to draw a page
 (render and write, from the model's `view` to the last pixel written),
