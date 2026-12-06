@@ -1,6 +1,5 @@
 use signer_core::crypto::extract_signable;
-use signer_core::display::{json_to_lines, DisplayLine};
-use signer_core::review::Review;
+use signer_core::review::{bits_for, Review};
 use signer_core::session::{Finish, Key, Session, Signer};
 use signer_core::spec::{OutputSpec, SignAlgorithm, SigningSpec};
 use signer_core::wasm_sandbox::Sandbox;
@@ -33,32 +32,13 @@ fn enter_pin<H: Display + Buttons>(hal: &mut H, prompt: &str) -> Result<Option<V
             }
         }
 
-        let lines = vec![
-            DisplayLine {
-                key: None,
-                value: prompt.to_string(),
-                indent: 0,
-            },
-            DisplayLine {
-                key: None,
-                value: String::new(),
-                indent: 0,
-            },
-            DisplayLine {
-                key: None,
-                value: format!("  [ {display} ]"),
-                indent: 0,
-            },
-            DisplayLine {
-                key: None,
-                value: String::new(),
-                indent: 0,
-            },
-            DisplayLine {
-                key: None,
-                value: "Up/Down=digit  Enter=next  Esc=back".to_string(),
-                indent: 0,
-            },
+        let digits_line = format!("  [ {display} ]");
+        let lines = [
+            prompt,
+            "",
+            digits_line.as_str(),
+            "",
+            "Up/Down=digit  Enter=next  Esc=back",
         ];
         hal.show_lines(&lines, 0)?;
 
@@ -208,9 +188,8 @@ pub fn run_once<H: Display + Buttons>(
     // Run WASM interpreter to produce display JSON
     let sandbox = Sandbox::new()?;
     let wasm_module = sandbox.load_module(&contents.interpreter_wasm)?;
-    let json_str = wasm_module.interpret(&contents.payload)?;
-    let json_val: serde_json::Value = serde_json::from_str(&json_str)?;
-    let lines = json_to_lines(&json_val);
+    let text = wasm_module.interpret(&contents.payload)?;
+    let mut bits = bits_for(&text);
 
     // The same session as the device: review, then Sign (Tab) to add the
     // requested key's signature, then Done.
@@ -218,7 +197,12 @@ pub fn run_once<H: Display + Buttons>(
     let (cols, rows) = hal.text_grid();
     let mut signer = SeSigner(se);
     let allowed = [(spec.key_slot, spec.algorithm)];
-    let mut session = Session::new(Review::new(lines, cols, rows)?, message, &allowed, &signer);
+    let mut session = Session::new(
+        Review::new(&text, cols, rows, &mut bits)?,
+        message,
+        &allowed,
+        &signer,
+    );
     let signatures = loop {
         hal.show_review(&session.view())?;
         if let Finish::Done(signatures) = session.handle(hal.wait_event()?, &mut signer) {
@@ -325,7 +309,7 @@ mod tests {
         fn show_message(&mut self, _: &str) -> Result<(), HalError> {
             Ok(())
         }
-        fn show_lines(&mut self, _: &[DisplayLine], _: usize) -> Result<(), HalError> {
+        fn show_lines(&mut self, _: &[&str], _: usize) -> Result<(), HalError> {
             Ok(())
         }
         fn text_grid(&self) -> (usize, usize) {

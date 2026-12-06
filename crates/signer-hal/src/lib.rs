@@ -1,4 +1,3 @@
-use signer_core::display::DisplayLine;
 pub use signer_core::review::ButtonEvent;
 use signer_core::review::View;
 use thiserror::Error;
@@ -26,7 +25,8 @@ pub struct UsbContents {
 pub trait Display {
     fn clear(&mut self) -> Result<(), HalError>;
     fn show_message(&mut self, text: &str) -> Result<(), HalError>;
-    fn show_lines(&mut self, lines: &[DisplayLine], scroll_offset: usize) -> Result<(), HalError>;
+    /// Plain lines of text, wrapped to the screen, from `scroll_offset` on.
+    fn show_lines(&mut self, lines: &[&str], scroll_offset: usize) -> Result<(), HalError>;
     /// The text grid as (columns, rows), the header row included.
     fn text_grid(&self) -> (usize, usize);
     /// Draw one screen of a transaction review.

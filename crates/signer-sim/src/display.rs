@@ -1,5 +1,4 @@
 use minifb::Window;
-use signer_core::display::DisplayLine;
 use signer_core::review::View;
 use signer_hal::HalError;
 
@@ -315,7 +314,7 @@ impl signer_hal::Display for SimDisplay {
         self.update()
     }
 
-    fn show_lines(&mut self, lines: &[DisplayLine], scroll_offset: usize) -> Result<(), HalError> {
+    fn show_lines(&mut self, lines: &[&str], scroll_offset: usize) -> Result<(), HalError> {
         self.clear_buf();
         // Header
         let header = format!(
@@ -336,13 +335,7 @@ impl signer_hal::Display for SimDisplay {
             .take(content_lines)
             .enumerate()
         {
-            let pad = "  ".repeat(line.indent);
-            let text = match &line.key {
-                Some(k) if line.value.is_empty() => format!("{pad}{k}:"),
-                Some(k) => format!("{pad}{k}: {}", line.value),
-                None => format!("{pad}{}", line.value),
-            };
-            self.draw_text(&text, 0, content_start + i);
+            self.draw_text(line, 0, content_start + i);
         }
 
         self.update()

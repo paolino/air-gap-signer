@@ -2,7 +2,6 @@
 
 use crate::frame::{Frame, Rgb, TextFont};
 use crate::layout::{wrap_lines, wrap_message};
-use signer_core::display::DisplayLine;
 use signer_core::review::{View, MIN_COLS, MIN_ROWS};
 use signer_hal::HalError;
 use std::fs::{File, OpenOptions};
@@ -256,7 +255,7 @@ impl signer_hal::Display for FbDisplay {
 
     /// `scroll_offset` counts display lines, as the flow does; the first
     /// shown line starts at the top and wrapped values flow below it.
-    fn show_lines(&mut self, lines: &[DisplayLine], scroll_offset: usize) -> Result<(), HalError> {
+    fn show_lines(&mut self, lines: &[&str], scroll_offset: usize) -> Result<(), HalError> {
         self.frame.fill(self.bg);
         let header = format!("{}/{} 5=OK 6=NO", scroll_offset + 1, lines.len().max(1));
         self.text(&header, 0, 0, self.accent);

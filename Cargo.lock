@@ -2543,6 +2543,7 @@ dependencies = [
  "ed25519-dalek",
  "hex",
  "rand",
+ "review-model",
  "serde",
  "serde_json",
  "sha2",
