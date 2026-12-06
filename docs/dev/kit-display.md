@@ -531,7 +531,7 @@ sequenceDiagram
         Fw->>Lcd: draw_band, window, write
         Fw->>Lcd: read the line counter: the band's margin
     end
-    Scan->>Scan: reaches row 0 after the shown rows were written
+    Note over Scan: reaches row 0 after the shown rows were written
 ```
 
 **The tear-free condition, for any start**
