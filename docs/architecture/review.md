@@ -172,6 +172,23 @@ is left the header says `2 waived` instead of `done`, so approval
 means "everything was shown, or knowingly accepted unread". On a row
 already read, #5 does nothing.
 
+An accepted branch inside another accepted branch keeps its own
+acceptance: #5 on it undoes only it, and it stays grey while the branch
+around it is accepted; undoing the outer branch first leaves the inner one
+grey. What is shown inside an accepted branch does not count as read, so
+undoing an acceptance gives back exactly what was left before it
+([issue 77](https://github.com/paolino/air-gap-signer/issues/77)).
+
+## One review on the Pi and the controller
+
+The review is one library, `crates/review-model`, run by the Raspberry Pi
+and the STM32 controller alike. It reads the interpreter's JSON text as
+written (a number shows as the interpreter wrote it, a repeated key shows
+each of its values), keeps three bits per entry and the path to the level
+shown, and allocates nothing. Its design, its memory bound and what was
+measured on the board are in [Shared review
+model](../dev/shared-review-model.md).
+
 ## Buttons cannot answer a screen they did not see
 
 Before each answer the device waits 100 ms for the panel to show the new
