@@ -1,0 +1,1728 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/dev/stm32-cardano-key-signing/">
+      
+      
+        <link rel="prev" href="../prototype-rig/">
+      
+      
+        <link rel="next" href="../stm32-decoder-footprint/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>STM32 Cardano Key Signing - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#cardano-key-signing-on-the-stm32h573" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              STM32 Cardano Key Signing
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/formalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-key-is-at-each-step" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the key is at each step
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#vectors-and-their-sources" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Vectors and their sources
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#known-answer-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Known-answer comparison
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cost-on-the-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cost on the board
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#secret-dependent-timing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Secret-dependent timing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#hardware-features" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Hardware features
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#copies-left-on-the-stack" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Copies left on the stack
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sentences-that-claim-keys-never-leave-the-secure-element" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sentences that claim keys never leave the secure element
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not verified
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-decoder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-review-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="cardano-key-signing-on-the-stm32h573">Cardano key signing on the STM32H573</h1>
+<p>This page measures signing with a Cardano wallet key on the STM32H573 controller, as a reference for
+<a href="https://github.com/paolino/air-gap-signer/issues/56">issue 56</a>. It records where the key sits at each step and what the SE051 can still enforce. It provides evidence for
+issues <a href="https://github.com/paolino/air-gap-signer/issues/10">10</a>,
+<a href="https://github.com/paolino/air-gap-signer/issues/11">11</a>,
+<a href="https://github.com/paolino/air-gap-signer/issues/12">12</a>,
+<a href="https://github.com/paolino/air-gap-signer/issues/38">38</a> and
+<a href="https://github.com/paolino/air-gap-signer/issues/39">39</a>. It does not settle any of them.</p>
+<h2 id="result">Result</h2>
+<p>The STM32H573I-DK board turns a public test recovery phrase into a signed Cardano witness. The steps are the CIP-3 master key, derivation along a CIP-1852 path, and signing with the 64-byte extended key. All 22 known-answer lines equal the output of <code>cardano-address</code> 4.1.0 and <code>cardano-cli</code> 11.7.0.0.</p>
+<p>The 22 lines cover master keys, child keys, public keys, addresses and the signature. In software, phrase to signature takes 1.36 s. PBKDF2 accounts for 1.34 s of that. On the chip's hash unit, PBKDF2 drops to 0.19 s. A signature takes 5.6 ms. The whole path adds 132 KB of flash and needs at most 2.7 KB of stack.</p>
+<p>Derivation, public key computation and signing show no timing that depends on the secret key. Phrase decoding does branch on the words.</p>
+<p>The cost is custody. The key is in plain form in controller RAM whenever it is used. Copies stay on the stack after each step until something overwrites them. The SE051 can no longer guard each signature. It can guard only the release of a wrapped key, through its PIN retry limit and a phone-authenticated session.</p>
+<h2 id="where-the-key-is-at-each-step">Where the key is at each step</h2>
+<pre class="mermaid"><code>flowchart LR
+    subgraph rest[At rest: one of]
+        A1[SE051 data object or SE051-held wrapping key&lt;br/&gt;release gated by PIN retry limit and session]
+        A2[Controller flash wrapped by SAES with DHUK&lt;br/&gt;or Secure Manager trusted storage]
+    end
+    P[Recovery phrase&lt;br/&gt;words in controller RAM] --&gt; M[Master key 96 bytes&lt;br/&gt;PBKDF2 state, controller RAM&lt;br/&gt;1.34 s software, 0.19 s hash unit]
+    M --&gt; C[Account and address keys&lt;br/&gt;controller RAM, 2 ms plus 3.4 ms per soft step]
+    rest -. unwrap into .-&gt; C
+    C --&gt; S[Signature&lt;br/&gt;scalar and nonce prefix in controller RAM, 5.6 ms]
+    S --&gt; W[Witness: public key and signature&lt;br/&gt;leave over USB]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Memory holding the key</th>
+<th>For how long</th>
+<th>Who could read it</th>
+<th>What the SE051 can still enforce</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Stored at rest</td>
+<td>One of: an SE051 object (or an SE051-held key wrapping a flash copy); controller flash wrapped by SAES with the derived hardware unique key; Secure Manager internal trusted storage. Plain controller flash is a fourth option. Until a product state above Open is set, any debugger can read it.</td>
+<td>Until deleted</td>
+<td>SE051 object: only through a session that meets its policy. SAES-wrapped: only code running in the same TrustZone state and boot isolation level on the same chip (RM0481 §3.9.1). Trusted storage: the Secure Manager and its callers (UM3254 §4.1.3).</td>
+<td>PIN retry limit and session authentication on the release of the key or of its wrapping key. Release can need a phone-authenticated session if the object policy names one.</td>
+</tr>
+<tr>
+<td>Master key derivation</td>
+<td>Controller SRAM (stack, SRAM1 in this firmware): entropy, PBKDF2 blocks, the 96-byte master key. With the hash unit, also the HASH data and context registers.</td>
+<td>1.34 s in software, 0.19 s on the hash unit. After return, one copy of the entropy and of each master key part stays on the stack until overwritten (measured).</td>
+<td>Any code in the same security domain, DMA it sets up, and the debugger in product states Open, Provisioning and TZ-Closed (non-secure code). In Closed and Locked, only after debug authentication or never (RM0481 §3.11.2, UM3254 §6.3). Tamper erase does not cover SRAM1 or SRAM3 (RM0481 §3.8.3).</td>
+<td>Nothing: the chip is not involved.</td>
+</tr>
+<tr>
+<td>Child derivation</td>
+<td>Controller SRAM: parent and child extended keys, HMAC state.</td>
+<td>2.0 ms for the three hardened account steps, then 3.4 ms per soft step. One copy of each child key part stays on the stack after return (measured).</td>
+<td>As above</td>
+<td>Nothing, unless the account key itself was released by the SE051. Then the release is what it guarded.</td>
+</tr>
+<tr>
+<td>Signing</td>
+<td>Controller SRAM: scalar <code>kL</code>, nonce prefix <code>kR</code>, the scalar in reduced form inside <code>ed25519-dalek</code></td>
+<td>5.6 ms. No byte-form copy of <code>kL</code>, <code>kR</code>, the chain code or the reduced scalar was found on the stack after return (a lower bound, see method).</td>
+<td>As above</td>
+<td>Nothing per signature. Once released, the controller can sign any number of digests until it wipes the key.</td>
+</tr>
+</tbody>
+</table>
+<p>For plain Ed25519 keys created from a 32-byte seed, the SE051 still signs internally. There, the chip refused a signature before authentication and with a changed PIN sequence (<a href="../prototype-rig/#chip-enforced-joystick-pin-bench-test">prototype rig</a>, pull request 41). Lockout was not exercised. This page changes nothing for those keys.</p>
+<p>One observation narrows why the SE051 cannot take a Cardano key. Signing with the clamped scalar, as RFC 8032 does, gave the same signatures as the Cardano rule on every vector here (see the controls). A CIP-3 root scalar already has the clamped bit pattern. Each derivation step adds less than 2^227, which keeps that pattern along CIP-1852 paths. So the signing arithmetic is compatible. The obstacle is that the SE051 accepts only a 32-byte seed and derives the scalar and nonce prefix itself by SHA-512. No seed is known for a derived key. That the SE051 accepts only seeds comes from reading NXP middleware source, not from running the chip.</p>
+<h2 id="vectors-and-their-sources">Vectors and their sources</h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>eight country switch draw meat scout mystery blade tip drift useless good keep usage title</code>, no passphrase and passphrase <code>foo</code>, with both master keys</td>
+<td><a href="https://github.com/cardano-foundation/CIPs/blob/a36e1ebca139ab4b31e12f0bf84bfb99481528bb/CIP-0003/Icarus.md#test-vectors">CIP-3 Icarus, test vectors</a></td>
+</tr>
+<tr>
+<td><code>test walk nut penalty hip pave soap entry language right filter choice</code> with root, account 0 and 1, and address keys <code>0/0</code>, <code>0/1</code>, <code>0/1442</code></td>
+<td>cardano-addresses <a href="https://github.com/IntersectMBO/cardano-addresses/blob/82ead7175fc49173c92e1738969f447753fb9693/test/golden/addresses_test_walk_nut_penalty_hip_pave_soap_entry_language_right_filter_choice/actual">golden test vector</a></td>
+</tr>
+<tr>
+<td>Payment key <code>addr_vk1w0l2…80zhd</code> and its type-6 testnet address</td>
+<td><a href="https://github.com/cardano-foundation/CIPs/blob/86b89208d3b2aabb5dcc5b778dfbe09096b4e114/CIP-0019/README.md#test-vectors">CIP-19 test vectors</a>: the same key as address key <code>0/0</code> of the phrase above</td>
+</tr>
+<tr>
+<td><code>art forum devote street sure rather head chuckle guard poverty release quote oak craft enemy</code> (timing of phrase decoding only)</td>
+<td>cardano-addresses golden test directory of that name</td>
+</tr>
+<tr>
+<td>Message signed: transaction id <code>4f4029…5c9c</code> of a never-submitted testnet body paying the <code>0/0</code> enterprise address from a made-up input</td>
+<td>Built by <code>cardano-cli conway transaction build-raw</code> in <a href="https://github.com/paolino/air-gap-signer/blob/feat/stm32-cardano-key-signing/hardware/stm32-measurements/cardano-keys/known-answer/expected.sh"><code>known-answer/expected.sh</code></a></td>
+</tr>
+</tbody>
+</table>
+<p>No real wallet was generated or stored.</p>
+<h2 id="known-answer-comparison">Known-answer comparison</h2>
+<p><code>known-answer/expected.sh</code> produces every expected line with independent tools only. <code>cardano-address key from-recovery-phrase</code>, <code>key child</code>, <code>key public --with-chain-code</code>, <code>address payment</code> and <code>address delegation</code> give the keys and addresses. <code>cardano-cli key convert-cardano-address-key</code> and <code>transaction witness</code> give the signature. <code>known-answer/compare.sh</code> then requires each of the 22 names to appear exactly once, with the expected value.</p>
+<table>
+<thead>
+<tr>
+<th>Lines</th>
+<th style="text-align: right;">Count</th>
+<th>Board</th>
+<th>Host</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>CIP-3 master keys (hex), without and with passphrase</td>
+<td style="text-align: right;">2</td>
+<td>equal</td>
+<td>equal</td>
+</tr>
+<tr>
+<td><code>root_xsk</code>, <code>acct_xsk</code> 0 and 1, <code>acct_xvk</code> 0, <code>stake_xvk</code> <code>2/0</code></td>
+<td style="text-align: right;">5</td>
+<td>equal</td>
+<td>equal</td>
+</tr>
+<tr>
+<td><code>addr_xsk</code>, <code>addr_xvk</code> for <code>0/0</code>, <code>0/1</code>, <code>0/1442</code></td>
+<td style="text-align: right;">6</td>
+<td>equal</td>
+<td>equal</td>
+</tr>
+<tr>
+<td>Enterprise and base testnet addresses for the same three keys</td>
+<td style="text-align: right;">6</td>
+<td>equal</td>
+<td>equal</td>
+</tr>
+<tr>
+<td>Witness public key, signature, and the signature verifying</td>
+<td style="text-align: right;">3</td>
+<td>equal</td>
+<td>equal</td>
+</tr>
+</tbody>
+</table>
+<p>Evidence: <a href="https://github.com/paolino/air-gap-signer/blob/feat/stm32-cardano-key-signing/hardware/stm32-measurements/cardano-keys/results/board-run.log"><code>results/board-run.log</code></a> and <a href="https://github.com/paolino/air-gap-signer/blob/feat/stm32-cardano-key-signing/hardware/stm32-measurements/cardano-keys/results/expected.txt"><code>results/expected.txt</code></a>.</p>
+<p>The comparison can fail, and did in each of these controls (<a href="https://github.com/paolino/air-gap-signer/blob/feat/stm32-cardano-key-signing/hardware/stm32-measurements/cardano-keys/results/controls.txt"><code>results/controls.txt</code></a>):</p>
+<ul>
+<li>One digit of the signature changed: red.</li>
+<li>A line removed: red.</li>
+<li>One character changed in the board log: red.</li>
+<li>A build hashing the child index big-endian: red, with 36 lines differing.</li>
+</ul>
+<p>A build signing with the clamped scalar stayed green, for the reason given above.</p>
+<p>The core crate's unit tests assert the published values and the <code>cardano-cli</code> signature. They pass unchanged. Each test failed under at least one deliberate change: index byte order, nonce prefix taken from the chain code, or 2048 PBKDF2 rounds.</p>
+<h2 id="cost-on-the-board">Cost on the board</h2>
+<p><strong>Method.</strong> The firmware runs on the STM32H573I-DK. The clock is 250 MHz from the internal 64 MHz oscillator through PLL1 (divide by 16, multiply by 125, divide by 2), with voltage scale 0. Flash latency is 5 and the instruction cache is on, all read back from the RCC, FLASH and ICACHE registers.</p>
+<p>Every number is the Cortex-M33 cycle counter (DWT) read around one call, with interrupts unused. Times are cycles divided by 250 MHz. The host time-stamped two board messages 2.5 × 10⁹ cycles apart: they came 10.011 s apart, so the real clock is 249.7 MHz and real times are 0.11% longer. That stays within the internal oscillator's tolerance; the board crystal was not used.</p>
+<p>The figures are from the last run, <a href="https://github.com/paolino/air-gap-signer/blob/feat/stm32-cardano-key-signing/hardware/stm32-measurements/cardano-keys/results/board-run.log"><code>results/board-run.log</code></a>. Across five runs of builds whose code layout differed, the same operation moved by at most 0.4%. Runs 4 and 5, whose images differ only in nine bytes of panic-location data, agreed to within 8 cycles on every timed operation.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align: right;">Cycles</th>
+<th style="text-align: right;">Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Recovery phrase to entropy, 12 words</td>
+<td style="text-align: right;">36,605</td>
+<td style="text-align: right;">0.15 ms</td>
+</tr>
+<tr>
+<td>CIP-3 master key, PBKDF2-HMAC-SHA512 4096 rounds, software</td>
+<td style="text-align: right;">335,685,310</td>
+<td style="text-align: right;">1,342.7 ms</td>
+</tr>
+<tr>
+<td>CIP-3 master key on the hash unit (same result)</td>
+<td style="text-align: right;">47,092,481</td>
+<td style="text-align: right;">188.4 ms</td>
+</tr>
+<tr>
+<td>Account key <code>1852'/1815'/0'</code> (three hardened steps)</td>
+<td style="text-align: right;">498,386</td>
+<td style="text-align: right;">2.0 ms</td>
+</tr>
+<tr>
+<td>One hardened step</td>
+<td style="text-align: right;">165,537</td>
+<td style="text-align: right;">0.66 ms</td>
+</tr>
+<tr>
+<td>One soft step (includes the parent public key)</td>
+<td style="text-align: right;">838,234</td>
+<td style="text-align: right;">3.35 ms</td>
+</tr>
+<tr>
+<td>Public key</td>
+<td style="text-align: right;">673,098</td>
+<td style="text-align: right;">2.69 ms</td>
+</tr>
+<tr>
+<td>Signature of a 32-byte transaction id (includes the public key again)</td>
+<td style="text-align: right;">1,397,379</td>
+<td style="text-align: right;">5.59 ms</td>
+</tr>
+<tr>
+<td>Signature verification</td>
+<td style="text-align: right;">1,904,406</td>
+<td style="text-align: right;">7.62 ms</td>
+</tr>
+<tr>
+<td>Phrase to signature, whole path in software</td>
+<td style="text-align: right;">339,295,469</td>
+<td style="text-align: right;">1,357.2 ms</td>
+</tr>
+</tbody>
+</table>
+<p>A full CIP-1852 address key from the master key (three hardened and two soft steps) takes 8.7 ms. If the signer keeps the address key, or a wrapped account key, the per-transaction cost is a single signature: 5.6 ms. PBKDF2 is paid only when the phrase is used.</p>
+<p><strong>Flash and RAM.</strong> The flash figure is the sum of the vector table, code, read-only data and initial data sections, read from each image with GNU <code>size</code> (<a href="https://github.com/paolino/air-gap-signer/blob/feat/stm32-cardano-key-signing/hardware/stm32-measurements/cardano-keys/board/sizes.sh"><code>board/sizes.sh</code></a>). The three small images share the clock setup and RTT output and differ only in the Cardano code. Release profile, <code>opt-level = 3</code>, with <code>curve25519-dalek</code> precomputed base-point tables.</p>
+<table>
+<thead>
+<tr>
+<th>Image</th>
+<th style="text-align: right;">Flash bytes</th>
+<th style="text-align: right;">Above baseline</th>
+<th style="text-align: right;">Static RAM bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Baseline: clock, cache, RTT, exit</td>
+<td style="text-align: right;">10,736</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">4,168</td>
+</tr>
+<tr>
+<td>Sign with a stored extended key</td>
+<td style="text-align: right;">95,092</td>
+<td style="text-align: right;">84,356</td>
+<td style="text-align: right;">4,168</td>
+</tr>
+<tr>
+<td>Phrase, master key, derivation, signature</td>
+<td style="text-align: right;">142,984</td>
+<td style="text-align: right;">132,248</td>
+<td style="text-align: right;">4,168</td>
+</tr>
+<tr>
+<td>Measurement firmware</td>
+<td style="text-align: right;">213,940</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">4,504</td>
+</tr>
+</tbody>
+</table>
+<p>The Cardano code adds no static RAM; 4,096 of the 4,168 bytes are the RTT buffer. Stack was measured on the board. The stack area is filled with a pattern, one phase runs, and the deepest overwritten word is found.</p>
+<table>
+<thead>
+<tr>
+<th>Phase</th>
+<th style="text-align: right;">Deepest stack</th>
+<th style="text-align: right;">Above the idle 328 bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Master key, software</td>
+<td style="text-align: right;">2,272</td>
+<td style="text-align: right;">1,944</td>
+</tr>
+<tr>
+<td>Two soft derivation steps</td>
+<td style="text-align: right;">2,516</td>
+<td style="text-align: right;">2,188</td>
+</tr>
+<tr>
+<td>Signature</td>
+<td style="text-align: right;">2,988</td>
+<td style="text-align: right;">2,660</td>
+</tr>
+</tbody>
+</table>
+<h2 id="secret-dependent-timing">Secret-dependent timing</h2>
+<p><strong>How it was checked.</strong> Two methods were used.</p>
+<p>First, a timing test on the board. Eight distinct secret keys (hardened children 0 to 7 of account 0) each went through every operation. The firmware ran one discarded warm-up pass, then one pass in key order and one in reverse order, and printed both rows in key order. A cost that follows the key shows in the same column of both rows. One that follows the position in the pass does not.</p>
+<p>The same harness timed <code>curve25519-dalek</code>'s variable-time double scalar multiplication on the same keys, as a control that must show key-dependent time.</p>
+<p>Second, reading the source. <code>curve25519-dalek</code> 4.1.3 selects table entries by scanning every entry with constant-time conditional assignment (<code>LookupTable::select</code> in <code>window.rs</code>). The derivation's additions are fixed-length byte loops over public indexes. SHA-512 is the <code>sha2</code> software implementation, which has no table indexed by data. Source reading is a lead, not evidence. The timing test is the evidence, and it covers only timing on this core.</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th style="text-align: right;">Spread across 8 keys, both passes (cycles)</th>
+<th>Follows the key?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hardened derivation step</td>
+<td style="text-align: right;">0</td>
+<td>no variation</td>
+</tr>
+<tr>
+<td>Soft derivation step</td>
+<td style="text-align: right;">53</td>
+<td>no: in this run key 7 is +2 in one pass and +53 in the other. In earlier runs of the same series the outlier fell on key 3 (run 3) or key 4 (run 4), and run 5 had none.</td>
+</tr>
+<tr>
+<td>Public key</td>
+<td style="text-align: right;">0</td>
+<td>no variation</td>
+</tr>
+<tr>
+<td>Signature</td>
+<td style="text-align: right;">2</td>
+<td>no: a single outlier in one pass</td>
+</tr>
+<tr>
+<td>Control: variable-time double scalar multiplication</td>
+<td style="text-align: right;">21,992</td>
+<td>yes: each key's value repeats in both passes within 4 cycles</td>
+</tr>
+<tr>
+<td>Master key over 4 entropies</td>
+<td style="text-align: right;">10 (out of 335.7 million)</td>
+<td>no consistent column</td>
+</tr>
+<tr>
+<td>Phrase decoding, two public 15-word phrases</td>
+<td style="text-align: right;">848</td>
+<td>not resolved: one phrase repeats within 14 cycles, the other moves by 848 between passes</td>
+</tr>
+</tbody>
+</table>
+<p>Derivation, public key and signature show no key-dependent timing at single-cycle resolution. The control varies by 22 thousand cycles with the key, so the test detects key-dependent time when it is there.</p>
+<p>Phrase decoding does branch on the secret words. <code>bip39</code> 2.2.2 finds each word by binary search over the sorted word list (<code>Language::find_word</code>). Each string comparison stops at the first differing byte. The board run could not separate phrase from position, so the size of the leak is not measured. Decoding happens only when the phrase is entered or restored.</p>
+<p>The private-key Bech32 strings in the known-answer section are printed for the comparison only. Their encoder branches on the data, and a signer would never print them.</p>
+<h2 id="hardware-features">Hardware features</h2>
+<table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Usable for</th>
+<th>Measured or documented</th>
+<th>Available to an application under Secure Manager</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HASH unit, SHA-512 and HMAC</td>
+<td>PBKDF2 for the master key; the HMAC in each derivation step</td>
+<td>Measured: one 128-byte SHA-512 takes 3,324 cycles against 39,584 in software, and one HMAC iteration 5,940 against 40,940. PBKDF2 on the hash unit gives the same master keys for all three vectors in 188 ms against 1,343 ms. ST documents 98 cycles per 1024-bit SHA-512 block plus driver overhead (RM0481 §40.2).</td>
+<td>Only through the PSA Crypto API, which lists HMAC-SHA2-512 (UM3254 table 2, table 20). The cost of that call path was not measured.</td>
+</tr>
+<tr>
+<td>PKA public key accelerator</td>
+<td>Not Ed25519. "Binary curves, Edwards curves and Curve25519 are not supported by the PKA" (RM0481 §3.10.1 and §41.4.4).</td>
+<td>Documented</td>
+<td>PSA Crypto API only, ECDSA and ECDH curves, no EdDSA (UM3254 table 2)</td>
+</tr>
+<tr>
+<td>True random number generator (NIST SP 800-90B entropy source)</td>
+<td>Generating a new recovery phrase. Ed25519 signing is deterministic and does not need it.</td>
+<td>Documented (RM0481 §36)</td>
+<td>PSA Crypto API only</td>
+</tr>
+<tr>
+<td>SAES with the derived hardware unique key (DHUK), wrapped-key mode</td>
+<td>Keeping a stored Cardano key encrypted at rest. Only the same chip, in the same TrustZone state and boot isolation level, can unwrap it (RM0481 §3.9.1, §38.2).</td>
+<td>Documented, not exercised</td>
+<td>PSA Crypto API only. The Secure Manager's trusted storage encrypts with a unique 256-bit key (UM3254 §4.1.3).</td>
+</tr>
+<tr>
+<td>Product state Closed or Locked</td>
+<td>Closing the debug port, which in the states below them can read controller RAM holding the key</td>
+<td>Documented (RM0481 §3.11.2, table 23). No option byte or state was changed. Debug access and flash writes worked on the board throughout, as they do in state Open.</td>
+<td>Production uses Closed or Locked (UM3254 §10.10.2.2). The Secure Manager sets at least TZ-Closed, in which a debugger still reaches non-secure code (UM3254 §6.3, §13).</td>
+</tr>
+<tr>
+<td>Tamper pins and internal tamper</td>
+<td>Erasing secrets on attack: backup registers, SRAM2, instruction cache, and keys in SAES, AES, HASH and PKA. SRAM1 and SRAM3 are not in that list (RM0481 §3.8.3).</td>
+<td>Documented</td>
+<td>External tampers cannot be enabled under the Secure Manager. It enables internal tampers 9 and 15, and it erases its own SRAM and the backup registers (UM3254 §6.6).</td>
+</tr>
+</tbody>
+</table>
+<p>What the production lifecycle switches on, per UM3254:</p>
+<ul>
+<li>The Secure Manager reserves HASH, SAES, AES, PKA, RNG and the instruction cache. A non-secure application reaches the crypto units only through its API (table 20).</li>
+<li>That API has no EdDSA (table 2). A Cardano key therefore has to be used by application code, as measured here, or inside a secure module. Secure modules need ST's separately licensed development kit (§1.3.5, §2.2), and that route was not evaluated.</li>
+<li>Debug is closed in Closed and Locked.</li>
+<li>External tamper pins stay off.</li>
+</ul>
+<p>Sources: RM0481 Rev 6 (November 2026), UM3254 Rev 9 (November 2026), datasheet DS14121 Rev 5, UM3143 Rev 2 (Discovery kit).</p>
+<h2 id="copies-left-on-the-stack">Copies left on the stack</h2>
+<p><strong>Method.</strong> The firmware keeps reference copies of each secret in a static area outside the stack. For each phase it does the following:</p>
+<ol>
+<li>Fill the unused stack with a pattern.</li>
+<li>Count every byte-exact copy of each secret in the stack area. This "before" count was 0 in all 19 cases.</li>
+<li>Run the phase.</li>
+<li>Count again.</li>
+</ol>
+<p>The scanner reads the reference one byte at a time, so it makes no copy itself.</p>
+<p>As a control, a deliberate copy in a live frame is found (1). After that frame returns, the scanner's own frame overwrites it (0). The counts below are therefore lower bounds. The scan also does not look for the scalar in the limb form <code>curve25519-dalek</code> computes with.</p>
+<table>
+<thead>
+<tr>
+<th>After</th>
+<th>Secret</th>
+<th style="text-align: right;">Copies on the stack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Master key, software</td>
+<td>entropy</td>
+<td style="text-align: right;">1</td>
+</tr>
+<tr>
+<td></td>
+<td>master <code>kL</code>, <code>kR</code>, chain code</td>
+<td style="text-align: right;">1, 1, 1</td>
+</tr>
+<tr>
+<td>Master key, hash unit</td>
+<td>entropy</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td></td>
+<td>master <code>kL</code>, <code>kR</code>, chain code</td>
+<td style="text-align: right;">1, 1, 2</td>
+</tr>
+<tr>
+<td>Address key <code>0/0</code> from account 0</td>
+<td>account <code>kL</code>, <code>kR</code>, chain code</td>
+<td style="text-align: right;">0, 0, 0</td>
+</tr>
+<tr>
+<td></td>
+<td>address key <code>kL</code>, <code>kR</code>, chain code</td>
+<td style="text-align: right;">1, 1, 1</td>
+</tr>
+<tr>
+<td>Signature</td>
+<td>address key <code>kL</code>, <code>kR</code>, chain code, reduced scalar</td>
+<td style="text-align: right;">0, 0, 0, 0</td>
+</tr>
+<tr>
+<td>Filling the stack again</td>
+<td>all of the above</td>
+<td style="text-align: right;">0</td>
+</tr>
+</tbody>
+</table>
+<p>The extended key type wipes itself when dropped, but moves, return values and intermediate buffers leave copies behind. A signer that holds Cardano keys would wipe the used stack region after each step and keep these buffers in SRAM2, which tamper erase covers. That design choice is not measured here.</p>
+<h2 id="sentences-that-claim-keys-never-leave-the-secure-element">Sentences that claim keys never leave the secure element</h2>
+<p>None of these files was edited. For a Cardano key derived as above, each statement no longer holds.</p>
+<table>
+<thead>
+<tr>
+<th>File and line</th>
+<th>Sentence</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>README.md:17</code></td>
+<td>"Transactions arrive on a USB stick, get displayed for human review, and are signed by a hardware secure element (SE050) that never exposes private keys."</td>
+</tr>
+<tr>
+<td><code>README.md:42</code></td>
+<td>"<strong>Secure element</strong> — private keys live in an SE050 chip."</td>
+</tr>
+<tr>
+<td><code>docs/index.md:5</code></td>
+<td>"The device never touches a network. Transactions arrive on a USB stick, get displayed for human review, and are signed with keys held in a secure element that never exposes them."</td>
+</tr>
+<tr>
+<td><code>docs/index.md:31-32</code></td>
+<td>"<strong>Secure element</strong> — private keys live in an NXP SE050 chip connected via I2C. The Pi never sees raw key material."</td>
+</tr>
+<tr>
+<td><code>docs/architecture/secure-element.md:9-10</code></td>
+<td>"A hardware secure element solves this: the chip holds the private key internally and enforces PIN retry limits (e.g. lockout after 10 failures)."</td>
+</tr>
+<tr>
+<td><code>docs/architecture/secure-element.md:12-13</code></td>
+<td>"During provisioning the seed is exported once to a private USB stick for offline backup — after that the key lives only inside the chip."</td>
+</tr>
+<tr>
+<td><code>docs/architecture/secure-element.md:21</code></td>
+<td>"Hardware key generation and signing — private key never leaves the chip"</td>
+</tr>
+<tr>
+<td><code>docs/architecture/secure-element.md:29-30</code></td>
+<td>"The SE050 (~5-10 EUR) signs natively with these curves — the private key never reaches the Pi."</td>
+</tr>
+<tr>
+<td><code>docs/architecture/secure-element.md:122</code></td>
+<td>Threat-table row "Side-channel on Pi": "Pi never handles raw key material — SE050 signs internally"</td>
+</tr>
+<tr>
+<td><code>docs/architecture/signing-spec.md:17</code></td>
+<td>"The device sends the hash to the secure element, which signs internally and returns the signature. The private key never leaves the chip."</td>
+</tr>
+<tr>
+<td><code>docs/architecture/comparison.md:9</code></td>
+<td>"Private key never leaves the secure element"</td>
+</tr>
+<tr>
+<td><code>docs/architecture/comparison.md:86-88</code></td>
+<td>"<strong>Software Ed25519 on the Shell MCU</strong>. The STM32H573 has enough power, but the private key would leave the secure element, breaking the core security property." (This describes the Cardano case measured here.)</td>
+</tr>
+<tr>
+<td><code>docs/architecture/comparison.md:90-92</code></td>
+<td>"Air-Gap-Signer uses the NXP SE050, which supports Ed25519 natively in hardware (the chip signs internally — the private key never reaches the host CPU)."</td>
+</tr>
+<tr>
+<td><code>docs/dev/phases.md:33</code></td>
+<td>"Key generation inside SE (private key never exported)"</td>
+</tr>
+<tr>
+<td><code>hardware/front-board/secure-project.md:12</code></td>
+<td>"A soldered SE051C2 holds the wallet signing keys."</td>
+</tr>
+</tbody>
+</table>
+<p>These sentences assume the chip signs with wallet keys, and would need the same exception:</p>
+<ul>
+<li><code>hardware/front-board/secure-project.md:24</code>: the controller consumes approval "before invoking the chip".</li>
+<li><code>hardware/front-board/secure-project.md:63</code>: signing permission enforced inside the SE051C2.</li>
+<li><code>hardware/front-board/secure-project.md:89</code>: "The chip refuses unauthorized signing".</li>
+<li><code>docs/architecture/review.md:102</code>: Keys "reads the four wallet slots directly from the secure element".</li>
+</ul>
+<h2 id="reproduce">Reproduce</h2>
+<p>Everything lives under <code>hardware/stm32-measurements/cardano-keys/</code>, a Cargo workspace of its own:</p>
+<ul>
+<li><code>core</code>: <code>no_std</code> derivation and signing.</li>
+<li><code>host</code>: prints the known-answer lines on the development machine.</li>
+<li><code>firmware</code>: the measurement image and the three size images.</li>
+</ul>
+<p>Commands run from that directory inside the repository's development shell (<code>nix develop</code>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># Independent tools: official release binaries, checksums in results/tool-checksums.txt</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>gh<span class="w"> </span>release<span class="w"> </span>download<span class="w"> </span><span class="m">4</span>.1.0<span class="w"> </span>-R<span class="w"> </span>IntersectMBO/cardano-addresses<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;cardano-address-4.1.0-linux.tar.gz&#39;</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>gh<span class="w"> </span>release<span class="w"> </span>download<span class="w"> </span>cardano-cli-11.7.0.0<span class="w"> </span>-R<span class="w"> </span>IntersectMBO/cardano-cli<span class="w"> </span>-p<span class="w"> </span><span class="s1">&#39;*x86_64-linux.tar.gz&#39;</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># On NixOS, cardano-address needs libgmp and libstdc++; run it through the glibc loader:</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1">#   $(nix build --no-link --print-out-paths nixpkgs#glibc.out)/lib/ld-linux-x86-64.so.2 \</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="c1">#     --library-path &lt;gcc lib&gt;/lib:&lt;gmp&gt;/lib:&lt;glibc&gt;/lib ./cardano-address &quot;$@&quot;</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="nv">CARDANO_ADDRESS</span><span class="o">=</span>./cardano-address<span class="w"> </span><span class="nv">CARDANO_CLI</span><span class="o">=</span>./cardano-cli-x86_64-linux<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">  </span>known-answer/expected.sh<span class="w"> </span>/tmp/known-answer
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>cargo<span class="w"> </span><span class="nb">test</span><span class="w"> </span>-p<span class="w"> </span>cardano-key-core
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>cardano-keys-host<span class="w"> </span>--<span class="w"> </span><span class="s2">&quot;</span><span class="k">$(</span>cat<span class="w"> </span>/tmp/known-answer/txid.txt<span class="k">)</span><span class="s2">&quot;</span><span class="w"> </span>&gt;<span class="w"> </span>/tmp/host.txt
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>known-answer/compare.sh<span class="w"> </span>/tmp/known-answer/expected.txt<span class="w"> </span>/tmp/host.txt
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>cardano-keys-firmware<span class="w"> </span>--target<span class="w"> </span>thumbv8m.main-none-eabihf<span class="w"> </span>--bins
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>board/sizes.sh<span class="w"> </span>target/thumbv8m.main-none-eabihf/release
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>board/run-on-board.sh<span class="w"> </span>target/thumbv8m.main-none-eabihf/release/cardano-keys-firmware<span class="w"> </span>&gt;<span class="w"> </span>/tmp/board.log
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>sed<span class="w"> </span>-E<span class="w"> </span><span class="s1">&#39;s/^[0-9]+\.[0-9]+ ([0-9:.]+: )?//&#39;</span><span class="w"> </span>/tmp/board.log<span class="w"> </span>&gt;<span class="w"> </span>/tmp/board.lines
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>known-answer/compare.sh<span class="w"> </span>/tmp/known-answer/expected.txt<span class="w"> </span>/tmp/board.lines
+</code></pre></div>
+<p><code>board/run-on-board.sh</code> copies the image to the board host. It holds the shared lock <code>/tmp/air-gap-signer-board.lock</code> and runs <code>probe-rs run --chip STM32H573II</code>, using probe-rs 0.32.0 from <code>nixpkgs#probe-rs-tools</code>. That writes the image to flash and prints the RTT output. It writes only flash sectors; it never mass-erases or changes option bytes. probe-rs runs as the user: on the board host the <code>dialout</code> group can open the ST-LINK.</p>
+<p>Toolchain: Rust 1.100.0 from the repository's development shell. Crates: <code>ed25519-dalek</code> 2.2.0, <code>curve25519-dalek</code> 4.1.3, <code>sha2</code> 0.10.9, <code>hmac</code> 0.12.1, <code>pbkdf2</code> 0.12.2, <code>bip39</code> 2.2.2, <code>blake2</code> 0.10.6, <code>embassy-stm32</code> 0.6.0 (see <code>Cargo.lock</code>).</p>
+<h2 id="not-verified">Not verified</h2>
+<ul>
+<li><strong>SE051 accepts only seeds.</strong> That the SE051 accepts only a 32-byte RFC 8032 seed comes from reading NXP middleware source in the issue. It was not run on a chip.</li>
+<li><strong>SE051 release policies.</strong> That the SE051 can gate the release of a wrapped Cardano key with its PIN retry limit and a phone-authenticated session is documented by NXP. It was not exercised with a Cardano key. Pull request 41 did not exercise lockout either.</li>
+<li><strong>Hash unit under Secure Manager.</strong> The hash-unit figures drive the peripheral directly. Under the Secure Manager it is reachable only through the PSA Crypto API. Neither that call path's cost nor PBKDF2 support in that API was measured.</li>
+<li><strong>Wrapping, product states, tamper.</strong> SAES wrapping with the derived hardware unique key, product states, debug authentication and tamper erase come from ST's manuals. None was exercised, because the hardware fence forbids changing option bytes and lifecycle state. The board's own product state was not read: debug and flash writes worked throughout, as they do in Open.</li>
+<li><strong>Timing scope.</strong> The constant-time evidence covers timing on this core with the instruction cache on, eight keys and one board. It does not cover power or electromagnetic leakage, nor data caches (none on SRAM here).</li>
+<li><strong>Phrase decoding timing.</strong> The leak in phrase decoding follows from the source; its size on the board was not resolved.</li>
+<li><strong>Stack copies.</strong> The copy counts are lower bounds. The scalar's limb form and the HASH unit's registers were not searched.</li>
+<li><strong>Tamper pin counts.</strong> DS14121 table 2 gives tamper pin counts per package. They are not listed here, because the Secure Manager does not allow external tampers.</li>
+<li><strong>Secure module route.</strong> Running derivation and signing in a Secure Manager secure module was not evaluated. It needs ST's separately licensed kit.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>

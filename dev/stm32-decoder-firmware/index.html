@@ -1,0 +1,2459 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/dev/stm32-decoder-firmware/">
+      
+      
+        <link rel="prev" href="../stm32-decoder-footprint/">
+      
+      
+        <link rel="next" href="../streaming-decoder/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>STM32 Decoder Firmware - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#decoder-firmware-on-the-stm32h573" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              STM32 Decoder Firmware
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/formalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-cardano-key-signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#result" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Result
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-firmware-is" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the firmware is
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#build-flash-compare" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Build, flash, compare
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-review-model-on-the-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The review model on the board
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#measurements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Measurements
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Measurements">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flash-and-ram" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flash and RAM
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#heap-and-the-issue-64-limit" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Heap and the issue 64 limit
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#nesting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nesting
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#no-map-no-hasher" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        No map, no hasher
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not verified
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-decoder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-review-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="decoder-firmware-on-the-stm32h573">Decoder firmware on the STM32H573</h1>
+<p>The Cardano transaction decoder that the Raspberry Pi signer runs as a WASM
+module, built from the same source into firmware for the STM32H573
+controller, running on the STM32H573I-DK board
+(<a href="https://github.com/paolino/air-gap-signer/issues/60">issue 60</a>). Since
+<a href="https://github.com/paolino/air-gap-signer/issues/64">issue 64</a> the
+decoder is the streaming one of
+<a href="../streaming-decoder/">Streaming transaction decoder</a>: it allocates
+nothing, and its memory does not grow with what a transaction counts. The
+first measurement is <a href="../stm32-decoder-footprint/">Decoder footprint on the STM32H573</a>.</p>
+<h2 id="result">Result</h2>
+<ul>
+<li><strong>Same review as the Pi, nothing allocated.</strong> For every input of
+  <code>inputs.txt</code> (68: the decoder fixtures, the size-limit transaction, the
+  transactions at the nesting limit and one over it, the asset-name inputs,
+  the heap ladder up to 16,382 bytes, transactions at the ledger's compact
+  limit, the costliest valid transaction found, and the inputs built for
+  the review of this work to exhaust the Pi's fuel), the
+  board prints the Pi path's review or refusal byte for byte, refusal
+  reason included, and reports 0 allocations: 907,239 bytes of output
+  identical on board run 5.</li>
+<li><strong>Bounded memory.</strong> Heap 0 for every input; stack at most 5,824 bytes;
+  the decoder's fixed workspace 18,436 bytes, a static. Before, the heap
+  grew about 160 bytes per asset: 577,808 bytes for 3,483 assets, and
+  3,805 assets stopped the firmware.</li>
+<li><strong>No transaction of at most 16,384 bytes stops the board.</strong> The heap
+  ladder's inputs (1,882 to 5,200 one-byte names in one output) carry more
+  names than the ledger accepts in one output, and both signers refuse
+  them. Valid transactions full of names are reviewed: 4,029 names in
+  outputs at the compact limit in 582 ms, 4,106 escaped names in no order
+  in 587 ms, the costliest review found (70,580 bytes) in 478 ms; the
+  slowest input tried, 4,186 names in an order built against the
+  heapsort, takes 605 ms.</li>
+<li><strong>Colliding names cost what other names cost.</strong> No map is built: 1,125
+  colliding names take 10,464,821 cycles, 1,125 distinct ones 10,994,901
+  (before: 71,969,839 against 7,669,183).</li>
+<li><strong>Faster and smaller.</strong> The 16,384-byte transaction of the footprint
+  report takes 39.1 ms (110 ms before); the code is 68,280 bytes of flash
+  (319,596 before), with no port of pallas or <code>serde_json</code>; BLAKE2b, for
+  the digests that find duplicate structured items, is about 22 KB of it.</li>
+</ul>
+<h2 id="what-the-firmware-is">What the firmware is</h2>
+<p><code>firmware/stm32-decoder/</code> is a bare-metal program (cortex-m-rt, no
+operating system) that links <code>interpreters/cardano-tx</code> without its <code>std</code>
+feature. Per transaction it calls <code>cardano_tx::check_size</code>, copies the
+transaction into the receive buffer, <code>cardano_tx::check</code>s it there with a
+static <code>Workspace</code>, and writes the review with <code>cardano_tx::write</code>: first
+into a byte counter, inside the measurement, then over the debug channel
+as it is written, with no buffer. There is no WASM interpreter on the
+board.</p>
+<ul>
+<li><strong>Input.</strong> Transactions are compiled into the image for now, from the
+  list in <code>inputs.txt</code>; the USB input path is later work. Each one is
+  copied into a single 16,384-byte receive buffer in RAM, where a USB
+  transfer would put it.</li>
+<li><strong>Size limit.</strong> 16,384 bytes, Cardano mainnet's <code>maxTxSize</code>. A longer
+  transaction is refused before it is received, with the decoder's reason,
+  the line the Pi prints: <code>the transaction is longer than 16384 bytes</code>.</li>
+<li><strong>Memory.</strong> The decoder needs no heap. The firmware keeps a 16 KiB
+  first-fit heap (<code>embedded-alloc</code> <code>LlffHeap</code>) and its counting allocator
+  only to show that: a known 10,000-byte block measures 10,000, every
+  transaction 0. The stack takes the rest of the 640 KiB (467,744 bytes,
+  beside the review model's text buffer and entry state), with the stack
+  limit register set so an overflow faults.</li>
+<li><strong>Report.</strong> Over the debug probe's RTT channel: chip identity and clock,
+  then per transaction its cost and its review line, printed exactly as
+  the Pi path's review tool prints it.</li>
+<li><strong>Its own workspace.</strong> The crate has its own <code>Cargo.lock</code> and build
+  directory, outside the repository's workspace.</li>
+</ul>
+<h2 id="build-flash-compare">Build, flash, compare</h2>
+<p>In the repository's nix shell (it has the Cortex-M33 target):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="c1"># formatting, clippy, the image</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>just<span class="w"> </span>build-stm32-decoder
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># flash and run on the board (BOARD_HOST, default sesimbra), then compare</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="c1"># the report with the Pi path, input by input</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>just<span class="w"> </span>stm32-decoder-on-board<span class="w"> </span>report.log
+</code></pre></div>
+<p><code>build-stm32-decoder</code> is part of <code>just ci</code>. <code>stm32-decoder-on-board</code> uses
+the footprint measurement's <code>scripts/run-on-board.sh</code>: probe-rs 0.32.0 run
+as the user, holding <code>/tmp/air-gap-signer-board.lock</code> on the board's host,
+writing only the flash pages of the image.</p>
+<p>The comparison, <code>firmware/stm32-decoder/scripts/compare-with-pi.sh</code>, reads
+the same <code>inputs.txt</code> the firmware is built from and checks each
+transaction by the expectation listed there; every input must also report
+0 allocations:</p>
+<table>
+<thead>
+<tr>
+<th>Expectation</th>
+<th>Check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>same-as-pi</code></td>
+<td>the board's <code>JSON</code> or <code>REFUSED</code> line equals the Pi path's (<code>cardano_tx.wasm</code> in the signer's sandbox, through <code>pi-review-json</code>), byte for byte, refusal reason included</td>
+</tr>
+<tr>
+<td><code>reviewed</code>, <code>at-limit</code></td>
+<td>as <code>same-as-pi</code>, and the Pi shows a review</td>
+</tr>
+<tr>
+<td><code>over-limit</code></td>
+<td>as <code>same-as-pi</code>, and the Pi refuses with <code>the transaction nests deeper than 256 levels</code></td>
+</tr>
+<tr>
+<td><code>too-large</code></td>
+<td>as <code>same-as-pi</code>, and the Pi refuses with <code>the transaction is longer than 16384 bytes</code></td>
+</tr>
+</tbody>
+</table>
+<p>It fails if the report does not reach <code>DONE</code>, if the numbers of results,
+measurements and inputs differ, or if a result is not for the input in its
+position. Shown to fail on copies of board run 1's report:</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing changed</td>
+<td><code>IDENTICAL: 43 inputs, 207708 bytes of review output, 0 allocations each</code>, exit 0</td>
+</tr>
+<tr>
+<td>one byte of a review: fee <code>0.327115</code> to <code>0.327116</code></td>
+<td><code>DIFFERENT 0a0f9d4c3b15</code>, exit 1</td>
+</tr>
+<tr>
+<td>one input reported with <code>allocations=1</code></td>
+<td><code>ALLOCATED 46581875a39e: allocations=1</code>, exit 1</td>
+</tr>
+<tr>
+<td>one board result removed</td>
+<td><code>inputs listed: 43, board results: 42, ...</code>, exit 1</td>
+</tr>
+</tbody>
+</table>
+<p>The asset-name inputs come from <code>firmware/stm32-decoder/tools/asset_names_tx.rs</code>
+(plain <code>rustc -O --edition 2021</code>; <code>colliding 5 16384</code>, <code>distinct 4 16384</code>,
+<code>most-assets 16384</code>, <code>compact-limit 16384</code>, ...), which regenerates the
+committed files byte for byte; <code>largest-review-16383</code> from the decoder's
+tests (<code>cases::largest_review_tx</code>, a test checks the committed copy); the
+nesting inputs from <code>firmware/stm32-decoder/tools/nesting_limit_tx.rs</code> and
+the footprint measurement's inputs.</p>
+<h2 id="the-review-model-on-the-board">The review model on the board</h2>
+<p>Since <a href="https://github.com/paolino/air-gap-signer/issues/71">issue 71</a> the
+firmware also runs the review the signer shows (<code>crates/review-model</code>):
+each review the decoder accepts is written once more, into a 98,304-byte
+text buffer, and walked at 22 × 11 as the host walks it, with 18,432
+bytes of entry state; every screen goes into a digest, and the full
+walk's pages are printed when small. The stack left to the firmware is
+467,744 bytes (from 589,744), the buffers taking the difference.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="c1"># flash, run the walks (BOARD_TIMEOUT, default 2400 seconds), compare</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>firmware/stm32-decoder/scripts/run-walks-on-board.sh<span class="w"> </span>&lt;image&gt;<span class="w"> </span>report.log
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>firmware/stm32-decoder/scripts/compare-walks.sh<span class="w"> </span>report.log<span class="w"> </span><span class="o">[</span>inputs<span class="w"> </span>list<span class="o">]</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="c1"># the second image: the rest of the corpora</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="nv">STM32_DECODER_INPUTS</span><span class="o">=</span>inputs-review-corpora.txt<span class="w"> </span>cargo<span class="w"> </span>build<span class="w"> </span>--locked<span class="w"> </span>--release
+</code></pre></div>
+<p>The report format, the two images and the results (same screens as the
+host on 640,709 presses, 0 allocations, stack at most 6,760 bytes,
+slowest press 170.9 ms at 64 MHz on the largest reviews) are in
+<a href="../shared-review-model/#on-the-board">Shared review model</a>. The
+decoder's own report and <code>compare-with-pi.sh</code> are unchanged.</p>
+<h2 id="measurements">Measurements</h2>
+<p>Board run 5, image <code>b4e7af2a…</code> built by <code>just build-stm32-decoder</code> from
+commit <code>8a91739</code>. Read from the chip: <code>DBGMCU_IDCODE</code> <code>0x10076484</code>, 2,048
+KiB of flash. The firmware runs at 64 MHz with the instruction cache on; 256
+million cycles between two report lines took 3.946 s by the host's
+timestamps (64.9 MHz).</p>
+<p>Per transaction: cycles from the processor's cycle counter around checking
+it and writing its review into the counter; stack as the deepest word
+overwritten below a painted stack (a known 4,096-byte frame measures
+4,128; under 256 bytes the method cannot see, shown as 256). Heap is 0 for
+every input, held, peak and high-water alike, and is not repeated below.</p>
+<table>
+<thead>
+<tr>
+<th>Transaction</th>
+<th style="text-align: right;">Bytes</th>
+<th>Board</th>
+<th style="text-align: right;">Review bytes</th>
+<th style="text-align: right;">Cycles</th>
+<th style="text-align: right;">Time</th>
+<th style="text-align: right;">Stack</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0a0f9d4c3b15</code></td>
+<td style="text-align: right;">1,492</td>
+<td>shown</td>
+<td style="text-align: right;">1,986</td>
+<td style="text-align: right;">200,945</td>
+<td style="text-align: right;">3.14 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>46581875a39e</code></td>
+<td style="text-align: right;">272</td>
+<td>shown</td>
+<td style="text-align: right;">423</td>
+<td style="text-align: right;">56,573</td>
+<td style="text-align: right;">0.88 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>9d9da28fdba6</code></td>
+<td style="text-align: right;">193</td>
+<td>shown</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: right;">38,622</td>
+<td style="text-align: right;">0.60 ms</td>
+<td style="text-align: right;">5,548</td>
+</tr>
+<tr>
+<td><code>f7f38dff538e</code></td>
+<td style="text-align: right;">287</td>
+<td>shown</td>
+<td style="text-align: right;">422</td>
+<td style="text-align: right;">143,453</td>
+<td style="text-align: right;">2.24 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>size-limit-16384</code></td>
+<td style="text-align: right;">16,384</td>
+<td>shown</td>
+<td style="text-align: right;">33,604</td>
+<td style="text-align: right;">2,502,987</td>
+<td style="text-align: right;">39.11 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>not-a-transaction</code></td>
+<td style="text-align: right;">17</td>
+<td>refused: an item has the wrong type</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">2,950</td>
+<td style="text-align: right;">0.05 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>deep-datum-2500</code></td>
+<td style="text-align: right;">2,500</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">68,265</td>
+<td style="text-align: right;">1.07 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>deep-metadata-2500</code></td>
+<td style="text-align: right;">2,500</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">92,928</td>
+<td style="text-align: right;">1.45 ms</td>
+<td style="text-align: right;">3,856</td>
+</tr>
+<tr>
+<td><code>deep-datum-levels-250</code></td>
+<td style="text-align: right;">1,708</td>
+<td>shown</td>
+<td style="text-align: right;">2,405</td>
+<td style="text-align: right;">297,674</td>
+<td style="text-align: right;">4.65 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>inline-datum-256-tag-25</code></td>
+<td style="text-align: right;">1,581</td>
+<td>refused: a datum or script is not wrapped in tag 24</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">123,387</td>
+<td style="text-align: right;">1.93 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>inline-datum-256-tag-0</code></td>
+<td style="text-align: right;">1,580</td>
+<td>refused: a datum or script is not wrapped in tag 24</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">125,118</td>
+<td style="text-align: right;">1.95 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>witness-datum-256</code></td>
+<td style="text-align: right;">1,285</td>
+<td>shown</td>
+<td style="text-align: right;">1,986</td>
+<td style="text-align: right;">280,243</td>
+<td style="text-align: right;">4.38 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>redeemer-256</code></td>
+<td style="text-align: right;">1,289</td>
+<td>shown</td>
+<td style="text-align: right;">1,986</td>
+<td style="text-align: right;">283,719</td>
+<td style="text-align: right;">4.43 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>deep-metadata-levels-254</code></td>
+<td style="text-align: right;">1,707</td>
+<td>shown</td>
+<td style="text-align: right;">1,986</td>
+<td style="text-align: right;">292,700</td>
+<td style="text-align: right;">4.57 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>reference-script-256</code></td>
+<td style="text-align: right;">1,706</td>
+<td>shown</td>
+<td style="text-align: right;">1,673</td>
+<td style="text-align: right;">311,550</td>
+<td style="text-align: right;">4.87 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>reference-script-256-tag-25</code></td>
+<td style="text-align: right;">1,706</td>
+<td>refused: a datum or script is not wrapped in tag 24</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">143,666</td>
+<td style="text-align: right;">2.24 ms</td>
+<td style="text-align: right;">5,552</td>
+</tr>
+<tr>
+<td><code>deep-datum-levels-251</code></td>
+<td style="text-align: right;">1,709</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">66,205</td>
+<td style="text-align: right;">1.03 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>deep-datum-levels-251-tag-25</code></td>
+<td style="text-align: right;">1,709</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">66,096</td>
+<td style="text-align: right;">1.03 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>deep-datum-levels-251-tag-0</code></td>
+<td style="text-align: right;">1,708</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">65,908</td>
+<td style="text-align: right;">1.03 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>witness-datum-257</code></td>
+<td style="text-align: right;">1,286</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">85,415</td>
+<td style="text-align: right;">1.33 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>redeemer-257</code></td>
+<td style="text-align: right;">1,290</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">86,085</td>
+<td style="text-align: right;">1.35 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>deep-metadata-levels-255</code></td>
+<td style="text-align: right;">1,708</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">93,866</td>
+<td style="text-align: right;">1.47 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>reference-script-257</code></td>
+<td style="text-align: right;">1,738</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">88,758</td>
+<td style="text-align: right;">1.39 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>deep-reference-levels-251-tag-25</code></td>
+<td style="text-align: right;">1,865</td>
+<td>refused: the transaction nests deeper than 256 levels</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">84,840</td>
+<td style="text-align: right;">1.33 ms</td>
+<td style="text-align: right;">3,888</td>
+</tr>
+<tr>
+<td><code>distinct-5-byte-names-7998</code></td>
+<td style="text-align: right;">7,998</td>
+<td>shown</td>
+<td style="text-align: right;">19,420</td>
+<td style="text-align: right;">10,994,901</td>
+<td style="text-align: right;">171.80 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>colliding-5-byte-names-7998</code></td>
+<td style="text-align: right;">7,998</td>
+<td>shown</td>
+<td style="text-align: right;">19,420</td>
+<td style="text-align: right;">10,464,821</td>
+<td style="text-align: right;">163.51 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>distinct-5-byte-names-16384</code></td>
+<td style="text-align: right;">16,384</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,167,345</td>
+<td style="text-align: right;">18.24 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>colliding-5-byte-names-16384</code></td>
+<td style="text-align: right;">16,384</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,166,329</td>
+<td style="text-align: right;">18.22 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>distinct-4-byte-names-16383</code></td>
+<td style="text-align: right;">16,383</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,292,433</td>
+<td style="text-align: right;">20.19 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>colliding-4-byte-names-16383</code></td>
+<td style="text-align: right;">16,383</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">1,270,833</td>
+<td style="text-align: right;">19.86 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>over-size-16385</code></td>
+<td style="text-align: right;">16,385</td>
+<td>refused: the transaction is longer than 16384 bytes</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">66</td>
+<td style="text-align: right;">0.00 ms</td>
+<td style="text-align: right;">256</td>
+</tr>
+<tr>
+<td><code>most-assets-5999</code></td>
+<td style="text-align: right;">5,999</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,506,716</td>
+<td style="text-align: right;">70.42 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-6998</code></td>
+<td style="text-align: right;">6,998</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,613,886</td>
+<td style="text-align: right;">72.09 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-8000</code></td>
+<td style="text-align: right;">8,000</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,711,506</td>
+<td style="text-align: right;">73.62 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-8998</code></td>
+<td style="text-align: right;">8,998</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,814,524</td>
+<td style="text-align: right;">75.23 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-9998</code></td>
+<td style="text-align: right;">9,998</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">4,932,513</td>
+<td style="text-align: right;">77.07 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-11000</code></td>
+<td style="text-align: right;">11,000</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5,040,037</td>
+<td style="text-align: right;">78.75 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-11999</code></td>
+<td style="text-align: right;">11,999</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5,147,260</td>
+<td style="text-align: right;">80.43 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>most-assets-16382</code></td>
+<td style="text-align: right;">16,382</td>
+<td>refused: a multi-asset value is too big to compact</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5,612,834</td>
+<td style="text-align: right;">87.70 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>compact-limit-5999</code></td>
+<td style="text-align: right;">5,999</td>
+<td>shown</td>
+<td style="text-align: right;">16,454</td>
+<td style="text-align: right;">13,748,099</td>
+<td style="text-align: right;">214.81 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>compact-limit-8999</code></td>
+<td style="text-align: right;">8,999</td>
+<td>shown</td>
+<td style="text-align: right;">24,672</td>
+<td style="text-align: right;">20,038,491</td>
+<td style="text-align: right;">313.10 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>compact-limit-11999</code></td>
+<td style="text-align: right;">11,999</td>
+<td>shown</td>
+<td style="text-align: right;">32,922</td>
+<td style="text-align: right;">27,582,664</td>
+<td style="text-align: right;">430.98 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>compact-limit-16383</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">44,946</td>
+<td style="text-align: right;">37,230,396</td>
+<td style="text-align: right;">581.72 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>largest-review-16383</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">70,580</td>
+<td style="text-align: right;">30,580,947</td>
+<td style="text-align: right;">477.83 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-bomb-k18-m826-rev</code></td>
+<td style="text-align: right;">16,375</td>
+<td>shown</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">16,483,637</td>
+<td style="text-align: right;">257.56 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-bomb-k19-m778-rev</code></td>
+<td style="text-align: right;">16,370</td>
+<td>shown</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">16,322,253</td>
+<td style="text-align: right;">255.04 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-bomb-k20-m735-rev</code></td>
+<td style="text-align: right;">16,369</td>
+<td>shown</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">16,262,339</td>
+<td style="text-align: right;">254.10 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-bomb-k20-m735-s13</code></td>
+<td style="text-align: right;">16,369</td>
+<td>shown</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">16,262,933</td>
+<td style="text-align: right;">254.11 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-p-k20-m735-s7</code></td>
+<td style="text-align: right;">16,369</td>
+<td>shown</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">16,262,711</td>
+<td style="text-align: right;">254.10 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-pl-k32-m151</code></td>
+<td style="text-align: right;">16,378</td>
+<td>shown</td>
+<td style="text-align: right;">130</td>
+<td style="text-align: right;">10,353,294</td>
+<td style="text-align: right;">161.77 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f1-shuffled-2byte-escaped-4106-names</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">72,083</td>
+<td style="text-align: right;">37,571,012</td>
+<td style="text-align: right;">587.05 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f1b-reversed-2byte-escaped-4106-names</code></td>
+<td style="text-align: right;">16,369</td>
+<td>shown</td>
+<td style="text-align: right;">72,020</td>
+<td style="text-align: right;">36,150,308</td>
+<td style="text-align: right;">564.85 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f2-byron128-x120</code></td>
+<td style="text-align: right;">16,368</td>
+<td>shown</td>
+<td style="text-align: right;">25,449</td>
+<td style="text-align: right;">31,950,201</td>
+<td style="text-align: right;">499.22 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f3-props-identical-prefix-k32-m428</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: right;">15,658,449</td>
+<td style="text-align: right;">244.66 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f4-inline-datum-empty-lists-16250</code></td>
+<td style="text-align: right;">16,347</td>
+<td>shown</td>
+<td style="text-align: right;">32,747</td>
+<td style="text-align: right;">6,883,811</td>
+<td style="text-align: right;">107.56 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f5-aux-empty-lists-16296</code></td>
+<td style="text-align: right;">16,384</td>
+<td>shown</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: right;">6,352,031</td>
+<td style="text-align: right;">99.25 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f6-stacked-253-tags-x63</code></td>
+<td style="text-align: right;">16,089</td>
+<td>shown</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: right;">2,592,098</td>
+<td style="text-align: right;">40.50 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f7-minimal-shelley-outputs-x441</code></td>
+<td style="text-align: right;">16,366</td>
+<td>shown</td>
+<td style="text-align: right;">41,583</td>
+<td style="text-align: right;">3,998,521</td>
+<td style="text-align: right;">62.48 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f8-indef-allegra-aux</code></td>
+<td style="text-align: right;">87</td>
+<td>shown</td>
+<td style="text-align: right;">223</td>
+<td style="text-align: right;">35,382</td>
+<td style="text-align: right;">0.55 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-b3-all1-f65-vshape-n2505</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">43,086</td>
+<td style="text-align: right;">27,905,398</td>
+<td style="text-align: right;">436.02 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-canon2-all1-vshape-rev-n4186</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">70,539</td>
+<td style="text-align: right;">36,877,847</td>
+<td style="text-align: right;">576.22 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a7-nonmin-ai26-2byte-n2027</code></td>
+<td style="text-align: right;">16,380</td>
+<td>shown</td>
+<td style="text-align: right;">36,736</td>
+<td style="text-align: right;">26,151,068</td>
+<td style="text-align: right;">408.61 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a7b-nonmin-ai27-2byte-n1357</code></td>
+<td style="text-align: right;">16,377</td>
+<td>shown</td>
+<td style="text-align: right;">24,846</td>
+<td style="text-align: right;">21,489,579</td>
+<td style="text-align: right;">335.77 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a11-cert-relays-k5407-tiny-review</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">156</td>
+<td style="text-align: right;">19,213,898</td>
+<td style="text-align: right;">300.22 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a12-script-ref-native-k5427-tiny-review</code></td>
+<td style="text-align: right;">16,384</td>
+<td>shown</td>
+<td style="text-align: right;">252</td>
+<td style="text-align: right;">5,531,629</td>
+<td style="text-align: right;">86.43 ms</td>
+<td style="text-align: right;">5,356</td>
+</tr>
+<tr>
+<td><code>fuel-attack-b3-canon-all1-heapsort-killer-n4186</code></td>
+<td style="text-align: right;">16,383</td>
+<td>shown</td>
+<td style="text-align: right;">70,539</td>
+<td style="text-align: right;">38,709,634</td>
+<td style="text-align: right;">604.84 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a5-1byte-printable-n4839</code></td>
+<td style="text-align: right;">16,382</td>
+<td>shown</td>
+<td style="text-align: right;">73,013</td>
+<td style="text-align: right;">30,013,702</td>
+<td style="text-align: right;">468.96 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a6-all257-1byte-n5182</code></td>
+<td style="text-align: right;">16,384</td>
+<td>shown</td>
+<td style="text-align: right;">63,019</td>
+<td style="text-align: right;">36,848,776</td>
+<td style="text-align: right;">575.76 ms</td>
+<td style="text-align: right;">5,808</td>
+</tr>
+</tbody>
+</table>
+<p>Times are cycles at 64 MHz. Every line, shown or refused, is identical to
+the Pi path's; the refusals carry the decoder's reason as the Pi prints it.</p>
+<p><strong>Against the decoder before (board runs 4 and 5, commit <code>cf45d77</code>):</strong></p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Before</th>
+<th style="text-align: right;">Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>heap, largest test transaction</td>
+<td style="text-align: right;">541,336 B (2,710 names)</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>heap, 3,483 assets</td>
+<td style="text-align: right;">577,808 B</td>
+<td style="text-align: right;">refused: too big to compact, 0 B</td>
+</tr>
+<tr>
+<td>deepest stack</td>
+<td style="text-align: right;">15,496 B (datum at 256 levels)</td>
+<td style="text-align: right;">5,808 B (asset-heavy reviews)</td>
+</tr>
+<tr>
+<td><code>size-limit-16384</code></td>
+<td style="text-align: right;">110 ms</td>
+<td style="text-align: right;">39.1 ms</td>
+</tr>
+<tr>
+<td><code>0a0f9d4c3b15</code></td>
+<td style="text-align: right;">6.39 ms</td>
+<td style="text-align: right;">3.14 ms</td>
+</tr>
+<tr>
+<td>1,125 colliding names</td>
+<td style="text-align: right;">1.12 s</td>
+<td style="text-align: right;">163.5 ms</td>
+</tr>
+<tr>
+<td>code in flash</td>
+<td style="text-align: right;">319,596 B</td>
+<td style="text-align: right;">68,280 B</td>
+</tr>
+</tbody>
+</table>
+<h3 id="flash-and-ram">Flash and RAM</h3>
+<p>Sections of the image (<code>llvm-size</code>), bytes:</p>
+<table>
+<thead>
+<tr>
+<th>Section</th>
+<th style="text-align: right;">Size</th>
+<th>Where</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>vector table</td>
+<td style="text-align: right;">1,984</td>
+<td>flash</td>
+</tr>
+<tr>
+<td>code</td>
+<td style="text-align: right;">68,280</td>
+<td>flash</td>
+</tr>
+<tr>
+<td>read-only data</td>
+<td style="text-align: right;">672,196</td>
+<td>flash, of which 662,717 the compiled-in transactions</td>
+</tr>
+<tr>
+<td>zero-initialised data</td>
+<td style="text-align: right;">64,640</td>
+<td>RAM: workspace 27,652, receive buffer 16,384, heap 16,384, report buffer and state</td>
+</tr>
+<tr>
+<td>stack</td>
+<td style="text-align: right;">589,744</td>
+<td>RAM, the rest up to <code>0x200A0000</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="heap-and-the-issue-64-limit">Heap and the issue 64 limit</h3>
+<p>Before the streaming decoder the heap grew with the number of assets,
+about 160 bytes each; one output with 3,805 one-byte names (11,999 bytes)
+stopped the firmware, and 5,200 would have needed about 850 KB. Now the
+decoder allocates nothing: its memory is the static workspace (the key
+table, 16,384 bytes, the digest table, 9,216 bytes, and 256 frames of 8
+bytes) and the stack. The heap
+ladder now runs to <code>most-assets-16382</code>, the most one-byte names one output takes in 16,384
+bytes; every rung is refused, and by both signers, because the ledger
+refuses an output whose multi-asset value is too big to compact
+(44 x names + 28 x policies &gt; 65,535: 1,488 names under one policy at
+most). Transactions the ledger accepts with outputs at that limit, 1,488
+two-byte names each, are the <code>compact-limit-</code> ladder: up to 4,029 names in
+16,383 bytes, reviewed in 582 ms with 5,808 bytes of stack and no
+heap.</p>
+<h3 id="nesting">Nesting</h3>
+<p>The nesting check (issue 59) is unchanged and still runs first: every
+input over 256 levels is refused with <code>the transaction nests deeper than
+256 levels</code>, in at most 1.5 ms and 3,888 bytes of stack. At the limit,
+every input is reviewed with at most 5,552 bytes of stack and 4.9 ms
+(before: 15,496 bytes and 16.1 ms), except the three that wrap a datum or a
+reference script in a tag other than 24: the Conway ledger reads those only
+under tag 24, and both signers now refuse them with <code>a datum or script is
+not wrapped in tag 24</code>. One over the limit, they are refused for nesting
+first, as before.</p>
+<h3 id="no-map-no-hasher">No map, no hasher</h3>
+<p>The decoder before built the review as a <code>serde_json</code> map, whose patched
+<code>no_std</code> copy hashed keys with FNV-1a, a fixed hasher: names chosen to
+collide made each new key compare with every earlier one, up to 5.32 s for
+2,710 names. The streaming decoder builds no map: it finds duplicate keys
+and sorts the assets with a table of positions sorted in place, worst case
+O(k log k) whatever the keys: a heapsort, whose comparisons do not depend
+on the order (see the design page's Fuel; names written in order no
+longer sort faster). Colliding and distinct names now take the same time
+(163.5 and 171.8 ms for 1,125 names), and the inputs of 2,323 and
+2,710 names are refused as too big to compact.</p>
+<h2 id="not-verified">Not verified</h2>
+<ul>
+<li><strong>The rest of the firmware.</strong> USB, display, secure element and signing
+  are not in this image; their RAM is not counted. The review is printed,
+  not browsed: a display would write the page shown again from the receive
+  buffer (see the design page, Sinks).</li>
+<li><strong>250 MHz.</strong> Times are at 64 MHz with the instruction cache on.</li>
+<li><strong>Shapes not tried.</strong> The board ran the corpus above; the decoder's
+  differential tests on the host cover every certificate kind, governance
+  action and body field, but those hand-built transactions were not run on
+  the board.</li>
+<li><strong>Reproducibility across directories.</strong> As before, cargo folds the
+  absolute path of each path dependency into symbol names, so an image
+  built in another directory has another layout.</li>
+<li><strong>Not on the board in CI.</strong> CI builds the firmware; flashing and the
+  comparison with the Pi run only by hand, where the board is.</li>
+</ul>
+<h2 id="inputs">Inputs</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th style="text-align: right;">Bytes</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor</code></td>
+<td style="text-align: right;">1,492</td>
+<td><code>ab433d517de8951b158d940d3c3a37acedefd944777f2e61b2273d39a0d1d179</code></td>
+</tr>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/46581875a39e.cbor</code></td>
+<td style="text-align: right;">272</td>
+<td><code>3949213138946d00c0ea9f6a3b57b7ab31881dac18f74e524f80e62bca1c1c83</code></td>
+</tr>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/9d9da28fdba6.cbor</code></td>
+<td style="text-align: right;">193</td>
+<td><code>63afccb64cf71432ceea47fd7995486eb70843ffffff871e477289bde6b8b328</code></td>
+</tr>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/f7f38dff538e.cbor</code></td>
+<td style="text-align: right;">287</td>
+<td><code>0c2380f30bafc56f07f4f3e72dae82a7d8bfc32ec96947a59539e9d94c72ebd1</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/size-limit-16384.cbor</code></td>
+<td style="text-align: right;">16,384</td>
+<td><code>062fee3c00d755ae48487036d1052ad3d39e92abb3c1c3af1b00d2380cc8f165</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/not-a-transaction.cbor</code></td>
+<td style="text-align: right;">17</td>
+<td><code>e2e27fd985c49f132e70acb2b3cf780cc2cbd0ccc5124145ab0a6a70d04fff29</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-2500.cbor</code></td>
+<td style="text-align: right;">2,500</td>
+<td><code>2817acb2fb50b4f1efb5dc1f1b62c4f1772a7b27f5ba97b0536a102c5c3bd1cc</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-2500.cbor</code></td>
+<td style="text-align: right;">2,500</td>
+<td><code>cc054d85bace7298f9343fcbccb324617f48af5e0868637d973b4974c0e36942</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-250.cbor</code></td>
+<td style="text-align: right;">1,708</td>
+<td><code>802bec4f83fdf663fabd78d1d3a14aaf15f47d751c6c5a256e92ab150247568a</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/inline-datum-256-tag-25.cbor</code></td>
+<td style="text-align: right;">1,581</td>
+<td><code>d0e73cde899af7d8c29814f5dccc3fd3a85f351c6b29a1a35c9f8bc421009063</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/inline-datum-256-tag-0.cbor</code></td>
+<td style="text-align: right;">1,580</td>
+<td><code>458fc02f32dda5422f75b0535e5b5d5dca95082b4380f05b04feb26dd7d1dffc</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/witness-datum-256.cbor</code></td>
+<td style="text-align: right;">1,285</td>
+<td><code>97f460c117d7322ab641d1a3c4cc7c6d5fc227e191dff25df1a8b8d151d16d6c</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/redeemer-256.cbor</code></td>
+<td style="text-align: right;">1,289</td>
+<td><code>cf8c6c266a40037572d3b23389ba9ad7ff33c321807750708eadaee37dbb2337</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-254.cbor</code></td>
+<td style="text-align: right;">1,707</td>
+<td><code>6460d9ebee7fa7dfd340d45ca199e2c47b92710262db5302dba8ecb23f74169f</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/reference-script-256.cbor</code></td>
+<td style="text-align: right;">1,706</td>
+<td><code>cb69eaa3873f02ed7aa2a6d17876ebdc220c3e123f3ee96720596955b9ede12f</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/reference-script-256-tag-25.cbor</code></td>
+<td style="text-align: right;">1,706</td>
+<td><code>03de9e80760be316d8167b995310c783d63dce5246b99bd669b1e558c48d6425</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251.cbor</code></td>
+<td style="text-align: right;">1,709</td>
+<td><code>237910c2bec5a57c591d44aebe5b763bcf13eeaac4e53eab789e9ebcece0ddca</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-25.cbor</code></td>
+<td style="text-align: right;">1,709</td>
+<td><code>c9fd160c32362f7c29b595e2ce4993380f1e5a19f139084b4df21af603735d4d</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-datum-levels-251-tag-0.cbor</code></td>
+<td style="text-align: right;">1,708</td>
+<td><code>0c9e8239b1d89651d9683b8b7a0663af993017cbb41005f6f87ad0ada0e44d35</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/witness-datum-257.cbor</code></td>
+<td style="text-align: right;">1,286</td>
+<td><code>af6460cec737cae253ecedc6769894ffe4d84c9b3ce28496c155cd063575bf0e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/redeemer-257.cbor</code></td>
+<td style="text-align: right;">1,290</td>
+<td><code>dd1e49ba680d43fade1ba66b16487a45a73fc9656a314bf7b99ff71614c5b89b</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-metadata-levels-255.cbor</code></td>
+<td style="text-align: right;">1,708</td>
+<td><code>4bd31b4c643b65ac1c2db9a7e7508c230e7b8cceebda4ad796a53d55ce29828e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/reference-script-257.cbor</code></td>
+<td style="text-align: right;">1,738</td>
+<td><code>dc5498617a9084f075311af1d4a05245f259840819c923fc5ee837368ad742ef</code></td>
+</tr>
+<tr>
+<td><code>hardware/stm32-measurements/decoder-footprint/inputs/deep-reference-levels-251-tag-25.cbor</code></td>
+<td style="text-align: right;">1,865</td>
+<td><code>ccc3e322af637d4feeee6fc3f21d59b2ae9c73f0f895504de0973a54acc001ab</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/distinct-5-byte-names-7998.cbor</code></td>
+<td style="text-align: right;">7,998</td>
+<td><code>c81b3a3bf5e1bb7992519ef9c395a1d3750ee22aa15e6498bb726d0a5b7da33e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/colliding-5-byte-names-7998.cbor</code></td>
+<td style="text-align: right;">7,998</td>
+<td><code>88967e399e53ab50f810d0d9b5700a1b7c2ed6484367cfc924deb0c91c780177</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/distinct-5-byte-names-16384.cbor</code></td>
+<td style="text-align: right;">16,384</td>
+<td><code>18fe3abe67e7e28d4f11bb4e560778afae1317233b31a5d5ac81feb6b221065f</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/colliding-5-byte-names-16384.cbor</code></td>
+<td style="text-align: right;">16,384</td>
+<td><code>d501e6bee679212251999dfaa4f9fb99a5aca713cd87fb0175af4a4fca73def2</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/distinct-4-byte-names-16383.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>602a42dc81c517e873bf3869287d37ba1f48cb442b1314d8b3bde27218613a06</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/colliding-4-byte-names-16383.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>47eb965a96b0a8cc345cd55abff15ee29ea2ec6f04760258659af4f59170852e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/over-size-16385.cbor</code></td>
+<td style="text-align: right;">16,385</td>
+<td><code>251e0113ef59a985b7d092e598b4598bd2d0c20b504f8eac46cf2b881ef684a3</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-5999.cbor</code></td>
+<td style="text-align: right;">5,999</td>
+<td><code>af057c7ec43e0b244fa4408d0a9278e314c3c1e9bf6c155768553defa8a4fb21</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-6998.cbor</code></td>
+<td style="text-align: right;">6,998</td>
+<td><code>968e25d532bc41bb26b01874b08e668688f22ac378ac4e7fa84b6a9e582a2062</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-8000.cbor</code></td>
+<td style="text-align: right;">8,000</td>
+<td><code>6c7a7ea858cfcd7e84ea464cad02b4987ac3f5f3ca0b24ae4566d2907fdf7393</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-8998.cbor</code></td>
+<td style="text-align: right;">8,998</td>
+<td><code>6bdfa5eec43e585a82fd63d0139928c3b02205110ef68421abb75a493655d51b</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-9998.cbor</code></td>
+<td style="text-align: right;">9,998</td>
+<td><code>a14dfa0248ab0b0d72976fb19b85954e3a46196838cb987a736c62c4b950f65e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-11000.cbor</code></td>
+<td style="text-align: right;">11,000</td>
+<td><code>d78408c2762f49ca044094dcc19fa7fc3afe65eed3156a41ee90d4fd3ce25fb6</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-11999.cbor</code></td>
+<td style="text-align: right;">11,999</td>
+<td><code>f2bb0b74a1dfdfbe6a9b728109a6b2ee01b31e43a2364e44b70131982dabb434</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/most-assets-16382.cbor</code></td>
+<td style="text-align: right;">16,382</td>
+<td><code>2c644e4c58475a9ae2367038747beb16f914217c2adb46c9a313ca6733292961</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/compact-limit-5999.cbor</code></td>
+<td style="text-align: right;">5,999</td>
+<td><code>fa6bcc802cf8d12f3420133f005245d0f23b1dd7b2cf80548782ff4ab210e994</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/compact-limit-8999.cbor</code></td>
+<td style="text-align: right;">8,999</td>
+<td><code>d71531bb6dd73228d4b9aed1306cfd1a635e418f5ac6383aa336b34d70173eac</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/compact-limit-11999.cbor</code></td>
+<td style="text-align: right;">11,999</td>
+<td><code>a4bb925cb79ef0568f8cb8dcf21160456b6237b5aa5f714f51ad2040e36e7491</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/compact-limit-16383.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>931394e5f0f300c34472cd5e48e7e84cf7f158abc759174bb6afa9ff707ea691</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/largest-review-16383.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>542052cf5814eeb62860fb178ce010ed2aaba1ac4412d4ba13f3f5f4cb741419</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-bomb-k18-m826-rev.cbor</code></td>
+<td style="text-align: right;">16,375</td>
+<td><code>b90eb46736e909b675ed85631529c1aa34bf106fe9357832e9c70005a4d4d151</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-bomb-k19-m778-rev.cbor</code></td>
+<td style="text-align: right;">16,370</td>
+<td><code>a2523eaff4a2b3c4432e642cd9341161fb3ed46808811bca5e2f77660199f4e1</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-bomb-k20-m735-rev.cbor</code></td>
+<td style="text-align: right;">16,369</td>
+<td><code>b559b8b4ffea22bb633b170d7473f697ebc969f4eaa896ba5ff65c96e63d2a3e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-bomb-k20-m735-s13.cbor</code></td>
+<td style="text-align: right;">16,369</td>
+<td><code>44924c71436628c9d0c5783f0cec76d35992f781a57c0049a432c204cbcdf45b</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-p-k20-m735-s7.cbor</code></td>
+<td style="text-align: right;">16,369</td>
+<td><code>ddd2d707402b75c076bf602bd72cdd8b140684b7678ca23c242aa7b2a788b664</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-pl-k32-m151.cbor</code></td>
+<td style="text-align: right;">16,378</td>
+<td><code>80636d695b29b1029162f341503010cc385dd2887154aaeb0b2b7afeb30bb74e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f1-shuffled-2byte-escaped-4106-names.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>0cd4da27ae7e80493f2459ee54c14645dee775df1ce5f7b77ae355c566de25ce</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f1b-reversed-2byte-escaped-4106-names.cbor</code></td>
+<td style="text-align: right;">16,369</td>
+<td><code>1f0892395684ddfee30f888c362b4c3cfc4010cc541628f5ee285c19f4ab012e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f2-byron128-x120.cbor</code></td>
+<td style="text-align: right;">16,368</td>
+<td><code>a268bc13c13739336ea3b57644d8dd629b399739251e99b35e2206111b79f71e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f3-props-identical-prefix-k32-m428.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>17c47db93a145f5d89d2758e9e1135956d9cf8e2f16c713a2205e8fbe82f5f52</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f4-inline-datum-empty-lists-16250.cbor</code></td>
+<td style="text-align: right;">16,347</td>
+<td><code>a8df3f3be487d43be2b977cd7d66c7107b17e87fb045d507ae202c8624ec573e</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f5-aux-empty-lists-16296.cbor</code></td>
+<td style="text-align: right;">16,384</td>
+<td><code>ea879c971ae76b3710bc388cfb07068f5a603be184ddf7bf1135131141349d22</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f6-stacked-253-tags-x63.cbor</code></td>
+<td style="text-align: right;">16,089</td>
+<td><code>38d1f0fb0eec2a9c61c2b5fff01fe498bfd80014afab20918590b1f46677c63c</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f7-minimal-shelley-outputs-x441.cbor</code></td>
+<td style="text-align: right;">16,366</td>
+<td><code>4ad2677749b3fc663b65146bb84ddc9945815d736d55d81014567b90b3aa93d0</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-f8-indef-allegra-aux.cbor</code></td>
+<td style="text-align: right;">87</td>
+<td><code>704e12b6b59c4ee14580f433129ef527c4ec72d6ed8659859e34f1d5dd9bb86c</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-b3-all1-f65-vshape-n2505.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>c4008b248d30831a0ff15b9affab673291081b3eaff19e307dabf9ce738fccfb</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-canon2-all1-vshape-rev-n4186.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>ce5398f9cab76dd0bfe11685be917b02bf1f7b4b45977fa8cb0251e316539841</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-a7-nonmin-ai26-2byte-n2027.cbor</code></td>
+<td style="text-align: right;">16,380</td>
+<td><code>6c1c4e26782eee61094f7f0930bff0d9fc51b3d05c534566764f10b2ba1d800a</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-a7b-nonmin-ai27-2byte-n1357.cbor</code></td>
+<td style="text-align: right;">16,377</td>
+<td><code>fd4215e9762ea9945db5d417b4e1b11e98ae087b8325c513897dd05ae7677bb6</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-a11-cert-relays-k5407-tiny-review.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>8d9c42ef362b1a69f42416e812b086841e15c584f0917fc87dc8e6940a7cc75f</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-a12-script-ref-native-k5427-tiny-review.cbor</code></td>
+<td style="text-align: right;">16,384</td>
+<td><code>d9f22db51ac1291345ab780aaa99df65101751a0d55432c559439c5f47c84b33</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-b3-canon-all1-heapsort-killer-n4186.cbor</code></td>
+<td style="text-align: right;">16,383</td>
+<td><code>497e11629edd5137b26e0710f4a4a69221b162b785de77d62cd27a8a8ecd5943</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-a5-1byte-printable-n4839.cbor</code></td>
+<td style="text-align: right;">16,382</td>
+<td><code>9a0316436b0a607f415e9a4c814f97e9c7f9a643005ae91606709af3a6479b21</code></td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs/fuel-attack-a6-all257-1byte-n5182.cbor</code></td>
+<td style="text-align: right;">16,384</td>
+<td><code>0ead2cdea45628a7dca07a9d5d341b71fb67ddc19e0138cfaef07e91328c8e40</code></td>
+</tr>
+</tbody>
+</table>
+<p>The four fixtures are public mainnet transactions (named by the start of
+their transaction IDs); every other input is synthetic, built by the tools
+named above, by the decoder's tests, or for the review of this work. No
+keys are involved.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>

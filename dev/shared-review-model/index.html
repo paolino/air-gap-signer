@@ -1,0 +1,1815 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/dev/shared-review-model/">
+      
+      
+        <link rel="prev" href="../streaming-decoder/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Shared Review Model - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#one-review-model-for-the-pi-and-the-stm32-controller" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Shared Review Model
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/formalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-cardano-key-signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-decoder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-this-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who this is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#before" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-model" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The model
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#memory" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#time-per-press" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Time per press
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-changes-on-screen-and-what-does-not" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What changes on screen, and what does not
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#refusals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Refusals
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-screens-unchanged-is-proved" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How "screens unchanged" is proved
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="one-review-model-for-the-pi-and-the-stm32-controller">One review model for the Pi and the STM32 controller</h1>
+<p>Status: built and measured, design approved after two reviews (<a href="https://github.com/paolino/air-gap-signer/issues/71">issue 71</a>).
+The STM32 controller must behave as the Pi signer does: the same review,
+controls, confirmation and messages
+(<a href="https://github.com/paolino/air-gap-signer/blob/main/hardware/front-board/README.md">front board</a>).
+This is the first of five steps: 71 the review model, 72 the kit's
+display, 73 controls and PIN, 74 confirm and sign, 75 the USB link.</p>
+<h2 id="who-this-is-for">Who this is for</h2>
+<p>Whoever writes the kit's display driver (issue 72) or moves the session
+onto the board (issues 73 and 74), and whoever reviews whether the Pi's
+screens stayed the same.</p>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Before (<code>signer-core</code> <code>display.rs</code>, <code>review.rs</code>)</th>
+<th><code>crates/review-model</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Heap</td>
+<td>the parsed JSON, the flattened lines, the tree, every screen</td>
+<td>none: the crate does not link <code>alloc</code>; 0 allocations counted on the host and on the board</td>
+</tr>
+<tr>
+<td>Memory on the board, largest review (98,304 bytes of text)</td>
+<td>could not run there</td>
+<td>text 98,304 B + entry bits 18,432 B + the review 2,452 B (measured by the firmware; 2,560 B at most, checked at compile time) + stack at most 6,760 B (measured, walks included)</td>
+</tr>
+<tr>
+<td>Same screens as the Pi</td>
+<td></td>
+<td>247 decoder reviews × 4 grids, 2,919,334 presses, every screen, outcome and count equal to the old review; 528,737 presses on a synthetic corpus of other JSON shapes; 132 random walks stopped at a nested undo, where the old review was wrong (issue 77)</td>
+</tr>
+<tr>
+<td>Same refusals as <code>serde_json</code></td>
+<td></td>
+<td>344,241 truncated and mutated texts, and hand-made cases for every rule</td>
+</tr>
+<tr>
+<td>Board equals host</td>
+<td></td>
+<td>243 reviews at 22 × 11: every screen of 640,709 presses by digest, the pages of 221 full walks as text, over RTT</td>
+</tr>
+<tr>
+<td>Slowest press on the board, 64 MHz</td>
+<td></td>
+<td>under 100 ms on 233 of 243 walks, under 8.7 ms on every mainnet transaction; up to 170.9 ms (10,937,651 cycles) on the 10 reviews built to be the largest (1,800 to 5,200 rows in one level, or a 33 KB value): the 100 ms target is missed there (<a href="#time-per-press">Time per press</a>)</td>
+</tr>
+<tr>
+<td>Code</td>
+<td>1,381 lines with their tests, <code>std</code></td>
+<td>2,041 lines, <code>no_std</code>, and 465 more for the walks the tests and the board drive (feature <code>walk</code>); the firmware with the model and its walks is 120,508 bytes of code (68,280 with the decoder alone)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="before">Before</h2>
+<pre class="mermaid"><code>flowchart LR
+    wasm["interpreter output&lt;br/&gt;(JSON text)"] --&gt; parse["serde_json::from_str&lt;br/&gt;(heap)"]
+    preview["cardano_tx::conway_preview&lt;br/&gt;(serde_json Value)"] --&gt; flat
+    parse --&gt; flat["display::json_to_lines&lt;br/&gt;flat lines with indents (heap)"]
+    flat --&gt; tree["review::Review::new&lt;br/&gt;rebuilds the tree from indents (heap)"]
+    tree --&gt; view["Review::view&lt;br/&gt;View: header + rows as Strings (heap)"]
+    view --&gt; hal["Display::show_review&lt;br/&gt;Pi framebuffer, simulator window"]</code></pre>
+<p><code>crates/signer-core/src/display.rs</code> (121 lines) and <code>review.rs</code> (1,260
+lines, tests included) held the whole review: the tree, the cursor, the window, the
+pages of a value, the collapsible groups, accepting a branch unread and
+undoing it, and the guided reading the Sign mode starts. Every step
+allocated. Callers, all moved to the new crate: <code>signer-pi</code> (<code>flow.rs</code>, <code>key_trial/preprod.rs</code>,
+<code>bin/demo.rs</code>), <code>signer-sim</code> (<code>flow.rs</code>), <code>signer-core</code>'s <code>session.rs</code>.</p>
+<h2 id="decisions">Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Chosen</th>
+<th>Rejected</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Where the shared model ends</td>
+<td>the review: its tree, cursor, window, pages, groups, accepting and undoing, guided reading, and the review's button handling</td>
+<td>also the session (Review, Sign, Keys modes), the key menu, the button arming</td>
+<td>the session holds keys and signatures through the <code>Signer</code> trait and the key menu holds slots: both are issue 74's, and they need the review only through <code>remaining</code>, the guided reading and the screen it draws, which this model exposes. The arming lives in <code>signer-pi/src/buttons.rs</code>, a property of the input hardware: issue 73 with <code>panel-input</code></td>
+</tr>
+<tr>
+<td>Where it lives</td>
+<td>a new crate, <code>crates/review-model</code>: <code>no_std</code>, no dependencies, no <code>alloc</code></td>
+<td>making <code>signer-core</code> <code>no_std</code> behind a feature</td>
+<td><code>signer-core</code> also holds the WASM sandbox, backups, crypto and the signing spec, all <code>std</code>; a crate that does not link <code>alloc</code> cannot allocate, which makes "no heap" a property of the build, not only of a test</td>
+</tr>
+<tr>
+<td>What it consumes</td>
+<td>the review as JSON text, in a buffer the caller owns (<code>&amp;str</code>)</td>
+<td>events streamed from the decoder; re-running the decoder's review pass for each screen</td>
+<td>the decoder already writes text through a sink and its largest review is bounded (<code>REVIEW_MAX</code>, 98,304 bytes); the Pi's WASM path already has text, and today parses it only to flatten it. Re-running the review pass costs up to 478 ms on the board for one press (<a href="../streaming-decoder/#memory-and-time">decoder</a>). Events would need a second interface on the decoder, which this ticket does not own</td>
+</tr>
+<tr>
+<td>What it keeps of the review</td>
+<td>nothing but the text: positions into it, and three bits per entry</td>
+<td>a tree of nodes; an index of entries</td>
+<td>a tree or an index grows by a word or more per entry; the bits are the only state that the text cannot give back</td>
+</tr>
+<tr>
+<td>What it yields</td>
+<td>a screen, written through a sink: the header row, then each row's text in pieces with its marks (selected, pending, waived), or a value's page</td>
+<td>a <code>View</code> of <code>String</code>s; a fixed array of rows</td>
+<td>the decoder's own pattern (<a href="../streaming-decoder/#sinks">Sinks</a>): the kit's driver draws rows as they come and needs no screen buffer; the Pi builds today's <code>View</code> from the same calls, so its drawing code does not change</td>
+</tr>
+<tr>
+<td>Text the model refuses</td>
+<td>RFC 8259 JSON, nested at most 127 deep, with no lone surrogate and no leading byte-order mark (<a href="#refusals">Refusals</a>): what <code>serde_json</code> refuses today, except a number outside the range of a 64-bit float</td>
+<td><code>serde_json</code>'s own range rule for numbers</td>
+<td><code>serde_json</code> refuses <code>1e400</code> and even <code>1.7976931348623158e308</code>, which Rust's own float parser takes as finite (measured by the reviewer); copying that cutoff needs a float parser on the board to refuse a number the model then shows as written anyway. The reason's wording changes (the model names the byte position and the rule)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="the-model">The model</h2>
+<pre class="mermaid"><code>flowchart LR
+    wasm["interpreter output&lt;br/&gt;(JSON text)"] --&gt; new
+    preview["Conway preview&lt;br/&gt;(text)"] --&gt; new
+    board["board: decoder writes into&lt;br/&gt;a 96 KiB text buffer"] --&gt; new
+    new["review_model::Review&lt;br/&gt;text + entry bits + path"] --&gt;|"handle(ButtonEvent)"| new
+    new --&gt;|"view(&amp;mut impl Screen)"| sink(("Screen"))
+    sink --&gt; pi["Pi and simulator:&lt;br/&gt;builds today's View"]
+    sink --&gt; kit["kit (issue 72):&lt;br/&gt;draws each row"]
+    sink --&gt; rtt["board (this ticket):&lt;br/&gt;prints the pages over RTT"]</code></pre>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">state_bytes</span><span class="p">(</span><span class="n">text_len</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">usize</span><span class="p">;</span><span class="w">      </span><span class="c1">// bytes of entry bits for a text</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="k">impl</span><span class="o">&lt;&#39;</span><span class="na">t</span><span class="p">,</span><span class="w"> </span><span class="o">&#39;</span><span class="na">s</span><span class="o">&gt;</span><span class="w"> </span><span class="n">Review</span><span class="o">&lt;&#39;</span><span class="na">t</span><span class="p">,</span><span class="w"> </span><span class="o">&#39;</span><span class="na">s</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">new</span><span class="p">(</span><span class="n">text</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="o">&#39;</span><span class="na">t</span><span class="w"> </span><span class="kt">str</span><span class="p">,</span><span class="w"> </span><span class="n">cols</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="p">,</span><span class="w"> </span><span class="n">rows</span><span class="p">:</span><span class="w"> </span><span class="kt">usize</span><span class="p">,</span><span class="w"> </span><span class="n">bits</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="o">&#39;</span><span class="na">s</span><span class="w"> </span><span class="nc">mut</span><span class="w"> </span><span class="p">[</span><span class="kt">u8</span><span class="p">])</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="w">        </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Result</span><span class="o">&lt;</span><span class="bp">Self</span><span class="p">,</span><span class="w"> </span><span class="n">ReviewError</span><span class="o">&gt;</span><span class="p">;</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="w">        </span><span class="c1">// GridTooSmall, Empty, Malformed { at, reason },</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="w">        </span><span class="c1">// TextTooLong (over u32::MAX bytes), BitsTooShort { need }</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">handle</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">event</span><span class="p">:</span><span class="w"> </span><span class="nc">ButtonEvent</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nc">Outcome</span><span class="p">;</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">view</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">screen</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="k">impl</span><span class="w"> </span><span class="n">Screen</span><span class="p">);</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">screen_rows</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">usize</span><span class="p">;</span><span class="w">               </span><span class="c1">// the session sizes its own lists by it</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">remaining</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="kt">usize</span><span class="p">;</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">first_unread</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;</span><span class="n">UnreadPage</span><span class="o">&gt;</span><span class="p">;</span><span class="w">  </span><span class="c1">// the guided reading of Sign mode</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">unread_view</span><span class="p">(</span><span class="o">&amp;</span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">page</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">UnreadPage</span><span class="p">,</span><span class="w"> </span><span class="n">screen</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="nc">mut</span><span class="w"> </span><span class="k">impl</span><span class="w"> </span><span class="n">Screen</span><span class="p">);</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="w">    </span><span class="k">pub</span><span class="w"> </span><span class="k">fn</span><span class="w"> </span><span class="nf">advance_unread</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">page</span><span class="p">:</span><span class="w"> </span><span class="nc">UnreadPage</span><span class="p">)</span><span class="w"> </span><span class="p">-&gt;</span><span class="w"> </span><span class="nb">Option</span><span class="o">&lt;</span><span class="n">UnreadPage</span><span class="o">&gt;</span><span class="p">;</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">}</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">pub</span><span class="w"> </span><span class="k">trait</span><span class="w"> </span><span class="n">Screen</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">begin</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">kind</span><span class="p">:</span><span class="w"> </span><span class="nc">ScreenKind</span><span class="p">);</span><span class="w">          </span><span class="c1">// a level of the tree, or a value&#39;s page</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">begin_row</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">marks</span><span class="p">:</span><span class="w"> </span><span class="nc">RowMarks</span><span class="p">);</span><span class="w">       </span><span class="c1">// the header first, then each row</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">text</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">,</span><span class="w"> </span><span class="n">piece</span><span class="p">:</span><span class="w"> </span><span class="kp">&amp;</span><span class="kt">str</span><span class="p">);</span><span class="w">                </span><span class="c1">// a row comes in a few pieces</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="w">    </span><span class="k">fn</span><span class="w"> </span><span class="nf">end_row</span><span class="p">(</span><span class="o">&amp;</span><span class="k">mut</span><span class="w"> </span><span class="bp">self</span><span class="p">);</span>
+<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a><span class="p">}</span>
+</code></pre></div>
+<p><code>ButtonEvent</code>, <code>Outcome</code>, <code>MIN_COLS</code>, <code>MIN_ROWS</code> and <code>GROUP_MARK</code> move to
+the new crate; <code>signer-core</code> and <code>signer-hal</code> re-export them, so their
+users keep their imports.</p>
+<p><strong>An entry is identified by its rank</strong> in the text, counted in the order
+the values appear (the top-level value is rank 0). The model reaches an
+entry by scanning from its parent, so it always knows a rank and a byte
+position together. Per entry it keeps three bits:</p>
+<ul>
+<li><em>seen</em>: it has been on screen;</li>
+<li><em>opened</em>: shown whole, or read to its last page (meaningful only for an
+  entry too long for the narrowest row it can appear in, which the text
+  gives back at any time);</li>
+<li><em>accepted</em>: it is the top of a branch accepted unread with #5.</li>
+</ul>
+<p>An entry is <em>covered</em> when it or an ancestor is accepted. Everything
+today's <code>unseen</code>, <code>unopened</code> and <code>waived</code> vectors say is derived:
+unseen = not seen and not covered; still cut = too long, not opened and
+not covered; drawn as waived = covered; pending = still cut, or a child
+unseen or pending (as today).</p>
+<p><strong>The rules for #5 and the three bits:</strong></p>
+<ul>
+<li><em>seen</em> and <em>opened</em> never change while the entry is covered: what is
+  shown inside an accepted branch is not counted as read.</li>
+<li><em>accepted</em> changes only by #5 on that entry. #5 on an accepted entry
+  clears its <em>accepted</em>, whether or not an ancestor is also accepted; #5
+  on a pending entry sets it (a covered entry is never pending). Otherwise #5 approves
+  when nothing is left, and does nothing when something is.</li>
+<li>So undoing an acceptance gives back exactly the state from before it,
+  which is what today's saved copy of the branch means to do, with no
+  copy; an entry undone while an ancestor is still accepted stays
+  covered (drawn waived, not pending) until that ancestor is undone too.</li>
+<li>The header's <code>N waived</code> counts the entries whose <em>accepted</em> is set, as
+  today counts its saved branches.</li>
+</ul>
+<p>The rest of the state is the path from the root to the level shown
+(each level gone into: the group, the heading it is listed under, whether
+an ancestor is accepted, and the cursor and first row on screen to go
+back to; 36 bytes, at most 64 levels since each goes two deeper), the
+cursor and first row of the level shown, the detail page, the count of
+accepted branches and the count of entries still to show (kept up to
+date, so the header's "N left" does not need a scan). The header of the
+level shown, and of its selected entry, comes from that path; the
+guided reading's entry can be anywhere, so its header reads the text in
+order up to it.</p>
+<p><strong>What a row shows is computed from the text when it is drawn.</strong> Keys
+and values are unescaped and spelled out as today (<code>\u{hex}</code> for every
+character outside printable ASCII, <code>\\</code> for a backslash, quotes around a
+string that is empty or starts or ends with a character for which
+<code>char::is_whitespace</code> holds, as <code>str::trim</code> decides today (so <code>\u{a0}</code>
+and <code>\u{3000}</code> count), <code>[0 items]</code> and <code>{}</code> for an empty list and an
+empty object (a non-empty one is a group and shows only its key), list
+items <code>_i</code> below the top level and <code>[i]</code> at it).
+Every character the model writes is then ASCII except <code>…</code> and <code>›</code>, so
+widths are counted without decoding. Cutting a value in its middle
+needs its length first: two scans of one string.</p>
+<h2 id="memory">Memory</h2>
+<p>With <code>L</code> the text's length in bytes and <code>D</code> = 127 the deepest nesting:</p>
+<ul>
+<li><strong>entries</strong>: a value holding n entries (itself included) is at least
+  2n − 1 bytes long. A scalar is n = 1 and at least 1 byte; a list or
+  object of k ≥ 1 children holding n₁ … n_k is at least its two brackets,
+  the children and k − 1 commas, 2 + Σ(2nᵢ − 1) + k − 1 = 2(1 + Σnᵢ) − 1
+  (an object's keys only add); an empty one is n = 1 and 2 bytes. So a
+  text of <code>L</code> bytes holds at most N = ⌊(L + 1) / 2⌋ entries, reached by
+  <code>[0,0,…,0]</code>;</li>
+<li><strong>entry bits</strong>: <code>state_bytes(L)</code> = ⌈3N / 8⌉, a buffer the caller
+  passes in; a shorter one is refused (<code>BitsTooShort</code>), not a panic;</li>
+<li><strong>the review itself</strong>: positions, ranks, cursors and counts are <code>u32</code>
+  on every target (a text over <code>u32::MAX</code> bytes is refused,
+  <code>TextTooLong</code>); the path is (D + 1) / 2 = 64 levels of 36 bytes
+  (2,304 B), the rest about 150 B: 2,452 B on the board (the firmware
+  prints <code>size_of::&lt;Review&gt;()</code>), at most 2,560 B on a 32-bit target,
+  checked at compile time (a bound of 2,000 fails the build, recorded);
+  the design said 2,160 B, before each level kept its heading for the
+  header;</li>
+<li><strong>stack</strong>: no recursion in the model (the depth limit makes every
+  walk an explicit path); the deepest walk of an entry's branch keeps a
+  frame per depth, 1,032 B, and a guided page's header the entries down
+  to it, 1,536 B; measured on the board with the walks that drive it:
+  at most 6,760 B;</li>
+<li><strong>heap</strong>: none; the crate does not link <code>alloc</code>.</li>
+</ul>
+<p><strong>On the board</strong>, where the text is the decoder's review, <code>L</code> ≤
+<code>REVIEW_MAX</code> = 98,304: the text buffer 98,304 B, the entry bits 18,432 B,
+the review 2,452 B and the stack at most 6,760 B: 125,948 B of the
+640 KiB of RAM, besides the decoder's workspace (27,652 B). On the Pi
+the same formula holds for any <code>L</code>; the Pi allocates the bits with a
+<code>Vec</code> of <code>state_bytes(L)</code> bytes, outside the model.</p>
+<h2 id="time-per-press">Time per press</h2>
+<p>Each press costs at most a fixed number of scans over the text, so at
+most <code>k · L</code> byte steps for a fixed <code>k</code>:</p>
+<ul>
+<li>moving down within a level reads on from the cursor's known position;
+  moving up, going back and entering a group read the level from its
+  start (JSON cannot be read backwards);</li>
+<li>the "pending" mark of each row on screen reads that row's branch; rows
+  on screen are siblings or their children, so together at most twice
+  the level;</li>
+<li>accepting or undoing reads the branch, to keep the count left;</li>
+<li>whether a row is too long stops counting as soon as it knows (it still
+  finds the end of each string it reads, so the cost stays linear in
+  the string); a value's page is written from one reading of the value; a string of printable
+  ASCII with no escape (hex, addresses) is cut and paged by slicing its
+  bytes;</li>
+<li>a press of the guided reading reads the text up to the next entry
+  left to read, and up to it once more for its header.</li>
+</ul>
+<p><strong>Measured on the board</strong> at 64 MHz, the press handled and its screen
+drawn into the digest (the hashing counted in), the slowest press of
+each walk (board runs 5 and 6): 233 of the 243 walks stay under 100 ms,
+and every walk of the second image (the 201 committed mainnet
+transactions, and the footprint inputs and fixtures not in the first)
+under 8.7 ms (554,552 cycles). <strong>The target is missed on 10 walks</strong>, all
+over reviews built to be the largest the decoder writes. Which press it
+was, found on the host from the step the board names (the walks are
+deterministic): on 9, reviews of 43 to 73 KB with 1,800 to 5,200 rows in
+one level (asset names), an Up that wraps from the first row of that
+level to its last, or a Back into it, slowest 10,937,651 cycles,
+170.9 ms; both read the level from its start, then once more to place
+the window. On the tenth, a #5 accepting a 33 KB inline datum unread,
+6,980,095 cycles, 109 ms: accepting reads the branch to keep the count
+left.
+On the host every kind of press at that level costs about the same
+(600 to 800 µs), since the pending mark of the heading above those rows
+reads all of them too. So no single change brings these under 100 ms
+at 64 MHz; the options, for the parent: the controller at its rated
+250 MHz (it runs at 64 MHz from its internal oscillator in this
+firmware; about four times faster, not measured), or keeping, per level
+shown, a table of row positions and a pending count per row, which the
+design named and which makes the model's state grow with the level.</p>
+<p>Two costs found on the board were removed before these figures: every
+header read the text from the start to find its branch (now kept with
+the levels), and each row of a long value's page read the value from its
+start (now one reading per page); together they had made the slowest
+press 92 ms on 33 KB and a walk of the 68 board inputs take more than 40
+minutes.</p>
+<h2 id="what-changes-on-screen-and-what-does-not">What changes on screen, and what does not</h2>
+<p>Nothing changes for any review the decoder writes, on any button
+sequence, except where two accepted branches nest, which today has two
+defects. On every other sequence the rules above give today's screens.</p>
+<p><strong>The case.</strong> <code>{"o": {"h": {"a": {"x": &lt;61 chars&gt;, "y": &lt;61 chars&gt;}}}}</code>
+at 22 × 11: <code>x</code> and <code>y</code> are cut values in <code>a</code>, inside <code>h</code>. Today's
+screens below were measured at the base commit <code>2ca9ca8</code> (by a probe of
+this design and, independently, by the design's reviewer); the new
+model's follow from the rules and become its regression tests. A row is
+written <code>text [marks]</code>: <code>p</code> pending, <code>w</code> drawn waived.</p>
+<p>Common start, the same on both:</p>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Header</th>
+<th>Rows inside <code>h</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Open <code>h</code></td>
+<td><code>o›h 2 left</code></td>
+<td><code>a [p]</code>, <code>x [p]</code>, <code>y [p]</code></td>
+</tr>
+<tr>
+<td>#5 on <code>x</code> (accept)</td>
+<td><code>o›h 1 left</code></td>
+<td><code>a [p]</code>, <code>x [w]</code>, <code>y [p]</code></td>
+</tr>
+<tr>
+<td>Back, #5 on <code>h</code> (accept)</td>
+<td><code>REVIEW 2 waived</code></td>
+<td></td>
+</tr>
+<tr>
+<td>Open <code>h</code></td>
+<td><code>o›h 2 waived</code></td>
+<td><code>a [w]</code>, <code>x [w]</code>, <code>y [w]</code></td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li><strong>Inner first: undo <code>x</code>, then <code>h</code>.</strong> Today <code>x</code> comes back pending
+   inside an accepted <code>h</code>; undoing <code>h</code> then restores <code>x</code> as it was when
+   <code>h</code> was accepted, that is as if read, while <code>x</code> is no longer counted
+   as accepted: <code>x</code> counts as read although its value was never shown,
+   and Confirm approves once <code>y</code> is read (issue 77). The new model keeps
+   <code>x</code> covered while <code>h</code> is accepted and gives it back cut when <code>h</code> is
+   undone.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Today</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>#5 on <code>x</code> (undo)</td>
+<td><code>o›h 1 left</code>; <code>a [p w]</code>, <code>x [p]</code>, <code>y [w]</code></td>
+<td><code>o›h 1 waived</code>; <code>a [w]</code>, <code>x [w]</code>, <code>y [w]</code></td>
+</tr>
+<tr>
+<td>Back, #5 on <code>h</code> (undo)</td>
+<td><code>REVIEW 1 left</code>; <code>h [p]</code></td>
+<td><code>REVIEW 2 left</code>; <code>h [p]</code></td>
+</tr>
+<tr>
+<td>Open <code>h</code></td>
+<td><code>o›h 1 left</code>; <code>a [p]</code>, <code>x</code>, <code>y [p]</code></td>
+<td><code>o›h 2 left</code>; <code>a [p]</code>, <code>x [p]</code>, <code>y [p]</code></td>
+</tr>
+<tr>
+<td>read <code>y</code> in full (Open, page to its end, Back)</td>
+<td><code>o›h done</code></td>
+<td><code>o›h 1 left</code>; <code>x [p]</code></td>
+</tr>
+<tr>
+<td>#5 on <code>y</code></td>
+<td><code>Confirmed</code></td>
+<td>nothing (<code>Continue</code>): <code>x</code> is still to read</td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li><strong>Outer first: undo <code>h</code>, then <code>x</code>.</strong> Today undoing <code>h</code> clears the
+   waived mark of everything under it, <code>x</code> included, while <code>x</code> is still
+   an accepted branch: <code>x</code> is drawn neither waived nor pending while the
+   header counts it (<code>1 waived</code>). The new model draws <code>x</code> waived as long
+   as it is accepted. Counts and outcomes are the same.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>Today</th>
+<th>New</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Back, #5 on <code>h</code> (undo)</td>
+<td><code>REVIEW 1 left</code>; <code>h [p]</code></td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Open <code>h</code></td>
+<td><code>o›h 1 left</code>; <code>a [p]</code>, <code>x</code>, <code>y [p]</code></td>
+<td><code>o›h 1 left</code>; <code>a [p]</code>, <code>x [w]</code>, <code>y [p]</code></td>
+</tr>
+<tr>
+<td>read <code>y</code> in full</td>
+<td><code>o›h 1 waived</code>; <code>x</code></td>
+<td><code>o›h 1 waived</code>; <code>x [w]</code></td>
+</tr>
+<tr>
+<td>#5 on <code>x</code> (undo)</td>
+<td><code>o›h 1 left</code>; <code>x [p]</code></td>
+<td>the same</td>
+</tr>
+</tbody>
+</table>
+<p>Interpreter output that is not the decoder's (the WASM path accepts any
+interpreter) can show four further differences, none reachable from the
+Cardano decoder, whose review holds only strings and no repeated key:</p>
+<ol>
+<li><strong>Numbers are shown as written.</strong> Today <code>serde_json</code> re-formats them
+   (measured): <code>1.50</code> shows <code>1.5</code>, <code>1e2</code> shows <code>100.0</code>, <code>-0</code> shows
+   <code>-0.0</code>, and <code>123456789012345678901</code> shows <code>1.2345678901234567e+20</code>,
+   which drops digits. Integers within 64 bits look the same both ways.</li>
+<li><strong>A repeated key shows every value, in order.</strong> Today the last value
+   replaces the first, in the first one's place (<code>{"a":"1","b":"2","a":"3"}</code>
+   shows <code>a: 3</code>, <code>b: 2</code>).</li>
+<li><strong>A number of any size is accepted.</strong> Today <code>serde_json</code> refuses a
+   number outside a 64-bit float's range (<code>1e400</code>, and from
+   <code>1.7976931348623158e308</code> up); the model shows it as written.</li>
+<li><strong>The wording of a refusal of malformed text.</strong> The set refused is
+   the same, apart from 5.</li>
+</ol>
+<p>Approved by the parent (2026-12-06); each has its own test.</p>
+<h2 id="refusals">Refusals</h2>
+<p>The model accepts a text exactly when all of these hold, and refuses it
+otherwise, naming the byte position and the rule:</p>
+<ul>
+<li>it is one JSON value by RFC 8259 (values, objects, arrays, numbers,
+  strings and their escapes; whitespace is space, tab, line feed and
+  carriage return), with whitespace allowed before and after it and
+  nothing else after it;</li>
+<li>no array or object is nested more than 127 deep (<code>serde_json</code>'s
+  recursion limit: 127 accepted, 128 refused, measured);</li>
+<li>every <code>\uD800</code>–<code>\uDBFF</code> escape is followed by a <code>\uDC00</code>–<code>\uDFFF</code>
+  escape, and no <code>\uDC00</code>–<code>\uDFFF</code> escape stands alone;</li>
+<li>it does not start with a byte-order mark (<code>serde_json</code> does not skip
+  one).</li>
+</ul>
+<p>Characters below U+0020 inside a string are refused by RFC 8259 itself;
+the text is a <code>&amp;str</code>, so its UTF-8 is already valid. Any further
+disagreement with <code>serde_json</code> that the refusal test finds is added
+here, or fixed, before the code is accepted.</p>
+<h2 id="how-screens-unchanged-is-proved">How "screens unchanged" is proved</h2>
+<p><strong>The oracle.</strong> Today's <code>display.rs</code> and <code>review.rs</code>, moved unchanged
+into <code>crates/review-model/tests/oracle/</code>, with <code>serde_json</code> as a
+dev-dependency: the decoder's precedent (<code>interpreters/cardano-tx/tests/oracle</code>).
+Comparing against live code, rather than against stored pages, lets
+every input be driven through any number of button sequences.</p>
+<p><strong>The inputs.</strong> Every input of the decoder corpora: the firmware inputs
+(53), the footprint inputs (21), the committed mainnet transactions
+(201), the fixtures (4). Each is decoded by <code>cardano_tx::describe</code>; for
+the fixtures also by <code>conway_preview</code>, the Pi's native path. Refused
+inputs have no review and are counted as such. Beside them, a synthetic
+corpus of JSON shapes the decoder never writes but other interpreters
+may: depth 127; a top-level list (<code>["a","b"]</code>, <code>[[1,2]]</code>) and top-level
+scalars (<code>"hello"</code>, <code>" "</code>, <code>true</code>, <code>null</code>); empty keys; <code>{}</code> and <code>[]</code>
+at the top and nested; booleans, <code>null</code> and integers at the 64-bit
+limits; non-ASCII text and surrogate pairs (<code>\uD83D\uDE00</code>); control
+characters, backslashes and Unicode blanks (<code>\u00a0</code>, <code>\u3000</code>) at
+either end of keys and values; values whose <code>key: value</code> is exactly
+<code>cols − 2</code>, <code>cols − 1</code> and <code>cols</code> wide, and whose key leaves exactly
+<code>MIN_VALUE</code> columns and one fewer; a value so long that at 16 × 4 the
+guided reading's page counter fills the header (no room for the
+branch).</p>
+<p><strong>The grids.</strong> 22 × 11 (the Pi: 240 × 240 at the 18-pixel font); the
+kit's display is also 240 × 240, so with the same font issue 72 gets the
+same grid, assumed here; 30 × 15 (the kit with an 8 × 16 bitmap font, in
+case issue 72 chooses one); 16 × 4 (the smallest accepted); 80 × 48 (the
+simulator).</p>
+<p><strong>The walks</strong>, the same for the oracle and the model, each step
+comparing the outcome, <code>remaining</code>, and the whole screen (header, every
+row's text, its selected, pending and waived marks):</p>
+<ul>
+<li><em>every level</em>, on each row the cursor stops at, in this order:</li>
+<li>
+<h1 id="5-twice-accept-undo-when-the-row-is-pending-before-anything">5 twice (accept, undo) when the row is pending, before anything</h1>
+<p>reads it;</p>
+</li>
+<li>Open. A value: paged down to its last page with Down, back to the
+     first with Up, down again with <code>DownHeld</code> and up with <code>UpHeld</code>,
+     then Back. A group whose name is not cut: entered, its level walked
+     the same way, then Back. A group whose name is cut (every 56-digit
+     policy under <code>assets</code> and <code>mint</code>): Open shows the name, and Open
+     again enters. When the name spans pages, the second Open comes on
+     its first page, entering before the name was read to its end; the
+     row is then visited again after Back, the name paged to its last
+     page, and Open enters;</li>
+<li>after the rows: held Up and Down to both ends, and one wrapping
+     press each way;</li>
+<li><em>the ends of a review</em>, each on its own fresh review: Reject from the
+  first level and from a value's page (<code>Rejected</code>); after the whole walk,
+  #5 with nothing left (<code>Confirmed</code>, header <code>done</code>); and on a review
+  where every pending branch was accepted, #5 with nothing left
+  (<code>Confirmed</code>, header <code>N waived</code>);</li>
+<li><em>the guided reading</em> (<code>first_unread</code>, <code>unread_view</code>, <code>advance_unread</code>
+  until nothing is left), on a fresh review, and on one partly read and
+  with a branch accepted: the walk above stopped after its first half
+  of the rows, with the first pending row there accepted;</li>
+<li><em>random walks</em>: 1,000 events per input and grid from a fixed seed,
+  over every event but Reject (which ends a walk, and is covered
+  above). A walk stops, and is counted, at the first #5 that undoes an
+  accepted entry that has an accepted ancestor or an accepted
+  descendant (differences 1 and 2); the two cases are pinned by their
+  own tests instead.</li>
+</ul>
+<p><strong>Refusals.</strong> Every review text, truncated at every byte for texts up
+to 2 KB and mutated at 1,000 seeded positions otherwise, plus hand-made
+cases for each rule under <a href="#refusals">Refusals</a> (depth 127 and 128,
+lone and reversed surrogates, a leading byte-order mark, control
+characters, trailing characters, every malformed number form): the model
+refuses exactly when <code>serde_json</code> does, except for numbers outside a
+64-bit float's range, which the model accepts (difference 5, with
+<code>1e400</code> and <code>1.7976931348623158e308</code> as its cases).</p>
+<p><strong>No heap.</strong> A test binary with a counting allocator builds the review,
+runs the walks and draws every screen into a fixed buffer: 0
+allocations. Shown able to fail first, with a screen sink that
+allocates.</p>
+<p><strong>Measured.</strong> The equivalence test (<code>just test-review-model</code>, release
+profile, in <code>just ci</code>; the whole release suite takes about 40 s on 56
+cores) compares 247 reviews of the 279
+corpus inputs (36 refused by the decoder, 4 fixtures also as the Conway
+preview) at the 4 grids: 2,919,334 presses, every screen, outcome and
+count equal; 132 random walks stopped at a nested undo. The synthetic
+corpus adds 528,737 presses, equal. The refusal test checks 344,241
+texts. The checks were seen failing: against the stub that refused
+everything (commit <code>8dc60c6</code>), against the ellipsis cut one column off,
+against an undo that ignores an ancestor's acceptance (the issue 77
+test), and against a last character never read (the synthetic shapes);
+the allocation count with a screen that allocates.</p>
+<h2 id="on-the-board">On the board</h2>
+<p>The firmware (<code>firmware/stm32-decoder</code>) writes each review the decoder
+accepts a third time, into a text buffer of <code>REVIEW_MAX</code> bytes, and runs
+the walks of <code>review_model::walk</code> on it at 22 × 11, the grid of the Pi and
+of the kit with the Pi's font (the host also walks 30 × 15). Per input it
+prints over RTT:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>WALK name=&lt;n&gt; grid=22x11 steps transcript_bytes random_stopped digest slowest_event_cycles slowest_step stack_bytes allocations
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>PAGES-START name=&lt;n&gt; grid=22x11 / P &lt;line&gt; ... / PAGES-END
+</code></pre></div>
+<p>The digest is blake2b-256 of the transcript of every scenario: each step,
+its outcome, the count left and the whole screen, header and marks
+included (<code>walk::Transcript</code>, the same code on both sides). The pages are
+the full walk's transcript, printed when it is under 64 KiB, with <code>…</code> and
+<code>›</code> spelled <code>\u{2026}</code> and <code>\u{203a}</code> (a first run printed them as they
+are, and the debug channel split one between two reads; the digests,
+computed on the board, were equal). The host prints the same lines from
+<code>cargo run -p review-model --example walk_report</code>, and
+<code>firmware/stm32-decoder/scripts/compare-walks.sh</code> compares them; it was
+seen failing on copies of a board report with one digest character and
+one page row changed.</p>
+<p>Two images, because the corpora do not fit one with their walks' time on
+the board: <code>inputs.txt</code> (68 inputs, 41 reviewed, 19 minutes on the board) and
+<code>inputs-review-corpora.txt</code> (the 201 committed mainnet transactions and
+the footprint inputs and fixtures not in the first, 211 inputs, 202
+reviewed, 6 minutes). <code>scripts/run-walks-on-board.sh</code> is the footprint
+measurement's runner with a longer limit (<code>BOARD_TIMEOUT</code>, default 40
+minutes).</p>
+<p>Board runs 5 and 6, images built from commit <code>b704007</code>:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;"><code>inputs.txt</code></th>
+<th style="text-align: right;"><code>inputs-review-corpora.txt</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>reviews walked</td>
+<td style="text-align: right;">41</td>
+<td style="text-align: right;">202</td>
+</tr>
+<tr>
+<td>presses, all compared by digest</td>
+<td style="text-align: right;">417,881</td>
+<td style="text-align: right;">222,828</td>
+</tr>
+<tr>
+<td>full walks compared as text</td>
+<td style="text-align: right;">21</td>
+<td style="text-align: right;">200</td>
+</tr>
+<tr>
+<td>allocations</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">0</td>
+</tr>
+<tr>
+<td>deepest stack, walks included</td>
+<td style="text-align: right;">6,760 B</td>
+<td style="text-align: right;">6,760 B</td>
+</tr>
+<tr>
+<td>slowest press</td>
+<td style="text-align: right;">10,937,651 cycles, 170.9 ms</td>
+<td style="text-align: right;">554,552 cycles, 8.7 ms</td>
+</tr>
+</tbody>
+</table>
+<p>The decoder's own comparison with the Pi (<code>compare-with-pi.sh</code>) still
+holds on the first image: 68 inputs, 907,239 bytes of review output
+identical, 0 allocations.</p>
+<p>The walks on the board are bounded (<code>walk::BOARD</code>): 1,000 random presses
+and at most 200 pages per guided reading, against every page in the
+equivalence test; read in full, the guided readings of the largest
+reviews alone would hold the shared board for hours.</p>
+<h2 id="retiring-the-old-path">Retiring the old path</h2>
+<p>Removed in the same change: <code>signer-core/src/display.rs</code>
+(<code>json_to_lines</code>, <code>DisplayLine</code>, <code>render_text</code>) and the old <code>review.rs</code>,
+its tests rewritten against the new crate (the same assertions, from JSON
+text, <code>crates/review-model/tests/review.rs</code>), and every <code>serde_json</code> parse
+made only to feed the review (<code>serde_json</code> is now a dev-dependency of
+<code>signer-core</code>).</p>
+<table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>crates/review-model</code></td>
+<td>new; workspace member</td>
+</tr>
+<tr>
+<td><code>signer-core</code></td>
+<td><code>review.rs</code> re-exports the model and keeps <code>View</code> and <code>Row</code>, built by a <code>Screen</code> that collects what the model writes; <code>session.rs</code> holds the new <code>Review</code></td>
+</tr>
+<tr>
+<td><code>signer-hal</code></td>
+<td><code>show_lines</code> takes plain text lines instead of <code>DisplayLine</code>; its users, the simulator's PIN prompt and the Pi's forwarding, drew key-less, indent-0 lines, so they draw the same</td>
+</tr>
+<tr>
+<td><code>signer-pi</code></td>
+<td><code>flow.rs</code>, <code>key_trial/preprod.rs</code>, <code>bin/demo.rs</code>: text to the model, bits in a <code>Vec</code> (<code>bits_for</code>); <code>layout.rs</code> <code>wrap_lines</code> on plain lines; <code>display.rs</code> and <code>bin/signer-pi.rs</code> forward <code>show_lines</code></td>
+</tr>
+<tr>
+<td><code>signer-sim</code></td>
+<td><code>flow.rs</code>, <code>main.rs</code>, <code>display.rs</code>: the same</td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder</code></td>
+<td>the board run above</td>
+</tr>
+</tbody>
+</table>
+<p>The Pi's native Cardano path turns <code>cardano_tx::conway_preview</code>'s value
+back into text with <code>serde_json::to_string</code> (decided: a text-returning
+<code>conway_preview</code> is not this ticket's).</p>
+<p><code>docs/dev/streaming-decoder.md</code> ("How the Pi consumes it") and
+<code>docs/dev/phases.md</code> now name the shared model.</p>
+<h2 id="not-verified">Not verified</h2>
+<ul>
+<li>The 100 ms target on the 10 walks over it, all on the largest built
+  reviews: missed at 64 MHz
+  (<a href="#time-per-press">Time per press</a>); a faster clock was not tried.</li>
+<li>On the board the guided readings are bounded to 200 pages and the
+  random walks to 1,000 presses; the host's equivalence test reads every
+  page. The board walks 22 × 11 only.</li>
+<li>That the walks reach every screen a user can reach: they reach every
+  row, page and group of every input, and the random walks cover orders
+  of presses the fixed walks do not.</li>
+<li>No display was driven: the screens are text (issue 72).</li>
+<li>A key long enough to span pages is read once per row of its page,
+  where a long value is read once per page: linear for a fixed screen,
+  and Cardano keys are short; not measured.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>

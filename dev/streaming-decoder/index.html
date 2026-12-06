@@ -1,0 +1,2581 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/dev/streaming-decoder/">
+      
+      
+        <link rel="prev" href="../stm32-decoder-firmware/">
+      
+      
+        <link rel="next" href="../shared-review-model/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Streaming Decoder - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#streaming-transaction-decoder" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Streaming Decoder
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/formalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-cardano-key-signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-this-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who this is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-review-contains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the review contains
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-decoder-reads-a-transaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the decoder reads a transaction
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How the decoder reads a transaction">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#how-the-review-pass-writes-in-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the review pass writes in order
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#faithful-to-the-ledger" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Faithful to the ledger
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Faithful to the ledger">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-todays-decoder-accepts" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What today's decoder accepts
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-the-grammar-pass-checks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the grammar pass checks
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#duplicate-keys-and-elements" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Duplicate keys and elements
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#indefinite-lengths-unknown-fields-trailing-bytes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Indefinite lengths, unknown fields, trailing bytes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#byron-addresses" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Byron addresses
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#signing-the-body-range-and-the-transaction-id" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Signing: the body range and the transaction id
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#memory-and-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Memory and time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fuel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fuel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sinks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sinks
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retiring-todays-decoder" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Retiring today's decoder
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#testing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Testing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reusable-outside-this-project" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reusable outside this project
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#decisions-taken" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Decisions taken
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not verified
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-review-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="streaming-transaction-decoder">Streaming transaction decoder</h1>
+<p><strong>Status: built and measured.</strong> The design below was approved on
+2026-12-05 and is what <code>interpreters/cardano-tx</code> now is; where the build
+taught something the design did not say, the page says so in place. The
+figures are measured, with the source named; <a href="#results">Results</a> gathers
+them.</p>
+<h2 id="who-this-is-for">Who this is for</h2>
+<p>The person holding the signer sends it a Cardano transaction over USB.
+Before anything is signed, the signer shows what the transaction does, or
+refuses it and says why. On the STM32H573 board that must hold for every
+transaction the network itself would carry, up to 16,384 bytes: the
+board shows the review or refuses, and never stops for lack of memory.
+Today it can stop: one output carrying 3,805 one-byte asset names
+(11,999 bytes) exhausts its 576 KiB heap
+(<a href="https://github.com/paolino/air-gap-signer/issues/64">issue 64</a>,
+<a href="../stm32-decoder-firmware/#heap">firmware report, Heap</a>).</p>
+<p>This page is also for anyone building a review for a small device: the
+method below makes the memory a decoder needs depend on how deeply the
+input nests and on the largest input accepted, and on nothing the sender
+can multiply, such as the number of assets or outputs.</p>
+<pre class="mermaid"><code>flowchart LR
+    stick["transaction&lt;br/&gt;at most 16,384 bytes"] --&gt;|"same bytes"| pi["Raspberry Pi&lt;br/&gt;WASM sandbox, native preview"]
+    stick --&gt;|"same bytes"| board["STM32H573 board&lt;br/&gt;firmware"]
+    pi --&gt;|"review text or refusal reason"| same{"byte for byte&lt;br/&gt;the same"}
+    board --&gt;|"review text or refusal reason"| same</code></pre>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Before (pallas and <code>serde_json</code>)</th>
+<th>Streaming decoder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Board heap</td>
+<td>grows about 160 B per asset; 577,808 B for 3,483 assets; 3,805 stop the firmware</td>
+<td>0, every input</td>
+</tr>
+<tr>
+<td>Board stack, deepest</td>
+<td>15,496 B</td>
+<td>5,808 B</td>
+</tr>
+<tr>
+<td>Fixed memory</td>
+<td></td>
+<td>workspace 27,652 B (key table 16,384 B, digest table 9,216 B, 256 frames of 8 B)</td>
+</tr>
+<tr>
+<td>Board time, 16,384-byte size-limit transaction</td>
+<td>110 ms</td>
+<td>39.1 ms</td>
+</tr>
+<tr>
+<td>Board time, slowest input (4,186 names in an order built against the heapsort)</td>
+<td></td>
+<td>605 ms</td>
+</tr>
+<tr>
+<td>1,125 colliding asset names on the board</td>
+<td>1.12 s</td>
+<td>163.5 ms</td>
+</tr>
+<tr>
+<td>Board code in flash</td>
+<td>319,596 B</td>
+<td>68,280 B</td>
+</tr>
+<tr>
+<td>Pi fuel, costliest input measured</td>
+<td></td>
+<td>46.7 M (2-byte names with 2-byte length headers); budget 100 M: an argued bound of 81.4 M and 23 % more (<a href="#fuel">Fuel</a>)</td>
+</tr>
+<tr>
+<td>Pi fuel, 1,125 distinct names</td>
+<td>10.1 M</td>
+<td>13.4 M (heapsort: no gain from names already in order)</td>
+</tr>
+<tr>
+<td>Board and Pi</td>
+<td>disagreed on many-asset transactions</td>
+<td>identical on all 68 board inputs, 0 allocations each (board run 5)</td>
+</tr>
+<tr>
+<td>Differential test against today's decoder</td>
+<td></td>
+<td>79 corpus inputs, 58 hand-built cases, 2,244 prefixes, 23,509 mutations, 201 committed mainnet transactions; and 31,832 Conway mainnet transactions by hand: all reviewed, 31,824 as today and 8 with issue 70 corrected</td>
+</tr>
+</tbody>
+</table>
+<p>Board figures: <a href="../stm32-decoder-firmware/#measurements">firmware report</a>,
+board run 5, image built from commit <code>8a91739</code>. Fuel: one <code>wasm-fuel</code> run
+on the module built from the same commit (<code>cardano_tx.wasm</code>, SHA-256
+<code>ae6c524f…</code>).</p>
+<h2 id="decisions">Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Chosen</th>
+<th>Rejected</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>How to bound memory</td>
+<td>a decoder that builds no decoded transaction and no review in memory: it checks the transaction, then writes the review text to a sink</td>
+<td>a limit on the number of assets, checked before decoding</td>
+<td>operator, 2026-12-05: "a streaming decoder is a saner approach and knowledge to capitalize". A count limit leaves every other count (outputs, certificates, withdrawals) to be found and limited one at a time</td>
+</tr>
+<tr>
+<td>Review format</td>
+<td>the review text stays byte for byte what <code>describe</code> gives today, for every transaction both accept, ordering included</td>
+<td>a new format</td>
+<td>the Pi's display code, the board comparison and the tests read it unchanged; the differential test can then demand equality, the strongest check available</td>
+</tr>
+<tr>
+<td>What differs from today</td>
+<td>refusals of what the ledger refuses, or of what today's review shows other than the ledger reads it; and the one place today's decoder computes a wrong value (a validity slot near the 64-bit limit, <a href="https://github.com/paolino/air-gap-signer/issues/70">issue 70</a>)</td>
+<td>showing them</td>
+<td>a refusal costs availability; showing something other than what the ledger acts on costs the user's money</td>
+</tr>
+<tr>
+<td>Order of work</td>
+<td>check the whole transaction first, then write the review</td>
+<td>write while checking</td>
+<td>a refusal can then never leave half a review behind, on any sink</td>
+</tr>
+<tr>
+<td>Passes over the input</td>
+<td>four passes over the receive buffer: size, nesting, grammar, review</td>
+<td>one pass</td>
+<td>the review shows fields in a fixed order (fee before inputs before outputs) and assets sorted, while the transaction may list them in any order, and the validity dates need the network of all outputs; the input is already in RAM on every target</td>
+</tr>
+<tr>
+<td>Eras</td>
+<td>Conway only, the ledger's current era</td>
+<td>every era pallas decodes (Byron, Shelley to Mary, Alonzo, Babbage)</td>
+<td>the network accepts only Conway transactions now; each further era is a further grammar to keep faithful</td>
+</tr>
+<tr>
+<td>How much is read to the ledger's rules</td>
+<td>everything the signature covers and the review depends on: the body, and the datums and scripts inside its outputs, except the bodies of Plutus scripts</td>
+<td>also the witness set and the auxiliary data</td>
+<td>the witness set is not signed by the user's key; the auxiliary data is covered only through its hash and never shown; and part of what the ledger checks there (Plutus scripts deserialised and deduplicated by hash) no signer can check</td>
+</tr>
+<tr>
+<td>Duplicate map keys and set elements</td>
+<td>refused, found with a table of item positions sorted in place; structured items compared by digest first; sorted by heapsort</td>
+<td>merged as today; a hash set; rescanning for each key; sorting structured items by full comparison; a sort whose worst case depends on the order</td>
+<td>merging hides values (measured below); a hash set grows with the count; rescanning costs quadratic time, tens of seconds on the board for 16,384 bytes; full comparisons cost as much as shared prefixes, quadratic for a few items in reverse order</td>
+</tr>
+<tr>
+<td>Byron output addresses</td>
+<td>at most 128 bytes, canonical CBOR, CRC checked; longer ones refused, a class checked against mainnet</td>
+<td>the ledger's own limit, 862 bytes</td>
+<td>the ledger's limit is reached only with attribute keys no Byron wallet wrote; 128 bytes holds every address with the two attributes Byron defines, and keeps base58 cheap (see <a href="#byron-addresses">Byron addresses</a>)</td>
+</tr>
+<tr>
+<td>The nesting check</td>
+<td>kept as it is, run before the grammar</td>
+<td>folded into the grammar pass</td>
+<td>its refusals are measured on both signers (issue 59); merging would change what it counts</td>
+</tr>
+<tr>
+<td>Today's decoder</td>
+<td>deleted from the production paths; pallas stays as a dev-dependency, the oracle of the differential test</td>
+<td>kept as a second path</td>
+<td>the swap rule: one decoder in production</td>
+</tr>
+</tbody>
+</table>
+<h2 id="what-the-review-contains">What the review contains</h2>
+<p>Unchanged. The review is one JSON object; its keys come in this order,
+each present only as stated. Every value is a string, so no number
+formatting is involved.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Present</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>era</code></td>
+<td>always</td>
+<td><code>"conway"</code></td>
+</tr>
+<tr>
+<td><code>network</code></td>
+<td>body field 15 present</td>
+<td><code>"testnet"</code> (0) or <code>"mainnet"</code> (1)</td>
+</tr>
+<tr>
+<td><code>fee</code></td>
+<td>always</td>
+<td>lovelace as ADA, six decimals: <code>"0.170000 ADA"</code></td>
+</tr>
+<tr>
+<td><code>valid_from</code></td>
+<td>body field 8 present</td>
+<td><code>"2026-11-25 15:57:45 UTC (slot 204055974)"</code> when there is at least one Shelley output, every Shelley output pays to mainnet, and the slot is a Shelley-era one whose time fits 64-bit Unix seconds; otherwise <code>"slot 204055974"</code></td>
+</tr>
+<tr>
+<td><code>valid_until</code></td>
+<td>body field 3 present</td>
+<td>as <code>valid_from</code></td>
+</tr>
+<tr>
+<td><code>inputs</code></td>
+<td>always</td>
+<td>list of <code>"&lt;transaction id hex&gt;#&lt;index&gt;"</code>, in transaction order</td>
+</tr>
+<tr>
+<td><code>outputs</code></td>
+<td>always</td>
+<td>list of objects, in transaction order: <code>address</code> (bech32; Byron addresses in base58), <code>ada</code>, then <code>assets</code> when any, <code>datum_hash</code> or <code>inline_datum</code> (hex of the datum's CBOR) when any, <code>reference_script: "present"</code> when any</td>
+</tr>
+<tr>
+<td><code>assets</code></td>
+<td>an output with assets</td>
+<td><code>{policy hex: {name: quantity}}</code>, policies sorted by their bytes, names within a policy sorted by their bytes (<code>A</code> before <code>AA</code> before <code>Z</code>); a name that is printable ASCII is shown as <code>text (hex)</code></td>
+</tr>
+<tr>
+<td><code>mint</code></td>
+<td>body field 9 present</td>
+<td>as <code>assets</code>, same order, quantities signed</td>
+</tr>
+<tr>
+<td><code>withdrawals</code></td>
+<td>body field 5 present</td>
+<td><code>{reward account bech32: ADA}</code>, sorted by the account's bytes</td>
+</tr>
+<tr>
+<td><code>certificates</code></td>
+<td>body field 4 present</td>
+<td>one <code>"Conway"</code> per certificate, in transaction order (see below)</td>
+</tr>
+<tr>
+<td><code>collateral</code></td>
+<td>body field 13 present</td>
+<td>as <code>inputs</code></td>
+</tr>
+<tr>
+<td><code>reference_inputs</code></td>
+<td>body field 18 present</td>
+<td>as <code>inputs</code></td>
+</tr>
+<tr>
+<td><code>required_signers</code></td>
+<td>body field 14 present</td>
+<td>list of key hash hex, in transaction order</td>
+</tr>
+<tr>
+<td><code>tx_id</code></td>
+<td>Conway preview only (<code>conway_preview</code>)</td>
+<td>blake2b-256 of the body bytes, hex</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The order of assets, mint and withdrawals is pallas's.</strong> pallas 1.4
+decodes them into <code>BTreeMap</code>s (<code>pallas-primitives</code>, <code>alonzo/model.rs</code>
+and <code>conway/model.rs</code>: <code>Multiasset&lt;A&gt; = BTreeMap&lt;PolicyId,
+BTreeMap&lt;AssetName, A&gt;&gt;</code>, <code>Withdrawals = BTreeMap&lt;RewardAccount, Coin&gt;</code>),
+for outputs in either form, so the review lists them in byte order,
+whatever their order in the transaction and whatever canonical CBOR
+would say (measured: policies <code>06…</code> then <code>05…</code>, names <code>Z</code> then <code>AA</code>,
+come out <code>05…</code> then <code>06…</code>, <code>AA</code> then <code>Z</code>; the corpus input
+<code>most-assets-5999</code> lists its policies <code>3333…</code> down to <code>3330…</code> and is
+shown <code>3330…</code> up). The review pass sorts them the same way (see
+<a href="#how-the-review-pass-writes-in-order">How the review pass writes in order</a>).</p>
+<p>Strings are escaped as <code>serde_json</code> escapes them: an asset name may hold
+<code>"</code> and <code>\</code>, written <code>\"</code> and <code>\\</code> (measured: a name <code>a"b\</code> gives
+<code>"a\"b\\ (6122625c)"</code>).</p>
+<p><strong>How the Pi consumes it.</strong> Both Pi paths hand the text to the shared
+review model, <code>crates/review-model</code> (<code>crates/signer-pi/src/flow.rs</code>): the
+WASM path the module's output as it is, the native Conway preview
+<code>cardano_tx::conway_preview</code>'s value written back to text with
+<code>serde_json::to_string</code>. The model reads the text in place, with no
+heap, and keeps three bits per entry; the STM32 controller runs the same
+model on the text the decoder writes into a <code>REVIEW_MAX</code> buffer
+(<a href="../shared-review-model/">Shared review model</a>, issue 71).</p>
+<p><strong>What the review does not show, unchanged by this work.</strong> Every
+certificate is shown as <code>Conway</code>, whatever it does: <code>cert_name</code> prints
+the first word of pallas's debug form, which is the era wrapper
+(measured: a stake registration gives <code>["Conway"]</code>). Body fields 7, 11,
+16, 17, 19, 20, 21 and 22 (auxiliary data hash, script data hash,
+collateral return, total collateral, votes, governance proposals,
+treasury value, donation) and the metadata are read but not shown.
+Keeping the text identical means keeping both; each is a separate defect
+of the review, to be filed and fixed on its own once the streaming
+decoder has replaced today's, where the change is a few lines of output.</p>
+<h2 id="how-the-decoder-reads-a-transaction">How the decoder reads a transaction</h2>
+<pre class="mermaid"><code>flowchart TB
+    buffer["receive buffer&lt;br/&gt;the transaction's bytes"] --&gt; size{"at most&lt;br/&gt;16,384 bytes?"}
+    size --&gt;|no| refuse["refusal: one reason,&lt;br/&gt;nothing written to the sink"]
+    size --&gt;|yes| nest{"nesting walk:&lt;br/&gt;at most 256 levels?"}
+    nest --&gt;|no| refuse
+    nest --&gt;|yes| grammar{"grammar pass:&lt;br/&gt;Conway transaction?"}
+    grammar --&gt;|no| refuse
+    grammar --&gt;|"yes: field positions,&lt;br/&gt;body range, network"| review["review pass:&lt;br/&gt;fields in review order"]
+    review --&gt;|"text, a piece at a time"| sink["sink: WASM output buffer,&lt;br/&gt;Pi string, board debug channel"]
+    grammar --&gt;|"body range"| id["transaction id:&lt;br/&gt;blake2b-256 of the body bytes"]</code></pre>
+<ol>
+<li><strong>Size.</strong> Longer than 16,384 bytes, Cardano mainnet's <code>maxTxSize</code>:
+   refused with <code>the transaction is longer than 16384 bytes</code>, on every
+   target (see <a href="#sinks">Sinks</a> for how the Pi's module and the board
+   reach the same line). Today only the board refuses
+   (<code>over-size-16385</code> is shown by the Pi), and the Pi's fuel budget
+   already assumes the bound (<code>FUEL_LIMIT</code>, issue 67).</li>
+<li><strong>Nesting.</strong> <code>check_nesting</code>, unchanged (issue 59).</li>
+<li><strong>Grammar.</strong> One walk, front to back, that checks the transaction as
+   described under <a href="#faithful-to-the-ledger">Faithful to the ledger</a> and
+   records, in a fixed table, where each body field's value starts, the
+   body's byte range, and the network of the outputs (for the validity
+   dates). Nothing is written yet.</li>
+<li><strong>Review.</strong> For each review key in order, the walk jumps to the
+   recorded position and writes that field's text to the sink. The input
+   is known to be well formed, so this pass cannot refuse; it can only
+   find the sink full (see <a href="#sinks">Sinks</a>).</li>
+</ol>
+<p>The decoder itself needs no allocator: input is a byte slice, output
+goes to a sink, and the state is a fixed workspace.</p>
+<h3 id="how-the-review-pass-writes-in-order">How the review pass writes in order</h3>
+<p>Assets, mint and withdrawals are written in byte order with the same key
+table the grammar pass uses for duplicates (below), recomputed rather
+than kept: for an output's assets, the pass pushes the position of each
+policy, sorts those positions by the policy's bytes, and for each policy
+in that order pushes its names' positions above them, sorts, writes, and
+drops them. Mint and withdrawals the same. Duplicates were already
+refused, so equal keys never meet here. The table holds at most one
+entry per key of the transaction, as in the grammar pass. This makes the
+review pass O(n log n), not linear (see <a href="#memory-and-time">Memory and time</a>).</p>
+<h2 id="faithful-to-the-ledger">Faithful to the ledger</h2>
+<p>The rule, in three parts:</p>
+<ol>
+<li><strong>What is shown is what the ledger reads.</strong> Where the two could
+   differ, the decoder refuses.</li>
+<li><strong>A transaction the ledger accepts is refused only in a listed
+   class,</strong> each class checked against mainnet, which is a record of
+   what the ledger accepted.</li>
+<li><strong>A transaction the ledger refuses may be reviewed only where its
+   body is read exactly as shown:</strong> a signature then commits to nothing
+   the user did not see, and the ledger refuses the transaction anyway.
+   The listed cases: content of the witness set and the auxiliary data,
+   the bodies of Plutus scripts, and duplicates the ledger finds by an
+   equality coarser than the decoder's (below).</li>
+</ol>
+<p>The ledger here is <code>cardano-ledger-conway</code> 1.23 with the libraries it
+builds on, read at the versions named: <code>cardano-ledger-binary</code> 1.9.1,
+<code>cardano-ledger-alonzo</code> 1.17, <code>cardano-ledger-mary</code> 1.11,
+<code>cardano-ledger-core</code> 1.21, <code>cardano-data</code> 1.2.4.1 and <code>plutus-core</code>
+1.71, at protocol versions 9 to 11 (Conway on mainnet).</p>
+<h3 id="what-todays-decoder-accepts">What today's decoder accepts</h3>
+<p>Measured with <code>cardano_tx::describe</code> at <code>cf45d77</code> on transactions built
+by hand (one input, one output, a fee, an empty witness set, <code>true</code>, null
+auxiliary data, then each change; each case becomes an input of the
+differential test):</p>
+<table>
+<thead>
+<tr>
+<th>Change</th>
+<th>Today</th>
+<th>Conway ledger</th>
+<th>Streaming decoder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>one byte after the transaction</td>
+<td>shown, the byte ignored</td>
+<td>refused: bytes left over</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>body key 2 (fee) twice, 170,000 then 999 lovelace</td>
+<td>shown, fee <code>0.000999 ADA</code></td>
+<td>refused: a sparse record's key twice is <code>duplicateKey</code> (<code>Coders.hs</code>, <code>applyField</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>body key 99</td>
+<td>shown, the field ignored</td>
+<td>refused: <code>invalidField</code> (<code>Conway/TxBody.hs</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>body key 6 (pre-Conway protocol update)</td>
+<td>shown as <code>conway</code>, ignored</td>
+<td>refused, as above</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>asset name <code>A</code> twice in a policy, quantities 1 and 2</td>
+<td>shown once, quantity 2</td>
+<td>refused: maps from protocol version 9 refuse duplicate keys (<code>decodeMapLikeEnforceNoDuplicates</code>, <code>Decoder.hs</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a policy twice, holding <code>A</code>: 1 then <code>B</code>: 2</td>
+<td>shows only <code>B</code>: 2; <code>A</code> is hidden</td>
+<td>refused, as above</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>the same input twice</td>
+<td>shown twice</td>
+<td>refused: sets from protocol version 9 refuse duplicates (<code>decodeSetEnforceNoDuplicates</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>asset quantity 0 in an output</td>
+<td>shown, <code>"0"</code></td>
+<td>refused: <code>MultiAsset cannot contain zeros</code> (<code>Mary/Value.hs</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a policy holding no names</td>
+<td>shown, <code>{}</code></td>
+<td>refused: <code>Empty Assets are not allowed</code></td>
+<td>refused</td>
+</tr>
+<tr>
+<td><code>[coin, {}]</code>: an empty multi-asset map</td>
+<td>shown, no <code>assets</code></td>
+<td>accepted</td>
+<td>accepted, no <code>assets</code></td>
+</tr>
+<tr>
+<td>one output of 1,882 names under 8 policies (<code>most-assets-5999</code>, the heap ladder's first rung)</td>
+<td>shown by the board, the Pi out of fuel</td>
+<td>refused: 44 × 1,882 + 28 × 8 = 83,032 &gt; 65,535, <code>MultiAsset is too big to compact</code></td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a certificate</td>
+<td>shown as <code>Conway</code></td>
+<td>read</td>
+<td>shown as today</td>
+</tr>
+<tr>
+<td>transaction array of 5 items</td>
+<td>shown, the fifth ignored</td>
+<td>refused: a transaction has 4</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>transaction as an indefinite-length array</td>
+<td>shown</td>
+<td>accepted</td>
+<td>accepted</td>
+</tr>
+<tr>
+<td>fee written in 9 bytes (<code>1b 00…05</code>)</td>
+<td>shown</td>
+<td>accepted</td>
+<td>accepted</td>
+</tr>
+<tr>
+<td>no inputs</td>
+<td>shown, <code>"inputs":[]</code></td>
+<td>decoded, then refused by the ledger's UTXO rule (<code>InputSetEmptyUTxO</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>network id 7</td>
+<td>refused</td>
+<td>refused</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>an enterprise address with network 2 (<code>62…</code>)</td>
+<td>shown as hex</td>
+<td>refused: a network is 0 or 1 (<code>word8ToNetwork</code>, <code>BaseTypes.hs</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a reward address as an output's address</td>
+<td>shown as <code>stake1…</code></td>
+<td>refused: an output pays to a payment address</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>witness set key 99</td>
+<td>shown</td>
+<td>refused: <code>invalidField</code> (<code>Alonzo/TxWits.hs</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>witness set an integer</td>
+<td>refused</td>
+<td>refused</td>
+<td>refused</td>
+</tr>
+<tr>
+<td><code>valid_until</code> = 2<sup>64</sup> − 1</td>
+<td>debug build: panics; release build (WASM, board): <code>2020-06-07 21:44:50 UTC (slot 18446744073709551615)</code>, a wrong date</td>
+<td>accepted</td>
+<td><code>slot 18446744073709551615</code></td>
+</tr>
+</tbody>
+</table>
+<p>Found by the differential test in the build, each confirmed on its input
+by the test's own reader (<code>interpreters/cardano-tx/tests/differential.rs</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Today</th>
+<th>Conway ledger</th>
+<th>Streaming decoder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>an enterprise address with bytes after its 29</td>
+<td>shown, the extra bytes dropped</td>
+<td>refused: an address decodes to its end (rigorous decoding from protocol version 7)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a pointer address whose fields run past the address, or are wider than 32, 16, 16 bits</td>
+<td>shown, re-encoded</td>
+<td>refused (<code>decodePtr</code>)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>an inline datum's bytes holding more than one item</td>
+<td>shown as the first item, the rest dropped</td>
+<td>refused: <code>bytes .cbor plutus_data</code> is one item</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>an output's value written <code>[]</code> then a coin</td>
+<td>shown, the coin taken from outside the array</td>
+<td>refused</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a Byron address not in canonical CBOR, or whose payload is not <code>[root, attributes, type]</code></td>
+<td>shown, re-encoded</td>
+<td>refused (Byron address decoding)</td>
+<td>refused</td>
+</tr>
+<tr>
+<td>a native script (in a reference script) written as an indefinite-length array</td>
+<td>refused: <code>flat enum requires definite-length array</code></td>
+<td>accepted (<code>decodeRecordSum</code> reads either length)</td>
+<td>reviewed; with definite lengths both read it alike</td>
+</tr>
+<tr>
+<td>8 of 31,832 Conway mainnet transactions: <code>valid_until</code> near 2<sup>64</sup></td>
+<td>wrong dates such as <code>1970-01-21 00:47:06 UTC</code> (issue 70)</td>
+<td>accepted</td>
+<td><code>slot N</code></td>
+</tr>
+</tbody>
+</table>
+<h3 id="what-the-grammar-pass-checks">What the grammar pass checks</h3>
+<p>To the ledger's decoding rules, refusing where the ledger refuses:</p>
+<ul>
+<li><strong>The transaction</strong>: <code>[body, witness set, bool, auxiliary data or
+  null]</code>, nothing after it.</li>
+<li><strong>The body</strong>: a map with keys 0 to 22 less 6, 10 and 12, none twice;
+  every field to the Conway CDDL, including the ones not shown
+  (the 17 Conway certificate kinds, 0 to 4 and 7 to 18, the ledger refusing 5 and 6, genesis delegation and moving instantaneous rewards, <code>Conway/TxCert.hs</code>; votes, governance proposals with their
+  protocol parameter updates and cost models, collateral return, total
+  collateral, treasury value, donation); certificates, withdrawals,
+  mint, collateral, required signers, reference inputs, votes and
+  proposals not empty; the donation positive (<code>Conway/TxBody.hs</code>); at
+  least one input (a ledger rule rather than the decoder's: a
+  transaction without inputs can never be accepted).</li>
+<li><strong>Sets</strong> (inputs, collateral, required signers, reference inputs,
+  certificates, proposals, pool owners, the committee members to remove):
+  written with tag 258 or without, both accepted (<code>decodeSet</code>: "set tag
+  258 is permitted, but not enforced"); no element twice (protocol
+  version 9 on; ordered sets the same, <code>decodeOSet</code> in <code>cardano-data</code>).</li>
+<li><strong>Byte strings the ledger reads as hashes</strong> (transaction ids,
+  policies, key and script hashes) have their size, and a definite
+  length; asset names at most 32 bytes.</li>
+<li><strong>Values</strong>: an output's coin and quantities 64-bit unsigned, every
+  quantity not 0, no policy without names; mint quantities 64-bit signed
+  and not 0, mint not empty; each output's multi-asset, and the mint,
+  small enough to compact: 44 × names + 28 × policies ≤ 65,535
+  (<code>isMultiAssetSmallEnough</code>, applied by <code>decodeMultiAsset</code> in
+  <code>Mary/Value.hs</code> at every protocol version, to outputs and to the mint
+  alike). One output therefore holds at most 1,488 names under one
+  policy; more are refused, which 16,384 bytes easily reach.</li>
+<li><strong>Output addresses</strong>: a payment address. Shelley header types 0 to 7,
+  network 0 or 1, exactly their length; a pointer address's three
+  variable-length integers at most 32, 16 and 16 bits, as the ledger
+  decodes them from protocol version 9 (<code>decodePtr</code>, <code>Address.hs</code>), and
+  in shortest form, which the ledger does not require but pallas shows
+  (a listed refusal class); or a Byron address,
+  see <a href="#byron-addresses">Byron addresses</a>. Reward addresses (types 14,
+  15) and types 9 to 13 refused.</li>
+<li><strong>Reward accounts</strong> (withdrawals, pool registration, proposals):
+  header type 14 or 15, network 0 or 1, 29 bytes.</li>
+<li><strong>Datums and scripts in outputs</strong>: an inline datum and a reference
+  script are tag 24 around a byte string holding exactly one CBOR item
+  (<code>#6.24(bytes .cbor …)</code>); another tag is refused, where pallas accepts
+  any. The inline datum is Plutus data as <code>plutus-core</code> decodes it
+  (<code>PlutusCore/Data.hs</code>): constructors tags 121 to 127, 1280 to 1400 and
+  102; maps, lists, integers, and big integers as tag 2 or 3 around a
+  byte string; byte strings, and big integers' byte strings, definite or
+  indefinite, each chunk at most 64 bytes; nothing else (no text, no
+  floats). A reference script is <code>[0, native script]</code> or <code>[1|2|3,
+  bytes]</code>; native scripts to their grammar. The bytes of a Plutus script
+  are not deserialised (rule 3).</li>
+</ul>
+<p><strong>Only for shape</strong> (rule 3), and why:</p>
+<ul>
+<li><strong>The witness set</strong>: a map with keys 0 to 7, none twice; each value a
+  list (tag 258 allowed) or, for redeemers, a list or a map, of
+  well-formed CBOR items within the nesting bound. Its content is not
+  checked: it is not signed by the user's key, nothing in it is shown,
+  and part of what the ledger checks there (Plutus scripts deserialised
+  and their duplicates found by script hash, <code>scriptDecoderV9</code> in
+  <code>Alonzo/TxWits.hs</code>) no signer can repeat. Both redeemer forms are
+  therefore accepted, as the ledger does until protocol version 12.</li>
+<li><strong>The auxiliary data</strong>: a map, a list of two, or tag 259 around a map,
+  holding well-formed CBOR within the nesting bound. The signature covers
+  it only through the body's auxiliary data hash, and the review shows
+  none of it; the ledger's metadata rules (a byte or text string at most
+  64 bytes in all, <code>Metadata.hs</code>) are therefore not repeated.</li>
+</ul>
+<h3 id="duplicate-keys-and-elements">Duplicate keys and elements</h3>
+<p>Refused, with protocol version 9's rules, in the body (a bit per key),
+the witness set (a bit per key), and, through the key table, in every
+map and set the grammar pass reads to the ledger's rules: multi-asset
+values at both levels, mint, withdrawals, the body's sets above, votes
+at both levels (<code>voter</code>, then <code>gov_action_id</code>), cost models, the
+treasury withdrawals of a proposal, and the committee members and terms
+of a committee update. Plutus data maps keep their duplicates, as there
+(a list of pairs).</p>
+<p><strong>Equality is on decoded values, not on encodings.</strong> Two keys are equal
+when they decode to the same value: integers by value whatever their
+width (<code>00</code> and <code>18 00</code>), byte strings by their bytes whatever their
+header or chunking (<code>41 61</code> and <code>58 01 61</code>), arrays element by element
+whether definite or indefinite (<code>82 …</code> and <code>9f … ff</code>), tags by number
+and content. One comparator gives both equality and the sort order;
+on byte strings that order is pallas's byte order, used for the review.
+Where the ledger's equality is coarser than this one, the decoder can
+accept a duplicate the ledger refuses: two pool registrations whose
+margins are the same fraction written differently (<code>1/2</code>, <code>2/4</code>). Its
+body is shown as it is read, so this falls under rule 3.</p>
+<p><strong>How.</strong> Each key or element position is pushed on the key table while
+the map or set is walked; when it ends, its items are checked and their
+positions dropped. A nested map's positions sit above its parent's.
+Every entry in the table stands for at least 2 bytes of input (a map key
+and its value; a set element of the sets above is at least a 28-byte
+hash), so a 16,384-byte transaction never has 8,192 entries at once.
+Witness set elements, which can be a single byte each, never enter the
+table. The check depends on what the items are:</p>
+<ul>
+<li><strong>Flat items</strong>, byte strings of at most 32 bytes (policies, asset
+  names, reward accounts, key hashes): the positions are sorted in place
+  by a heapsort (<code>src/sort.rs</code>) and equal neighbours refused. A
+  comparison reads at most 32 bytes and two length headers of any width;
+  the heapsort makes at most 2k(1 + ⌊log2 k⌋) comparisons whatever the
+  order, 23 per key at the most keys a map may hold (1,488): see
+  <a href="#fuel">Fuel</a>.</li>
+<li><strong>Cost model keys</strong>, integers 0 to 255: found with a bit per key, no
+  sort.</li>
+<li><strong>Structured items</strong>, arrays, maps and tags (inputs, certificates,
+  proposals, credentials, voters, action ids): sorting them by full
+  comparison costs, per comparison, as much as the items' shared prefix,
+  and a few items in reverse order sharing long prefixes made that
+  quadratic: 56 million fuel for 20 proposals sharing a 735-integer cost
+  model (an input built for the review of this work). Instead each item
+  is read once into a 128-bit BLAKE2b digest of its decoded value (a
+  token per integer, string, array or map start and end, and tag,
+  whatever the encoding), into a digest table of 512 entries (a
+  structured item is at least 32 bytes, so a set holds no more). The
+  digests are sorted, and only items of equal digest are compared in
+  full. The work is linear in the set's bytes, plus k log k comparisons
+  of 16 bytes, whatever the items' order or shared prefixes; that input
+  now costs 10.8 million.</li>
+</ul>
+<p><strong>Agreement with the ledger's equality.</strong> The digest is a function of
+the decoded value the comparator sees, so items the comparator finds
+equal have equal digests and are compared in full, and the comparator
+decides, as before. Items of different digest are different values. Two
+different values with equal digest, a BLAKE2b collision, are compared in
+full and found different: a collision costs one full comparison, never a
+wrong answer. So the equality is exactly the comparator's, with the
+limits stated above.</p>
+<p><strong>Finer than the ledger, where it is safe.</strong> The comparator, and so the
+digest, compares a nested map's entries and a nested set's elements in
+the order they are written, and keeps a nested set's optional tag 258;
+the ledger decodes those into maps and sets, equal whatever the order or
+the tag. So two proposals whose parameter updates, cost models or
+treasury withdrawals list the same entries in another order, or two
+pool registrations whose owners, or two committee updates whose members
+to remove, are the same set written in another order or with and without
+tag 258, are different here and duplicates for the ledger. The decoder
+reviews such a transaction and the ledger refuses it; its body is shown
+as it is read, so this falls under rule 3. (Inputs built for the design
+review show each case.)</p>
+<p>The table replaces the map the review builds today, and with it the
+fixed hasher: colliding asset names cost what other names cost (today
+up to 18 times the time, 5.32 s on the board,
+<a href="../stm32-decoder-firmware/#the-fixed-hasher">The fixed hasher</a>).</p>
+<h3 id="indefinite-lengths-unknown-fields-trailing-bytes">Indefinite lengths, unknown fields, trailing bytes</h3>
+<ul>
+<li><strong>Indefinite-length arrays and maps</strong> are accepted wherever the
+  grammar allows a list or a map, as by the ledger and pallas; real
+  transactions use them (Plutus data lists are commonly written so).
+  <strong>Indefinite-length byte strings</strong> are accepted only inside Plutus
+  data (byte strings and big integers), chunk by chunk, and in the
+  witness set and auxiliary data, which are read for shape; where the
+  ledger reads a hash, an address, an asset name or a script, a definite
+  length is required (pallas requires one there too).</li>
+<li><strong>Unknown fields</strong> (a body, output or witness set key the grammar does
+  not list) are refused: the user would not see them.</li>
+<li><strong>Trailing bytes</strong> after the transaction are refused.</li>
+<li><strong>Non-shortest integer and length encodings</strong> are accepted, as by the
+  ledger and pallas, except inside a Byron address, whose bytes are
+  shown as they are and must therefore be the canonical form pallas
+  shows.</li>
+</ul>
+<h3 id="byron-addresses">Byron addresses</h3>
+<p>The ledger refuses a Byron output whose <code>bootstrapAddressAttrsSize</code>
+exceeds 64 (<code>OutputBootAddrAttrsTooBig</code>). That size counts only the
+derivation path's payload and the values of attributes the ledger does
+not parse (<code>cardano-ledger-core</code> <code>Address.hs</code>,
+<code>bootstrapAddressAttrsSize</code>); it does not count CBOR framing, the network
+magic, or the keys of unparsed attributes. In canonical CBOR, the longest
+address it admits carries a 64-byte derivation path, the network magic,
+and the 254 other attribute keys (0 and 3 to 255) with empty values:
+862 bytes, 1,178 base58 characters (counted: map header 3, keys 0 and 3
+to 23 two bytes each with their empty values, 24 to 255 three bytes
+each, the derivation path 69, the magic 7, the root 30, type 1,
+then tag 24, the byte string's header, the CRC). An address with only
+the two attributes Byron defines, the derivation path at its 64-byte
+limit and the network magic, is 119 bytes.</p>
+<p><strong>Chosen:</strong> at most 128 bytes, a refusal class (<code>a Byron address longer
+than 128 bytes</code>) that the mainnet run checks: a refusal there of a
+transaction the ledger accepted fails the run. It also requires
+canonical CBOR (pallas shows the re-encoded address, so only then are
+the bytes shown the bytes sent) and a matching CRC32.</p>
+<p><strong>Writing it.</strong> Base58 is computed in 32-bit limbs of five base-58
+digits (58<sup>5</sup> &lt; 2<sup>32</sup>), three input bytes at a time:
+for 128 bytes, about 43 × 35 multiply-adds; the scratch is a copy of the
+digits, 175 characters at most, in the workspace. At most 121 such
+outputs fit in 16,384 bytes.</p>
+<h2 id="signing-the-body-range-and-the-transaction-id">Signing: the body range and the transaction id</h2>
+<p>The grammar pass records where the body (the transaction's first item)
+starts and ends in the buffer. The transaction id is blake2b-256 over
+those bytes, computed over the buffer in place (<code>blake2</code>, already a
+workspace dependency, needs no allocator). <code>conway_preview</code> returns the
+range and the id as today; <code>crates/usb-pack</code> needs the range only. No
+re-encoding is involved, so the bytes hashed are the bytes sent: today's
+<code>decode_conway</code> reaches the same range by decoding with pallas's
+<code>KeepRaw</code> and checking the slice against the input.</p>
+<h2 id="memory-and-time">Memory and time</h2>
+<p>Sizes for a 32-bit target; the workspace's are checked at compile time
+(<code>stream.rs</code>: a frame is 8 bytes, the workspace at most the key table,
+the digest table, the frames and a counter).</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th style="text-align: right;">Size</th>
+<th>Bound by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nesting walk frames</td>
+<td style="text-align: right;">256 × 12 = 3,072 B, stack</td>
+<td>depth (issue 59, unchanged)</td>
+</tr>
+<tr>
+<td>walk frames for Plutus data, native scripts, digests, the witness set and auxiliary data</td>
+<td style="text-align: right;">256 × 8 = 2,048 B, workspace</td>
+<td>depth: the only recursive parts, walked with an explicit stack</td>
+</tr>
+<tr>
+<td>key table</td>
+<td style="text-align: right;">8,192 × 2 = 16,384 B, workspace</td>
+<td>input size: every entry stands for at least 2 bytes</td>
+</tr>
+<tr>
+<td>digest table</td>
+<td style="text-align: right;">512 × 18 = 9,216 B, workspace</td>
+<td>input size: a structured item is at least 32 bytes</td>
+</tr>
+<tr>
+<td>body field table, network, body range</td>
+<td style="text-align: right;">about 100 B, in <code>Checked</code></td>
+<td>fixed</td>
+</tr>
+<tr>
+<td>one digest's state and token buffer</td>
+<td style="text-align: right;">about 350 B, stack</td>
+<td>fixed</td>
+</tr>
+<tr>
+<td>base58 of one Byron address</td>
+<td style="text-align: right;">144 B of limbs and 180 B of digits, stack</td>
+<td>the 128-byte Byron bound</td>
+</tr>
+<tr>
+<td>decoder heap</td>
+<td style="text-align: right;">0</td>
+<td>no allocator is used</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Memory: workspace 27,652 B, fixed; stack at most 5,808 B measured; heap
+0.</strong> Board run 5: 3,888 B for a refusal for depth, 5,356 to 5,808 B for
+reviews. Nothing grows with assets, outputs, certificates or any other
+count.</p>
+<p><strong>Time.</strong> The size and nesting passes are linear in the input; the
+grammar pass is linear plus, per checked map or set of k entries, at most
+2k(1 + ⌊log2 k⌋) + k − 1 comparisons (heapsort and the duplicate scan) of
+at most 32 bytes (flat items) or of 16-byte digests (structured items);
+the review pass is linear plus the same sorts for each output's assets,
+the mint and the withdrawals. Measured on the board at 64 MHz (board run
+5): the 16,384-byte size-limit transaction 39.1 ms; 4,029 names at the
+compact limit 582 ms; the costliest review found, 1,488 minted names and
+1,801 held, 478 ms; 120 Byron addresses of 128 bytes 499 ms; the slowest,
+4,186 names in an order built against the heapsort, 605 ms.</p>
+<h2 id="fuel">Fuel</h2>
+<p>The Pi's sandbox counts every WebAssembly instruction against one budget
+per call (<code>FUEL_LIMIT</code>, <code>crates/signer-core/src/wasm_sandbox.rs</code>; issue
+67). It must be enough for every transaction of at most 16,384 bytes, or
+the Pi refuses what the board shows. <strong>The budget is an argued bound on
+the decoder's work, plus a margin; the costliest inputs found are checks
+on the argument.</strong></p>
+<p><strong>Measured on</strong> the module built from commit <code>8a91739</code> (<code>cardano_tx.wasm</code>,
+SHA-256 <code>ae6c524f3157a322…</code>), and a measurement build of the same source
+with the <code>measure-sort</code> feature, whose sorting and duplicate scan do
+nothing (SHA-256 <code>b2e2321c96f00a88…</code>). Comparisons are counted by the
+<code>count-sort</code> feature's <code>sort-count</code> example on the host; the algorithm is
+deterministic, so the WASM module makes the same ones. Inputs: every
+committed corpus input (the fixtures, the board inputs, among them 24
+built by the design reviewer to exhaust the fuel, and the footprint
+inputs), the committed mainnet subset, the metadata of empty lists of
+issue 67, and twelve sorting shapes (<code>tests/sort_shapes.rs</code>): 293 inputs,
+257 reviewed, 36 refused, none out of fuel. For each input, the check pass
+is split from the review pass without instrumenting the module: the same
+input with one byte appended is refused only after the whole check.</p>
+<p><strong>The bound: fuel ≤ L·n + W·r + T, with n ≤ 16,384 input bytes and r ≤
+98,304 review bytes (<code>REVIEW_MAX</code>).</strong></p>
+<ol>
+<li><strong>Work linear in the input, L = 884.7 per input byte.</strong> Checking
+   without sorting costs at most 759.3 per byte, on 5,407 pool relays
+   <code>[2, ""]</code> in one certificate (<code>fuel-attack-a11-…</code>): items of one to
+   three bytes, each read through the variant and tuple readers, checked,
+   and tokenised for its certificate's digest; no shape tried costs more
+   per byte. On that input the review pass's skips over the unshown
+   certificate add 125.4 per byte, the most of any input whose review is
+   short. 884.7 × 16,384 = 14.5 million.</li>
+<li><strong>Work linear in the review, W = 159.8 per review byte.</strong> The review
+   pass without sorting and without its skips is at most 159.8 per
+   review byte, on 2-byte asset names with 9-byte length headers
+   (<code>shape-h9-l2</code>): each short name's header read, its text escaped and
+   written in hex. 159.8 × 98,304 = 15.7 million. (Base58, the only
+   writer quadratic in its item, costs 146.3 per byte on 120 Byron
+   addresses of 128 bytes.)</li>
+<li><strong>Sorting, T = 2 × 1,562.6 per input byte.</strong> Keys are sorted by an
+   in-place heapsort (<code>src/sort.rs</code>), which makes at most
+   2k(1 + ⌊log2 k⌋) comparisons for k keys whatever their order (a test
+   checks the count on sorted, reversed, V-shaped, organ-pipe, equal,
+   sawtooth and random orders up to 4,096 keys), and the duplicate scan
+   k − 1 more. No checked map or set has more than 1,488 keys (the
+   compact limit bounds a policy's names while they are read; the other
+   maps' keys are 28 bytes or more), so at most 23 comparisons per key.
+   A comparison costs at most c(h, L) for keys of L bytes written with an
+   h-byte length header, so sorting costs at most 23 c(h, L) / (h + L + 1)
+   per input byte the keys occupy (a key, its header and at least one
+   byte of value). Measured for every width on the sorting shapes, names
+   in random order sharing all but their last two bytes:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>h, L</th>
+<th style="text-align: right;">c per comparison</th>
+<th style="text-align: right;">23 c / (h + L + 1)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1, 1</td>
+<td style="text-align: right;">190.0</td>
+<td style="text-align: right;">1,456.4</td>
+</tr>
+<tr>
+<td>1, 2</td>
+<td style="text-align: right;">200.3</td>
+<td style="text-align: right;">1,152.0</td>
+</tr>
+<tr>
+<td><strong>2, 2</strong></td>
+<td style="text-align: right;"><strong>339.7</strong></td>
+<td style="text-align: right;"><strong>1,562.6</strong></td>
+</tr>
+<tr>
+<td>3, 2</td>
+<td style="text-align: right;">373.3</td>
+<td style="text-align: right;">1,431.1</td>
+</tr>
+<tr>
+<td>9, 2</td>
+<td style="text-align: right;">465.3</td>
+<td style="text-align: right;">891.9</td>
+</tr>
+<tr>
+<td>1, 16</td>
+<td style="text-align: right;">524.1</td>
+<td style="text-align: right;">669.7</td>
+</tr>
+<tr>
+<td>2, 32</td>
+<td style="text-align: right;">1,036.1</td>
+<td style="text-align: right;">680.9</td>
+</tr>
+<tr>
+<td>9, 32</td>
+<td style="text-align: right;">1,163.0</td>
+<td style="text-align: right;">636.9</td>
+</tr>
+</tbody>
+</table>
+<p>The maximum is short names with a 2-byte header. Structured items
+   (inputs, certificates, proposals) are sorted by 16-byte digest at about
+   180 per comparison and are at least 32 bytes each, about 130 per
+   byte. Cost model keys are not sorted: their duplicates are found with
+   a bit per key (keys 0 to 255). Two passes sort, the check (every
+   checked map and set) and the review (assets, mint, withdrawals): both
+   are counted. 2 × 1,562.6 × 16,384 = 51.2 million.</p>
+<p>With the per-call overhead (4,339 on the smallest input), <strong>the bound is
+81.4 million. <code>FUEL_LIMIT</code> is 100,000,000: the bound and 23 % more</strong>, for
+costs per byte above the largest measured. The constants are the largest
+measured over the shapes tried; the argument is that each is reached on
+the shape that maximises its term, not that no other shape could exceed
+it, hence the margin. The bound is well above every input measured: the
+costliest, <code>shape-h2-l2</code>, needs 46.7 million (4 ms on the development
+host); 81.4 million would take about 7 ms. The Pi was not measured.</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th style="text-align: right;">Bytes</th>
+<th style="text-align: right;">Before (issue 67, or the old module on the reviewer's inputs)</th>
+<th style="text-align: right;">Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0a0f9d4c3b15</code></td>
+<td style="text-align: right;">1,492</td>
+<td style="text-align: right;">425,418</td>
+<td style="text-align: right;">187,419</td>
+</tr>
+<tr>
+<td><code>distinct-5-byte-names-7998</code> (1,125 names)</td>
+<td style="text-align: right;">7,998</td>
+<td style="text-align: right;">10,080,251</td>
+<td style="text-align: right;">13,384,397</td>
+</tr>
+<tr>
+<td><code>size-limit-16384</code></td>
+<td style="text-align: right;">16,384</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2,770,124</td>
+</tr>
+<tr>
+<td>metadata of empty lists</td>
+<td style="text-align: right;">14,000</td>
+<td style="text-align: right;">13,475,368</td>
+<td style="text-align: right;">6,336,421</td>
+</tr>
+<tr>
+<td><code>compact-limit-16383</code> (4,029 names)</td>
+<td style="text-align: right;">16,383</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">37,956,024</td>
+</tr>
+<tr>
+<td><code>fuel-attack-bomb-k20-m735-rev</code> (20 proposals)</td>
+<td style="text-align: right;">16,369</td>
+<td style="text-align: right;">3,628,842</td>
+<td style="text-align: right;">10,759,085</td>
+</tr>
+<tr>
+<td><code>fuel-attack-f1-shuffled-2byte-escaped-4106-names</code></td>
+<td style="text-align: right;">16,383</td>
+<td style="text-align: right;">30,005,172</td>
+<td style="text-align: right;">38,428,069</td>
+</tr>
+<tr>
+<td><code>fuel-attack-canon2-all1-vshape-rev-n4186</code></td>
+<td style="text-align: right;">16,383</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">37,686,209</td>
+</tr>
+<tr>
+<td><code>fuel-attack-b3-all1-f65-vshape-n2505</code> (4-byte headers)</td>
+<td style="text-align: right;">16,383</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">32,990,087</td>
+</tr>
+<tr>
+<td><code>fuel-attack-a11-cert-relays-k5407-tiny-review</code></td>
+<td style="text-align: right;">16,383</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">14,494,203</td>
+</tr>
+<tr>
+<td><code>shape-h1-l1</code></td>
+<td style="text-align: right;">16,384</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">34,864,113</td>
+</tr>
+<tr>
+<td><code>shape-h2-l2</code> (costliest measured)</td>
+<td style="text-align: right;">16,382</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">46,689,421</td>
+</tr>
+</tbody>
+</table>
+<p>The heapsort trades the old sort's speed on keys already in order for a
+known worst case: inputs whose names come in order, like
+<code>compact-limit-16383</code> and the 1,125-name inputs, cost more than before
+(38.0 million against 10.0 million), and no order costs more than the
+bound. Tests hold the budget (<code>tests/sandbox.rs</code>): the Pi path gives the
+host's answer on each of the 24 inputs built to exhaust it and on the
+sorting shapes. At the head reviewed before this repair,
+<code>fuel-attack-b3-all1-f65-vshape-n2505</code> ran out of fuel.</p>
+<h2 id="sinks">Sinks</h2>
+<pre class="mermaid"><code>flowchart LR
+    decoder["review pass"] --&gt;|"write(text) or Full"| sink(("Sink"))
+    sink --&gt;|"in the sandbox"| wasm["Pi, WASM module:&lt;br/&gt;fixed output buffer,&lt;br/&gt;returned with its length"]
+    sink --&gt;|"on the Pi, std feature"| native["Pi, native preview:&lt;br/&gt;a String, parsed by serde_json"]
+    sink --&gt;|"in the firmware"| board["board: debug channel,&lt;br/&gt;printed as written"]
+    sink --&gt;|"to measure"| count["tests and board:&lt;br/&gt;a counter of bytes"]</code></pre>
+<p>The decoder writes through one interface: <code>write(&amp;mut self, text:
+&amp;str) -&gt; Result&lt;(), Full&gt;</code>. A refusal is a value carrying a static reason
+and the byte position where the input went wrong, formatted without
+allocation.</p>
+<ul>
+<li><strong>Pi, WASM module.</strong> The ABI is unchanged (<code>alloc</code>, <code>interpret</code>,
+  <code>interpret_error</code>, length-prefixed output), and so is
+  <code>crates/signer-core</code>. <code>alloc(size)</code> still reserves <code>size</code> bytes on the
+  module's heap, as today, whatever the size: it is the host's copy of
+  the payload, not decoder state, and the sandbox's 16 MB memory cap
+  bounds it. <code>interpret</code> then refuses a payload over 16,384 bytes with
+  the size reason through <code>interpret_error</code>, exactly as the board does.
+  (Rejected: <code>alloc</code> returning 0 above the limit, which the sandbox
+  reports as <code>NullPointer</code> with no reason; and a fixed 16,384-byte
+  receive buffer, which a larger payload would overrun.) The review goes
+  into a static output buffer of 96 KiB: a construct's text is at most
+  16/3 of its bytes (a one-byte name <code>"</code> minted at −24: 3 bytes,
+  <code>"\" (22)":"-24",</code> 16 characters; measured, 16,383 bytes of such mint
+  give a 77,575-byte review today), so 16,384 bytes give at most 87,382
+  bytes plus the review's fixed keys. The implementation derives the
+  ratio per construct and tests the worst ones against the buffer.</li>
+<li><strong>Pi, native preview.</strong> A <code>String</code> sink; <code>conway_preview</code> parses it
+  with <code>serde_json</code> as today. Only the <code>std</code> feature has this sink.</li>
+<li><strong>Board.</strong> The firmware prints the review over the debug channel as
+  it is written: no buffer at all. A transaction over 16,384 bytes does
+  not fit its receive buffer, so the firmware asks the decoder for the
+  size refusal (one function, the same text) and prints <code>REFUSED
+  name=&lt;n&gt; the transaction is longer than 16384 bytes</code>, the Pi's line;
+  the comparison's <code>too-large</code> expectation becomes <code>same-as-pi</code>, still
+  with 0 allocations. The signer's display, later work, can write a page
+  of the review again whenever the user moves, from the receive buffer,
+  without keeping the review.</li>
+<li><strong>When the review is larger than a buffer.</strong> The write returns <code>Full</code>
+  and the decoder refuses with <code>the review is longer than N bytes</code>;
+  nothing is shown, since the pass started only after the whole
+  transaction was checked and a buffer sink is shown only when the pass
+  ends. The bound above makes this impossible for the WASM buffer; a test
+  with a deliberately small buffer shows the refusal.</li>
+</ul>
+<h2 id="retiring-todays-decoder">Retiring today's decoder</h2>
+<p>The streaming decoder replaces, in the same change:</p>
+<ul>
+<li><code>describe</code>, <code>decode_conway</code>, <code>conway_preview</code> and the <code>serde_json</code>
+  value building in <code>interpreters/cardano-tx/src/lib.rs</code>; <code>describe</code>
+  and <code>conway_preview</code> keep their names over the new decoder, the first
+  returning the review text, the second as today;</li>
+<li>the crate's dependencies on pallas (all four crates) and, without the
+  <code>std</code> feature, on <code>serde_json</code> and <code>hex</code>; the <code>alloc</code> feature;</li>
+<li>the slot overflow of issue 70, which goes with <code>describe</code>;</li>
+<li>for the firmware, its <code>[patch.crates-io]</code> section and the <code>no_std</code>
+  port of pallas and <code>serde_json</code> it exists for
+  (<code>hardware/stm32-measurements/decoder-footprint/port/</code>), whose only
+  other user is the footprint measurement's own firmware (see
+  <a href="#decisions-needed">Decisions needed</a>); the firmware's allocator stays
+  only to count, and show, zero allocations.</li>
+</ul>
+<p>pallas stays as a dev-dependency of <code>interpreters/cardano-tx</code>: today's
+<code>describe</code>, moved unchanged into the tests, is the oracle of the
+differential test and nothing else.</p>
+<p><strong>Tests and inputs whose expectation changes</strong>, each for a listed
+reason:</p>
+<table>
+<thead>
+<tr>
+<th>Test or input</th>
+<th>Today</th>
+<th>After</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>tests/nesting.rs</code>, <code>embedded_cbor_under_any_tag_counts_like_tag_24</code>, the datum and reference script at 256 levels under tags 0 and 25</td>
+<td>reviewed</td>
+<td>refused: tag other than 24 around a datum or script; the cases at 257 levels stay refused for nesting, which runs first</td>
+</tr>
+<tr>
+<td><code>firmware/stm32-decoder/inputs.txt</code>: <code>inline-datum-256-tag-25</code>, <code>inline-datum-256-tag-0</code>, <code>reference-script-256-tag-25</code></td>
+<td><code>at-limit</code></td>
+<td><code>same-as-pi</code>: both refuse, same reason</td>
+</tr>
+<tr>
+<td><code>inputs.txt</code>: <code>over-size-16385</code></td>
+<td><code>too-large</code></td>
+<td><code>same-as-pi</code>, refused for size on both, 0 allocations on the board</td>
+</tr>
+<tr>
+<td><code>tests/fuel.rs</code>, the inputs reviewed before the nesting walk</td>
+<td>18 reviewed, the rest refused for depth</td>
+<td>the three retagged ones and <code>over-size-16385</code> refused for their listed reasons; the test names the class each refusal must have</td>
+</tr>
+<tr>
+<td><code>inputs.txt</code> and <code>inputs-heap-ladder.txt</code>: the inputs of more than 1,488 names in one output (<code>distinct-</code> and <code>colliding-5-byte-names-16384</code>, <code>-4-byte-names-16383</code>, every <code>most-assets-</code> rung)</td>
+<td><code>pi-out-of-fuel</code>, or shown by the board, or stopping it</td>
+<td><code>same-as-pi</code>: refused by both as too big to compact, in constant memory; they stay in the corpus as the inputs that used to exhaust the board. The 1,125-name inputs stay reviewed</td>
+</tr>
+</tbody>
+</table>
+<h2 id="testing">Testing</h2>
+<p>Tests came first: <code>e54736b</code> committed them failing, against a stub of the
+interface that refused everything, before the decoder (<code>ee720d9</code>).</p>
+<ul>
+<li><strong>Differential, against today's decoder</strong> (<code>tests/differential.rs</code>,
+  today's <code>describe</code> moved unchanged into <code>tests/oracle</code>). For every
+  input, one of:</li>
+<li>both review, and the texts are equal byte for byte;</li>
+<li>the decoder refuses with a reason of a listed class, and the test's
+    own CBOR reader (<code>tests/tree</code>) confirms the class at the byte the
+    refusal names: an earlier equal key or element, a key the grammar does
+    not list, an address of the wrong length, network or type, a pointer
+    field too wide, a Byron address re-encoded or with a wrong checksum,
+    a tag other than 24, embedded CBOR of more than one item, an output
+    array of the wrong shape, a quantity of 0, a policy without names, a
+    multi-asset too big to compact, certificate kinds 5 and 6, bytes after
+    the transaction;</li>
+<li>today's decoder refuses, the decoder reviews, and either the
+    difference is in the witness set or the auxiliary data (with those
+    replaced by <code>{}</code> and null, today's decoder reviews it with the
+    decoder's text), or it is an indefinite length pallas does not read
+    (written with definite lengths, both review it with the same text);</li>
+<li>today's decoder is wrong on a validity slot whose time overflows 64
+    bits (issue 70): it panics in a debug build or shows a wrapped date in
+    a release build; the test checks the overflow on the input and expects
+    <code>slot N</code>;</li>
+<li>both refuse.</li>
+</ul>
+<p>Any other outcome fails, and the failures are listed. Inputs and
+  outcomes:</p>
+<table>
+<thead>
+<tr>
+<th>Inputs</th>
+<th style="text-align: right;">Count</th>
+<th>Outcome</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>decoder fixtures, the Pi's preprod fixture, both board corpora (with the 24 inputs built for the design review to exhaust the fuel)</td>
+<td style="text-align: right;">79</td>
+<td>all pass</td>
+</tr>
+<tr>
+<td>hand-built: the table above, the design reviewers' probes, the 17 certificate kinds, the 7 governance actions, one transaction with every body field</td>
+<td style="text-align: right;">58</td>
+<td>all pass</td>
+</tr>
+<tr>
+<td>every prefix of each fixture</td>
+<td style="text-align: right;">2,244</td>
+<td>both refuse</td>
+</tr>
+<tr>
+<td>each byte of each fixture replaced by 8 values</td>
+<td style="text-align: right;">23,509</td>
+<td>19,656 reviewed alike; the rest refused by both, or by the decoder for a confirmed class</td>
+</tr>
+<tr>
+<td>committed mainnet subset (<code>tests/mainnet</code>, chosen by <code>tools/mainnet_subset.py</code>)</td>
+<td style="text-align: right;">201</td>
+<td>all reviewed alike</td>
+</tr>
+<tr>
+<td>mainnet sample, by hand (<code>MAINNET_SAMPLE</code>, <code>the_whole_mainnet_sample</code>)</td>
+<td style="text-align: right;">31,832</td>
+<td>all reviewed: 31,824 alike, 8 with issue 70 corrected</td>
+</tr>
+</tbody>
+</table>
+<p>The mainnet sample is every transaction of 3,200 blocks drawn at random
+  from the first Conway block (10,781,331) to the tip (14,289,883), and
+  the 300 most recent, read from Koios on 2026-12-05
+  (<code>tools/mainnet_sample.py</code>, seed 64; <code>tests/mainnet-sample.json</code> records
+  the tip, the counts and the SHA-256 of the manifest). It is 31,832
+  transactions, not the 50,000 the design expected: Conway blocks hold
+  fewer transactions than the nesting survey's mix of eras. Every one was
+  accepted by the ledger, and none is refused. The subset covers every
+  body field, certificate kind, set and output form that occurs in the
+  sample; the sample has no governance proposal, treasury value,
+  donation, pointer address or certificate of kinds 14 to 17, which only
+  the hand-built cases cover.
+- <strong>Memory</strong> (<code>tests/memory.rs</code>). A counting allocator: 0 allocations
+  checking and writing every corpus input and hand-built case; the
+  fixtures, the compact-limit transactions and every certificate kind and
+  governance action are among those reviewed. The workspace's sizes are
+  checked at compile time. On the board, every input reports 0
+  allocations (<code>compare-with-pi.sh</code> fails otherwise).
+- <strong>Review size and fuel</strong> (<code>tests/review.rs</code>, <code>tests/sandbox.rs</code>). The
+  fullest valid review per byte, 16,383 bytes giving 70,580, fits the
+  96 KiB WASM buffer; a sink a tenth that size reports <code>Full</code>. The Pi's
+  sandbox reviews that transaction within its fuel, and gives the host's
+  answer on each of the 24 inputs built to exhaust it and on the sorting
+  shapes; a test checks the heapsort's comparison bound on adversarial
+  orders.
+- <strong>Controls</strong>, each made by breaking the subject on purpose and
+  restoring it (output kept with the work): the review pass without its
+  sort fails the order test; the duplicate check skipped fails the
+  hand-built cases; one allocation in <code>check</code> fails the memory test; <code>ADA</code>
+  written <code>ADa</code> fails 14 of the 49 corpus inputs; the workspace's
+  compile-time check fails with a wrong frame size; the board comparison
+  fails on a changed review byte, an allocation, and a missing result.</p>
+<h2 id="reusable-outside-this-project">Reusable outside this project</h2>
+<ul>
+<li><strong>Check, then write.</strong> A review written only after the whole input
+  is checked never shows half of something refused, and needs no
+  buffer.</li>
+<li><strong>Recompute instead of storing.</strong> With the input in memory, any part
+  of the review can be written again on demand, sorted parts included; a
+  display needs a position, not the review.</li>
+<li><strong>Memory bound by the input bound.</strong> Where something must be
+  remembered per item (here, map keys to find duplicates and to sort),
+  a table sized by the largest accepted input is a constant, unlike a
+  structure that grows with what the sender chooses to repeat.</li>
+<li><strong>The pieces have no Cardano knowledge below the grammar</strong>: the CBOR
+  reader, the comparator of decoded values, the nesting walk, the bech32
+  and base58 writers and the sorted key table are separate modules a
+  hardware wallet for another chain could take as they are.</li>
+<li><strong>A legacy decoder as an oracle, mainnet as ground truth.</strong> The old
+  decoder bounds what the new one may show; transactions the network
+  accepted bound what it may refuse.</li>
+<li><strong>Read to the ledger's rules exactly what is signed and shown.</strong> A
+  signer that cannot repeat every ledger check (here, Plutus scripts)
+  can still state precisely which parts it vouches for.</li>
+</ul>
+<h2 id="decisions-taken">Decisions taken</h2>
+<p>Outside the files this work first owned, approved with the design:</p>
+<ul>
+<li><code>crates/usb-pack</code> takes the body range from <code>cardano_tx::body_range</code>,
+  and its signed-transaction test reads the witness set with pallas
+  directly (a dev-dependency on <code>pallas-primitives</code>).</li>
+<li><code>hardware/stm32-measurements/decoder-footprint/port/</code> and the footprint
+  measurement's firmware and scripts are deleted; the footprint report
+  keeps the figures and names the commit to rebuild them from.</li>
+<li>The committed mainnet subset: 201 transactions, 828 KB.</li>
+<li><code>FUEL_LIMIT</code> in <code>crates/signer-core</code> raised to 100,000,000 (see
+  <a href="#fuel">Fuel</a>).</li>
+</ul>
+<h2 id="not-verified">Not verified</h2>
+<ul>
+<li><strong>The ledger's rules are read, not run.</strong> They come from its source at
+  the versions named; the mainnet run is the evidence that no accepted
+  transaction is refused, the differential test that nothing is shown
+  differently from today's decoder, which is not the ledger.</li>
+<li><strong>Parts only hand-built transactions reach.</strong> Governance proposals,
+  treasury value, donation, pointer addresses and certificates of kinds
+  14 to 17 occur in no mainnet transaction of the sample.</li>
+<li><strong>The constants of the fuel bound</strong> are the largest measured over the
+  shapes tried, each on the shape argued to maximise its term, not proven
+  largest; the margin of 23 % is for costlier shapes. The board has no
+  fuel; its time for the slowest input tried is 605 ms.</li>
+<li><strong>Equality coarser than the decoder's.</strong> Proposals whose maps list the
+  same entries in another order, or fractions written differently, are
+  not found as duplicates; the ledger refuses such a transaction, and its
+  body is shown as read (rule 3).</li>
+<li><strong>The witness set and auxiliary data</strong> are read for shape only; the
+  ledger's checks there, Plutus scripts deserialised among them, are not
+  repeated.</li>
+<li><strong>The Pi.</strong> The Raspberry Pi is not attached: the "Pi" is the WASM
+  module in <code>signer-core</code>'s sandbox on the development host. Fuel counts
+  are the Pi's on any host; times are not.</li>
+<li><strong>The board's display.</strong> The firmware prints the review; browsing it on
+  a display by writing a page again on demand is designed, not built.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>
