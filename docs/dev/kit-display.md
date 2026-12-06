@@ -64,7 +64,7 @@ order `0x00` (the memory's own order: since the operator's look, see
 support sends `0x60`, the picture turned 90° clockwise); pixel format `0x55` (16 bits per pixel, the value the datasheet
 names; ST sends `0x05`, which differs only in the bits for the unused RGB
 interface); display inversion on; columns and rows 0 to 239; ST's porch,
-gate, voltage, frame rate and gamma values unchanged; tearing signal on;
+gate, voltage, frame rate and gamma values unchanged; tearing signal on, blanking only (parameter 0);
 display on.
 
 **Start-up checks**, printed as `LCD` lines; the firmware stops with a
@@ -441,13 +441,17 @@ sequenceDiagram
     Power->>Fw: reset
     Fw->>Fw: clock 250 MHz, lcd init, start-up checks
     Fw->>Model: decode the demo transaction, Review::new(21 x 11)
-    Model->>Fw: view(&mut Page)
-    Fw->>Lcd: ten bands
-    Fw->>Fw: sleep
+    loop every two seconds, for ever
+        Fw->>Model: the next press of the full walk
+        Model->>Fw: view(&mut Page)
+        Fw->>Lcd: from the next blanking, ten bands
+    end
 ```
 
 `kit-demo` decodes one transaction compiled into it, at power-on, and
-draws the first page of its review; then it waits. **The transaction**:
+shows its review, walking it by itself (see
+[Orientation](#orientation-and-page-changes-without-tearing)): no check
+fill, one press every two seconds. **The transaction**:
 `0a0f9d4c3b15`, a mainnet Conway transaction of the decoder's fixtures,
 whose first page has a header with a count, a selected row, plain and
 pending rows, and both `…` and a cut value; nothing is waived on a first
@@ -515,19 +519,48 @@ band of 11,520 B stays the only pixel memory. If the measurement below
 showed a crossing, the fallback is to render the page into a 115,200-byte
 frame first and write it in 3.9 ms; not needed unless measured.
 
-**Measured, per page.** The firmware reads the scan line (`GSCAN`, `0x45`:
-the line counter from the first line of vertical sync, ST7789V 9.1.36)
-when the signal rises and after each band it writes. At start-up it
-calibrates over two frames: the scan line at the signal's rise, and the
-first line of the visible rows (the line counter's value when it is
-`VSYNC + VBP`, from the porch setting and the counter read back), so
-memory row `v` is refreshed at line `first + v`. A page tears if a band's
-last row is written after the refresh reached that band's first row:
-after band `k`, the line must still be below `first + 24k`, without
-having wrapped. The checking image reports per input the pages written,
-the crossings (0 expected) and the smallest margin in lines (`TEAR`
-lines); `compare-draws.sh` requires 0 crossings. The demo prints the
-same per page.
+**Measured, per page.** The panel's line counter (`GSCAN`, `0x45`: a
+dummy read, then the counter's high and low bytes; ST7789V 9.1.36)
+counts from the first line of vertical sync. The tearing signal (blanking
+only, 8.15.1) rises at the end of the last active line, at the start of
+the front porch, and falls at the start of the first active line, row 0;
+so during blanking the counter runs up through the front porch, wraps
+through 0 at vertical sync, and climbs through the back porch. Sync is
+not set by the porch register (`PORCTRL` sets only the back and front
+porches, 9.2.3), so nothing is computed from settings: **at start-up the
+firmware measures over a full frame**, from the hardware:
+
+- `te_rise`, the counter read when the signal rises (low, then high);
+- `te_fall`, the counter read when it falls: row 0 is refreshed then;
+- `total_lines`, the largest counter value seen over the frame, plus one;
+- `frame_cycles`, from one rise to the next;
+- `blank = (te_fall + total_lines − te_rise) mod total_lines`, the lines
+  from the rise to row 0.
+
+It stops, with a message, unless the signal rose and fell within two
+frames' time, `te_rise` differs from `te_fall`, `total_lines` is at least
+320 (the controller's 320 gate lines, plus porches) and the frame lasts
+15 to 20 ms; so a stuck counter or a dead signal cannot pass for a
+tear-free page.
+
+**The tear-free condition.** Each page is written from a rise. After
+band `k` (rows `24k` to `24k + 23`) is written, the firmware reads the
+counter `line` and the cycles since the rise. The lines elapsed since
+the rise are `elapsed = (line + total_lines − te_rise) mod total_lines`,
+read in the same frame only if fewer than half a frame's cycles have
+passed (otherwise a whole lap could alias to a small number: counted as
+a crossing). The refresh reaches row `24k` when `elapsed = blank + 24k`;
+so band `k` is tear-free if `elapsed < blank + 24k` when it is written,
+with a margin of `blank + 24k − elapsed` lines, and a crossing otherwise.
+The checking image reports per input the crossings (0 expected), the
+smallest margin and the longest wait for the signal (`DRAW` lines);
+`compare-draws.sh` requires 0 crossings, and fails on a copy of a report
+with one crossing (recorded). The demo prints the same per page.
+
+**The check shown able to fail, every run** (`CONTROL` lines): a page
+written from a rise must report 0 crossings; the same page written late,
+3 ms after the signal falls (the refresh then about 60 rows down the
+active area), must report crossings.
 
 **What else changes**: the expected `0x0B` is `0x00`; reading back keeps
 its own full window `0..239 × 0..239`, now in the same order as the
@@ -575,9 +608,9 @@ cycling demo answers it; the fix would be `ML` = 1.
   display off, sleep, partial mode or scrolling as the panel shows them,
   panel power, backlight, gamma and common voltage, refresh: the
   operator's look at the demo page, once.
-- The tearing signal is not used: a page is written in about 4 ms against
-  a frame of about 17 ms at 60 Hz, so one frame may show the old page's
-  bottom under the new page's top; not measured.
+- That a page change looks clean on the glass: the tearing measurement
+  shows the write ahead of the controller's refresh counter; that the
+  panel follows that counter is the operator's look at the cycling demo.
 - On the board, the full walks of the 19 largest inputs are drawn and
   read back up to their first 1,000 screens; the other presses' screens
   are not drawn. The host's parity test covers every distinct screen.
