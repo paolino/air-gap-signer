@@ -250,7 +250,7 @@ flowchart LR
 
 | Part | Where | What |
 |---|---|---|
-| The drawing | new crate `crates/review-display`: `no_std`, no `alloc`, no dependencies | `Page`, a `Screen` that keeps one screen: up to 16 rows of up to 32 characters (glyph numbers) and their marks, 530 B; the glyph table; the Pi's colours; `BAND_ROWS` = 24; `draw_band(&Page, y0, &mut [u16])`, which writes the pixel rows `y0 .. y0 + band.len() / 240` of the page as the Pi draws them (background, header, rows in order, then each selected row's stripe), clipped to the band |
+| The drawing | new crate `crates/review-display`: `no_std`, no `alloc`, no dependencies | `Page`, a `Screen` that keeps one screen: up to 16 rows of up to 32 characters (glyph numbers) and their marks, 604 B on the board; the glyph table; the Pi's colours; `BAND_ROWS` = 24; `draw_band(&Page, y0, &mut [u16])`, which writes the pixel rows `y0 .. y0 + band.len() / 240` of the page as the Pi draws them (background, header, rows in order, then each selected row's stripe), clipped to the band |
 | The glyph table | `crates/review-display/src/glyphs.bin` and `glyphs.rs`, committed | the 97 glyphs' coverage, one byte per pixel, 10,743 B, and per glyph its offset (16 bits), width, height, left bearing and top (8 bits each): 582 B; from `crates/signer-pi/assets/DejaVuSansMono.ttf` at 18 px by `fontdue`; a test regenerates both with the workspace's `fontdue` (the Pi's) and requires them equal |
 | The driver | `firmware/stm32-decoder/src/lcd.rs` | pins, FMC, MPU region, reset, initialisation and start-up checks, a window of pixel rows, writing a band, reading a window back; no review, no layout |
 | The clock | `firmware/stm32-decoder/src/clock.rs` | 250 MHz, as above |
@@ -269,7 +269,7 @@ buys nothing the controller's memory does not already hold, and the
 comparison below re-renders bands anyway.
 
 **Memory on the board**, besides issue 71's figures: band 11,520 B, the
-kept screen 530 B, both static; flash: glyph coverage 10,743 B, their
+kept screen 604 B, both static; flash: glyph coverage 10,743 B, their
 placement 582 B, the colour tables 2,048 B, and the driver. Measured and
 reported by the firmware (`LAYOUT`, stack per draw).
 
@@ -467,9 +467,9 @@ Design change, after the operator watched the first full board run
 mirrored; amber header, red pending rows and the amber stripe as listed
 above; a black background; no offset band; the backlight on. Two things
 to change: **the picture must turn 90° counterclockwise** (the operator,
-facing the screen; under `0x60` the top of the text points at the board's
-Ethernet-socket edge), and at every change of page the sentinel blue and
-the new page met along a **diagonal** edge.
+facing the screen; under `0x60` the top of the text pointed at the
+board's Ethernet-socket edge), and at every change of page the sentinel
+blue and the new page met along a **diagonal** edge.
 
 **The turn: memory access order `0x00`** (`MY` = 0, `MX` = 0, `MV` = 0,
 `ML` = 0, RGB order). The ST7789V's figure 33 (8.12) shows where each
@@ -481,14 +481,42 @@ memory's own order, `0x00`: the host's row `y` is memory row `y`, its
 column `x` memory column `x`. Rows 0 to 239 of the 240 × 320 memory, as
 ST's board support uses for `0x00`.
 
-**Why the seam was diagonal, and why `0x00` straightens it.** The panel
-refreshes its memory a row at a time, in memory row order (9.1.28, `ML` =
-0: top to bottom). Under `0x60` a page written row by row of the image
-was written column by column of the memory, so the write swept across the
-rows the refresh swept down, and the two met on a diagonal. Under `0x00`
-the write runs down the memory rows in the refresh's own direction. What
-is left is timing: a write that the refresh overtakes shows, for one
-frame, the old page below a horizontal seam.
+**Why the seam was diagonal.** The panel refreshes its memory a row at a
+time, in memory row order (9.1.28, `ML` = 0: top to bottom). Under `0x60`
+a page written row by row of the image was written column by column of
+the memory, so the write swept across the rows the refresh swept down,
+and the two met on a diagonal. Under `0x00` the write runs down the memory
+rows in the refresh's own direction; what is left is timing.
+
+**The refresh, measured.** The panel's line counter (`GSCAN`, `0x45`: a
+dummy read, then the counter's high and low bytes; 9.1.36) counts from
+the first line of vertical sync and wraps through 0 inside blanking. The
+tearing signal on PD3 (a digital input; `TEON` parameter 0, blanking only,
+8.15.1) rises at the end of the last active line and falls at the first,
+row 0. Sync is not set by the porch register (`PORCTRL` sets only the back
+and front porches, 9.2.3), so nothing is computed from settings: at
+start-up the firmware measures over a full frame `te_rise` and `te_fall`
+(the counter when the signal rises, low then high, and when it falls),
+`total_lines` (the largest counter value over the frame, plus one) and
+`frame_cycles` (rise to rise). It stops with a message unless the signal
+rose and fell within two frames' time, `te_rise` differs from `te_fall`,
+`total_lines` is at least 320 (the controller's gate lines) and the frame
+lasts 15 to 20 ms. On the board: `te_rise` 333, `te_fall` 1, 334 lines,
+4,133,268 cycles a frame (16.5 ms, 49.5 µs a line).
+
+**When a page is written.** The signal is high for only 2 lines, so a
+write started at its rise reaches row 0 too late: band 0 takes about
+0.6 ms, 12 lines. What gives room is the rest of the controller's 320
+gate lines: memory rows 240 to 319 are scanned but not shown on this
+240-row panel. The refresh's row is `row = (line − te_fall) mod
+total_lines` (row 0 at the fall; 240 and up are unshown rows, then the
+porches). **A page's write starts as the refresh passes row 239**: the
+firmware reads the counter until `row` goes from below 240 to 240 or
+more, each phase bounded by two frames' time (on expiry the page is
+written untimed and counted, `no_signal`). From row 240 the refresh needs
+94 lines (334 − 240), 4.65 ms, to come round to row 0, while a band takes
+0.55 to 0.79 ms against the refresh's 1.19 ms for 24 rows: the write
+starts ahead and pulls away.
 
 ```mermaid
 sequenceDiagram
@@ -496,131 +524,61 @@ sequenceDiagram
     participant Lcd as controller
     participant Scan as panel refresh
     Fw->>Fw: view(&mut Page)
-    Fw->>Lcd: wait for the tearing signal (blanking starts)
-    Lcd-->>Fw: PD3 rises
+    loop until the row passes 239
+        Fw->>Lcd: read the line counter
+    end
     loop ten bands of 24 rows
         Fw->>Lcd: draw_band, window, write
-        Fw->>Lcd: read the scan line
+        Fw->>Lcd: read the line counter: the band's margin
     end
-    Scan->>Scan: reaches each row after it was written
+    Scan->>Scan: reaches row 0 after the shown rows were written
 ```
 
-**The timing, decided.** The tearing signal on PD3 is set to blanking
-only (`TEON` parameter 0; ST's board support sends 1, blanking and every
-line). A page is drawn as before, band by band, but its first band is
-written only once the signal rises, at the start of vertical blanking. A
-band of 24 rows is rendered and written in about 0.6 ms of the 3.9 ms a
-page's transfers take; the refresh needs about 1.2 ms for 24 rows (60
-frames a second over the controller's 320 gate lines plus porches), and
-first crosses the blanking porches. So the write starts ahead of the
-refresh and pulls further ahead with every band: each row the refresh
-shows in that frame is already the new page. No frame buffer: the
-band of 11,520 B stays the only pixel memory. If the measurement below
-showed a crossing, the fallback is to render the page into a 115,200-byte
-frame first and write it in 3.9 ms; not needed unless measured.
+**The tear-free condition, for any start**
+(`review_display::refresh::band_margin`, tested on the host over the
+measured panel): from the row `row0` the refresh is on when the write
+starts, it next reaches band `k` (rows `24k` to `24k + 23`) after `d =
+(24k − row0) mod total_lines` lines, or at once if `row0` is inside the
+band. After band `k` is written the firmware reads the row again: `passed
+= (row − row0) mod total_lines` lines have gone by, counted only within
+three quarters of a frame's cycles of the start (12.4 ms, against a
+slowest page of 7.93 ms), so no lap of the counter can alias; past that
+it is a crossing. Band `k` is tear-free if `passed < d`, with a margin of
+`d − passed` lines. From row 240, band 0 has `d` = 94 lines against about
+12 passed.
 
-**Measured, per page.** The panel's line counter (`GSCAN`, `0x45`: a
-dummy read, then the counter's high and low bytes; ST7789V 9.1.36)
-counts from the first line of vertical sync. The tearing signal (blanking
-only, 8.15.1) rises at the end of the last active line, at the start of
-the front porch, and falls at the start of the first active line, row 0;
-so during blanking the counter runs up through the front porch, wraps
-through 0 at vertical sync, and climbs through the back porch. Sync is
-not set by the porch register (`PORCTRL` sets only the back and front
-porches, 9.2.3), so nothing is computed from settings: **at start-up the
-firmware measures over a full frame**, from the hardware:
-
-- `te_rise`, the counter read when the signal rises (low, then high);
-- `te_fall`, the counter read when it falls: row 0 is refreshed then;
-- `total_lines`, the largest counter value seen over the frame, plus one;
-- `frame_cycles`, from one rise to the next;
-- `blank = (te_fall + total_lines − te_rise) mod total_lines`, the lines
-  from the rise to row 0.
-
-It stops, with a message, unless the signal rose and fell within two
-frames' time, `te_rise` differs from `te_fall`, `total_lines` is at least
-320 (the controller's 320 gate lines, plus porches) and the frame lasts
-15 to 20 ms; so a stuck counter or a dead signal cannot pass for a
-tear-free page.
-
-**The tear-free condition.** Each page is written from a rise. After
-band `k` (rows `24k` to `24k + 23`) is written, the firmware reads the
-counter `line` and the cycles since the rise. The lines elapsed since
-the rise are `elapsed = (line + total_lines − te_rise) mod total_lines`,
-read in the same frame only if fewer than half a frame's cycles have
-passed (otherwise a whole lap could alias to a small number: counted as
-a crossing). The refresh reaches row `24k` when `elapsed = blank + 24k`;
-so band `k` is tear-free if `elapsed < blank + 24k` when it is written,
-with a margin of `blank + 24k − elapsed` lines, and a crossing otherwise.
-The checking image reports per input the crossings (0 expected), the
-smallest margin and the longest wait for the signal (`DRAW` lines);
-`compare-draws.sh` requires 0 crossings, and fails on a copy of a report
-with one crossing (recorded). The demo prints the same per page.
-
-**The check shown able to fail, every run** (`CONTROL` lines): a page
-written from a rise must report 0 crossings; the same page written late,
-3 ms after the signal falls (the refresh then about 60 rows down the
-active area), must report crossings.
-
-**Measured on the board, and corrected: start after row 239, not at the
-rise.** The first run of this check (smoke run 5, order `0x00`) measured
-`te_rise` = 333, `te_fall` = 1, 334 lines, a frame of 4,133,268 cycles
-(16.5 ms): the signal is high for **2 lines**, about 0.1 ms, not the 25 or
-so the porch settings suggested, so band 0 (about 0.6 ms) could never be
-written before row 0's refresh, and every page crossed in band 0 (margin
-0), while the pixels were all right. The check did its job. What gives
-room is the rest of the controller's 320 gate lines: memory rows 240 to
-319 are scanned but not shown on this 240-row panel. Once the refresh has
-passed row 239, it needs 80 more rows and the blanking, 82 lines, about
-4 ms, before it reaches row 0 again; a page's write needs about 0.6 ms a
-band against 1.18 ms for the refresh to cover 24 rows.
-
-So **a page's write starts when the refresh passes row 239**: the firmware
-reads the counter until the refresh's row, `row = (line − te_fall) mod
-total_lines`, goes from below 240 to 240 or more (the tearing signal
-still calibrates `te_fall` and `total_lines`, and still proves the
-counter alive). **The tear-free condition, for any start**: from the row
-`row0` the refresh is on when the write starts, it next reaches band `k`
-(rows `24k` to `24k + 23`) after `d = (24k − row0) mod total_lines`
-lines, or at once if `row0` is inside the band. After band `k` is written
-the firmware reads the row again: `passed = (row − row0) mod
-total_lines` lines have gone by, counted only within half a frame's
-cycles of the start so no lap can alias (otherwise a crossing). Band `k`
-is tear-free if `passed < d`, with a margin of `d − passed` lines. From
-row 240, band 0 has `d` = 94 lines against about 12 passed. A page
-written at the rise (`row0` = 332, `d` = 2 for band 0) must cross, and so
-must one written 3 ms after the fall (`row0` near 61: the refresh reaches
-band 3 after 11 lines, while bands 0 to 3 take about 48): both stay as
-controls (`at-rise`, `late`), and a page written after row 239
-(`after-row-239`) must not cross; `compare-draws.sh` checks all three and
-requires 0 crossings on the pages of the walks. This replaces the
-condition measured from the rise above.
+**The check shown able to fail.** On the host, the rule over the measured
+panel: starts at rows 240 to 245 never cross, a start at the signal's
+rise (row 332, `d` = 2 for band 0) and one 3 ms into the shown rows (row
+61: the refresh reaches band 3 after 11 lines, while bands 0 to 3 take
+about 48) do; the test fails against a rule that never reports a tear
+and against one that misses a start inside a band. On the board, every
+run (`CONTROL` lines): a page written past row 239 (`after-row-239`) must
+not cross, one written at the rise (`at-rise`) and one 3 ms after the fall
+(`late`) must. The checking image reports per input the crossings (0
+expected), the smallest margin and the longest wait (`DRAW` lines);
+`compare-draws.sh` checks the three controls and 0 crossings on the
+pages of the walks, and fails on a copy of a report with one crossing.
 
 **What else changes**: the expected `0x0B` is `0x00`; reading back keeps
-its own full window `0..239 × 0..239`, now in the same order as the
-writes, and the host rendering and digests are unchanged (the image's
-rows and columns are the same; only where the controller puts them
-differs). The memory access order is invisible to reading back, as before:
-the operator checks the turn by eye.
-
-**The check fill** stays in the checking image only: the blue there is the
-check, flashing by design. The demo and the product never fill.
+its own full window `0..239 × 0..239`, in the same order as the writes,
+and the host rendering and digests are unchanged (the image's rows and
+columns are the same; only where the controller puts them differs). The
+memory access order is invisible to reading back, as before: the operator
+checks the turn by eye. The check fill stays in the checking image only:
+the blue there is the check, flashing by design. The demo and the product
+never fill. Waiting for the refresh adds up to one frame, 16.5 ms, to a
+press, reported in the press with its drawing.
 
 **The demo** draws without the fill and, until issue 73's buttons, walks
 the demo transaction by itself: the full walk of `review_model::walk`
 (every row, page and group, accepting and undoing), one press every two
-seconds, over and over, printing each page's tear measurement. The
-operator judges the turn and the page changes by eye on it.
+seconds, over and over, printing each page's margins. The operator judges
+the turn and the page changes by eye on it.
 
-**Latency.** Waiting for blanking adds up to one frame, about 17 ms, to a
-press; reported in the press with its drawing.
-
-**Not verified by this change**: that the panel refreshes memory row 0
-first. `ML` = 0 says top to bottom, and the scan line counts lines, not
-which row; if the panel ran the other way, write and refresh would cross
-once per page, a horizontal seam for one frame. The operator's look at the
-cycling demo answers it; the fix would be `ML` = 1.
-
+**Not verified by this change**: that the panel shows memory row 0 when
+the counter says so. The counter and the signal are the controller's; the
+glass is the operator's look at the cycling demo.
 
 ## Test-first order
 

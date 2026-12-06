@@ -76,7 +76,8 @@ pub type Band = [u16; review_display::WIDTH * review_display::BAND_ROWS];
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Tear {
     /// Bands the refresh reached before they were written, or written more
-    /// than half a frame after the start (where the line count could alias).
+    /// more than three quarters of a frame after the start (where the line
+    /// count could alias).
     pub crossings: u32,
     /// The smallest margin, in lines, between the refresh and a band's
     /// first row when the band was written.
@@ -159,15 +160,10 @@ pub fn draw_page_from(
             lcd::write_rows(y0, b);
         }
         let row = i32::from(refresh.row(lcd::scan_line()));
-        let same_frame = DWT::cycle_count().wrapping_sub(t0) < refresh.frame_cycles / 2;
-        let first = y0 as i32;
-        let until_band = if (first..first + rows as i32).contains(&row0) {
-            0
-        } else {
-            (first - row0).rem_euclid(total)
-        };
-        let passed = (row - row0).rem_euclid(total);
-        let margin = until_band - passed;
+        // Within three quarters of a frame no lap of the counter can alias,
+        // and the slowest page measured (7.93 ms) stays well inside.
+        let same_frame = DWT::cycle_count().wrapping_sub(t0) < refresh.frame_cycles / 4 * 3;
+        let margin = review_display::refresh::band_margin(row0, row, y0 as i32, rows as i32, total);
         tear.min_margin = tear.min_margin.min(margin);
         if margin <= 0 || !same_frame {
             tear.crossings += 1;

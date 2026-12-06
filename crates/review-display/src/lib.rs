@@ -300,3 +300,28 @@ impl Clip {
         }
     }
 }
+
+/// Whether a band written while a panel refreshes its rows in turn shows
+/// old and new rows in one frame.
+pub mod refresh {
+    /// The margin, in refreshed lines, by which a band (rows `first ..
+    /// first + rows`) was written ahead of the refresh, for a write that
+    /// started with the refresh on row `row0` and whose band was written
+    /// with the refresh on row `row`, on a panel of `total` lines a frame
+    /// (rows past the shown ones and the porches included).
+    ///
+    /// From `row0` the refresh next reaches the band after `d = (first −
+    /// row0) mod total` lines, or at once if `row0` is inside the band;
+    /// `passed = (row − row0) mod total` lines have gone by when the band is
+    /// written (the caller makes sure that is less than a frame). The band
+    /// is clean if `passed < d`: the margin is `d − passed`, and 0 or less
+    /// is a tear.
+    pub fn band_margin(row0: i32, row: i32, first: i32, rows: i32, total: i32) -> i32 {
+        let until_band = if (first..first + rows).contains(&row0) {
+            0
+        } else {
+            (first - row0).rem_euclid(total)
+        };
+        until_band - (row - row0).rem_euclid(total)
+    }
+}
