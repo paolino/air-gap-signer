@@ -92,21 +92,36 @@ struct Row {
     index: u32,
 }
 
+/// Whose branch a header shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Target {
+    /// The level shown.
+    At,
+    /// The selected entry.
+    Selected,
+    /// Any entry.
+    Any(Node),
+}
+
 /// A level left behind by going into a group.
 #[derive(Debug, Clone, Copy)]
 struct Level {
     at: Node,
+    via: Node,
     covered: bool,
     cursor: u32,
     top: u32,
 }
 
+const NO_NODE: Node = Node {
+    start: 0,
+    rank: 0,
+    item: ROOT,
+};
+
 const NO_LEVEL: Level = Level {
-    at: Node {
-        start: 0,
-        rank: 0,
-        item: ROOT,
-    },
+    at: NO_NODE,
+    via: NO_NODE,
     covered: false,
     cursor: 0,
     top: 0,
@@ -147,6 +162,8 @@ pub struct Review<'t, 's> {
     root: Node,
     /// The group whose entries are shown.
     at: Node,
+    /// The heading `at` is listed under, one level up (the root at the root).
+    via: Node,
     /// Whether `at` or one of its ancestors is accepted.
     covered: bool,
     cursor: Row,
@@ -214,6 +231,7 @@ impl<'t, 's> Review<'t, 's> {
             rows: u32::try_from(rows).unwrap_or(u32::MAX),
             root,
             at: root,
+            via: root,
             covered: false,
             cursor: first,
             top: first,
@@ -301,7 +319,7 @@ impl<'t, 's> Review<'t, 's> {
                         status.str(" left");
                     }
                 }
-                self.header(screen, self.at, &status);
+                self.header(screen, Target::At, &status);
                 let mut row = Some(self.top);
                 for _ in 0..self.visible() {
                     let Some(r) = row else { break };
@@ -323,7 +341,7 @@ impl<'t, 's> Review<'t, 's> {
                 text::number(&mut status, page + 1);
                 status.put('/');
                 text::number(&mut status, self.pages(node));
-                self.header(screen, node, &status);
+                self.header(screen, Target::Selected, &status);
                 self.page(screen, node, page);
             }
         }
@@ -351,7 +369,7 @@ impl<'t, 's> Review<'t, 's> {
         status.put('/');
         text::number(&mut status, self.pages(entry.node));
         status.str(" #5 next");
-        self.header(screen, entry.node, &status);
+        self.header(screen, Target::Any(entry.node), &status);
         self.page(screen, entry.node, entry.page);
     }
 
@@ -647,6 +665,7 @@ impl<'t, 's> Review<'t, 's> {
         let r = self.cursor;
         self.levels[self.depth] = Level {
             at: self.at,
+            via: self.via,
             covered: self.covered,
             cursor: self.cursor.index,
             top: self.top.index,
@@ -654,6 +673,7 @@ impl<'t, 's> Review<'t, 's> {
         self.depth += 1;
         self.covered = self.row_covered(r);
         self.at = r.node;
+        self.via = r.parent;
         self.top = self.first_row();
         self.cursor = self.top;
         self.cursor = self.first_stop();
@@ -666,6 +686,7 @@ impl<'t, 's> Review<'t, 's> {
         self.depth -= 1;
         let level = self.levels[self.depth];
         self.at = level.at;
+        self.via = level.via;
         self.covered = level.covered;
         self.top = self.first_row();
         self.cursor = self.top;
@@ -783,9 +804,31 @@ impl<'t, 's> Review<'t, 's> {
         }
     }
 
-    /// Call `f` on each entry from the top level down to `target`.
-    fn path(&self, target: Node, mut f: impl FnMut(Node)) {
+    /// Call `f` on each entry from the top level down to `target`: from
+    /// the levels gone into for the level shown and its selected entry,
+    /// by walking the text down from the root for any other entry.
+    fn path(&self, target: Target, mut f: impl FnMut(Node)) {
         let t = self.text;
+        let target = match target {
+            Target::Any(node) => node,
+            Target::At | Target::Selected => {
+                for level in &self.levels[1..self.depth.max(1)] {
+                    f(level.via);
+                    f(level.at);
+                }
+                if self.depth > 0 {
+                    f(self.via);
+                    f(self.at);
+                }
+                if target == Target::Selected {
+                    if self.cursor.depth == 1 {
+                        f(self.cursor.parent);
+                    }
+                    f(self.cursor.node);
+                }
+                return;
+            }
+        };
         let mut parent = self.root;
         while parent.rank != target.rank {
             let mut child = first_child(t, parent, value_at(t, parent));
@@ -808,11 +851,7 @@ impl<'t, 's> Review<'t, 's> {
 
     /// The keys from the top to `target` (`outputs›_0`), or `REVIEW` at
     /// the root.
-    fn branch(&self, target: Node, out: &mut impl Out) {
-        if target.rank == 0 {
-            out.str(ROOT_NAME);
-            return;
-        }
+    fn branch(&self, target: Target, out: &mut impl Out) {
         let mut first = true;
         self.path(target, |n| {
             if !first {
@@ -823,11 +862,14 @@ impl<'t, 's> Review<'t, 's> {
                 out.put('?');
             }
         });
+        if first {
+            out.str(ROOT_NAME);
+        }
     }
 
     /// The branch on the left, cut from its start when too long so the
     /// deepest segments stay visible, and `status` on the right.
-    fn header(&self, screen: &mut impl Screen, target: Node, status: &Status) {
+    fn header(&self, screen: &mut impl Screen, target: Target, status: &Status) {
         screen.begin_row(RowMarks {
             header: true,
             ..RowMarks::default()
