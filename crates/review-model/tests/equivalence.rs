@@ -74,6 +74,11 @@ fn synthetic(cols: usize) -> Vec<(String, String)> {
                 .into(),
         ),
         (
+            "escapes at the end of a string".into(),
+            r#"{"a":"end\\","b":"q\"","c":"b\\　","d":"\\ ","e":"A","f":"\n","g":"x\\\\","h":"😀 ","i":"\\u0020"}"#
+                .into(),
+        ),
+        (
             "whitespace around the text".into(),
             " \t\r\n{ \"a\" : [ \"1\" , \"2\" ] , \"b\" : { } }\n".into(),
         ),

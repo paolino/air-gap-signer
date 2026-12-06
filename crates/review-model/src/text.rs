@@ -16,15 +16,38 @@ pub(crate) trait Out {
     fn str(&mut self, s: &str) {
         s.chars().for_each(|c| self.put(c));
     }
+    /// Whether more text would change nothing: what is given stops early.
+    fn done(&self) -> bool {
+        false
+    }
+    /// Printable ASCII, each byte a character.
+    fn plain(&mut self, s: &[u8]) {
+        for &b in s {
+            if self.done() {
+                break;
+            }
+            self.put(b as char);
+        }
+    }
 }
 
-/// Counts characters.
-#[derive(Default)]
-pub(crate) struct Count(pub u32);
+/// Counts characters, up to one past `cap`.
+pub(crate) struct Count {
+    n: u32,
+    cap: u32,
+}
 
 impl Out for Count {
     fn put(&mut self, _: char) {
-        self.0 += 1;
+        self.n += 1;
+    }
+    fn done(&self) -> bool {
+        self.n > self.cap
+    }
+    fn plain(&mut self, s: &[u8]) {
+        self.n = self
+            .n
+            .saturating_add(u32::try_from(s.len()).unwrap_or(u32::MAX));
     }
 }
 
@@ -79,11 +102,105 @@ impl<S: Screen> Out for Clip<'_, S> {
         }
         self.len += c.encode_utf8(&mut self.buf[self.len..]).len();
     }
+    fn done(&self) -> bool {
+        self.skip == 0 && self.take == 0
+    }
+    fn plain(&mut self, s: &[u8]) {
+        let skip = s.len().min(self.skip as usize);
+        self.skip -= skip as u32;
+        let s = &s[skip..];
+        let take = s.len().min(self.take as usize);
+        self.take -= take as u32;
+        if take > 0 {
+            self.flush();
+            self.screen
+                .text(core::str::from_utf8(&s[..take]).unwrap_or(""));
+        }
+    }
 }
 
 impl<S: Screen> Drop for Clip<'_, S> {
     fn drop(&mut self) {
         self.flush();
+    }
+}
+
+/// Writes a value as page rows, each one column in and `width` wide:
+/// `rows` rows from character `skip` on, from one reading of the value.
+pub(crate) struct Rows<'a, S: Screen> {
+    clip: Clip<'a, S>,
+    width: u32,
+    rows: u32,
+    col: u32,
+}
+
+impl<'a, S: Screen> Rows<'a, S> {
+    pub fn new(screen: &'a mut S, skip: u32, rows: u32, width: u32) -> Self {
+        Self {
+            clip: Clip::new(screen, skip, u32::MAX),
+            width,
+            rows,
+            col: 0,
+        }
+    }
+}
+
+impl<S: Screen> Out for Rows<'_, S> {
+    fn put(&mut self, c: char) {
+        if self.clip.skip > 0 {
+            self.clip.skip -= 1;
+            return;
+        }
+        if self.rows == 0 {
+            return;
+        }
+        if self.col == 0 {
+            self.clip.screen.begin_row(crate::RowMarks::default());
+            self.clip.screen.text(" ");
+        }
+        self.clip.put(c);
+        self.col += 1;
+        if self.col == self.width {
+            self.clip.flush();
+            self.clip.screen.end_row();
+            self.col = 0;
+            self.rows -= 1;
+        }
+    }
+    fn done(&self) -> bool {
+        self.clip.skip == 0 && self.rows == 0
+    }
+    fn plain(&mut self, s: &[u8]) {
+        let skip = s.len().min(self.clip.skip as usize);
+        self.clip.skip -= skip as u32;
+        let mut s = &s[skip..];
+        while !s.is_empty() && self.rows > 0 {
+            if self.col == 0 {
+                self.clip.screen.begin_row(crate::RowMarks::default());
+                self.clip.screen.text(" ");
+            }
+            let n = s.len().min((self.width - self.col) as usize);
+            self.clip.flush();
+            self.clip
+                .screen
+                .text(core::str::from_utf8(&s[..n]).unwrap_or(""));
+            s = &s[n..];
+            self.col += n as u32;
+            if self.col == self.width {
+                self.clip.screen.end_row();
+                self.col = 0;
+                self.rows -= 1;
+            }
+        }
+    }
+}
+
+impl<S: Screen> Drop for Rows<'_, S> {
+    fn drop(&mut self) {
+        if self.col > 0 {
+            self.clip.flush();
+            self.clip.screen.end_row();
+        }
     }
 }
 
@@ -111,8 +228,9 @@ fn hex(t: &[u8], i: usize) -> u32 {
         .fold(0, |v, &c| v * 16 + (c as char).to_digit(16).unwrap_or(0))
 }
 
-/// The characters of the JSON string at `i`, unescaped, to `f`.
-fn unescape(t: &[u8], i: usize, mut f: impl FnMut(char)) {
+/// The characters of the JSON string at `i`, unescaped, to `f`, until `f`
+/// says to stop.
+fn unescape(t: &[u8], i: usize, mut f: impl FnMut(char) -> bool) {
     let end = string_end(t, i) - 1;
     let mut i = i + 1;
     while i < end {
@@ -138,7 +256,9 @@ fn unescape(t: &[u8], i: usize, mut f: impl FnMut(char)) {
                     c => c as char,
                 };
                 i += if t[i + 1] == b'u' { 6 } else { 2 };
-                f(c);
+                if !f(c) {
+                    return;
+                }
             }
             b => {
                 // The text is a `&str`: decode one UTF-8 character.
@@ -153,7 +273,9 @@ fn unescape(t: &[u8], i: usize, mut f: impl FnMut(char)) {
                     .and_then(|s| s.chars().next())
                     .unwrap_or('\u{fffd}');
                 i += width;
-                f(c);
+                if !f(c) {
+                    return;
+                }
             }
         }
     }
@@ -184,7 +306,14 @@ fn printable(out: &mut impl Out, c: char) {
 /// a top-level list; `None` for the top-level scalar and the root.
 pub(crate) fn label(t: &[u8], n: Node, out: &mut impl Out) -> bool {
     if n.keyed() {
-        unescape(t, n.start as usize, |c| printable(out, c));
+        if let Some(raw) = plain(t, n.start as usize) {
+            out.plain(raw);
+            return true;
+        }
+        unescape(t, n.start as usize, |c| {
+            printable(out, c);
+            !out.done()
+        });
         true
     } else if let Some((i, top)) = n.index() {
         out.put(if top { '[' } else { '_' });
@@ -205,19 +334,32 @@ pub(crate) fn value(t: &[u8], n: Node, out: &mut impl Out) {
         b'"' => {
             // Quote a string that is empty or has blanks at either end,
             // so it never shows as nothing.
-            let (mut first, mut last, mut any) = (' ', ' ', false);
-            unescape(t, v, |c| {
-                if !any {
-                    first = c;
+            if let Some(raw) = plain(t, v) {
+                let quote = raw.first().is_none_or(|&b| b == b' ') || raw.last() == Some(&b' ');
+                if quote {
+                    out.put('"');
                 }
-                any = true;
-                last = c;
+                out.plain(raw);
+                if quote {
+                    out.put('"');
+                }
+                return;
+            }
+            let mut first = None;
+            unescape(t, v, |c| {
+                first = Some(c);
+                false
             });
-            let quote = !any || first.is_whitespace() || last.is_whitespace();
+            let last = last_char(t, v, string_end(t, v) - 1);
+            let quote =
+                first.is_none_or(char::is_whitespace) || last.is_some_and(char::is_whitespace);
             if quote {
                 out.put('"');
             }
-            unescape(t, v, |c| printable(out, c));
+            unescape(t, v, |c| {
+                printable(out, c);
+                !out.done()
+            });
             if quote {
                 out.put('"');
             }
@@ -226,7 +368,7 @@ pub(crate) fn value(t: &[u8], n: Node, out: &mut impl Out) {
         b'[' => out.str("[0 items]"),
         _ => {
             let end = skip_count(t, v).0;
-            t[v..end].iter().for_each(|&b| out.put(b as char));
+            out.plain(&t[v..end]);
         }
     }
 }
@@ -245,9 +387,19 @@ pub(crate) fn full(t: &[u8], n: Node, group: bool, out: &mut impl Out) {
 }
 
 pub(crate) fn width(f: impl FnOnce(&mut Count)) -> u32 {
-    let mut c = Count::default();
+    let mut c = Count {
+        n: 0,
+        cap: u32::MAX,
+    };
     f(&mut c);
-    c.0
+    c.n
+}
+
+/// Whether the text is longer than `limit`, reading no further than needed.
+pub(crate) fn exceeds(limit: u32, f: impl FnOnce(&mut Count)) -> bool {
+    let mut c = Count { n: 0, cap: limit };
+    f(&mut c);
+    c.n > limit
 }
 
 /// Write `len` characters of `text` cut in the middle with `…` to at most
@@ -273,4 +425,52 @@ pub(crate) fn ellipsized<S: Screen>(
 pub(crate) fn spaces<S: Screen>(screen: &mut S, n: u32) {
     let mut c = Clip::all(screen);
     (0..n).for_each(|_| c.put(' '));
+}
+
+/// The last character of the JSON string whose quotes are at `open` and
+/// `close`, read from its end.
+fn last_char(t: &[u8], open: usize, close: usize) -> Option<char> {
+    if close == open + 1 {
+        return None;
+    }
+    // Whether the backslash at `p` starts an escape (is not itself escaped).
+    let starts = |p: usize| {
+        let mut q = p;
+        while q > open + 1 && t[q - 1] == b'\\' {
+            q -= 1;
+        }
+        (p - q).is_multiple_of(2)
+    };
+    if close >= open + 7 && t[close - 6] == b'\\' && t[close - 5] == b'u' && starts(close - 6) {
+        let v = hex(t, close - 4);
+        if (0xDC00..0xE000).contains(&v) {
+            let high = hex(t, close - 10);
+            return char::from_u32(0x10000 + ((high - 0xD800) << 10) + (v - 0xDC00));
+        }
+        return char::from_u32(v);
+    }
+    if close >= open + 3 && t[close - 2] == b'\\' && starts(close - 2) {
+        return Some(match t[close - 1] {
+            b'b' => '\u{8}',
+            b'f' => '\u{c}',
+            b'n' => '\n',
+            b'r' => '\r',
+            b't' => '\t',
+            c => c as char,
+        });
+    }
+    let mut s = close - 1;
+    while t[s] & 0xC0 == 0x80 {
+        s -= 1;
+    }
+    core::str::from_utf8(&t[s..close]).ok()?.chars().next()
+}
+
+/// The bytes of the JSON string at `i` when every one is printable ASCII
+/// and none is a backslash: then each byte is the character shown.
+fn plain(t: &[u8], i: usize) -> Option<&[u8]> {
+    let raw = &t[i + 1..string_end(t, i) - 1];
+    raw.iter()
+        .all(|&b| (0x20..0x7f).contains(&b) && b != b'\\')
+        .then_some(raw)
 }

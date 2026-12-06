@@ -180,6 +180,11 @@ pub struct Review<'t, 's> {
     remaining: u32,
 }
 
+/// The review itself, apart from the text and the entry bits: the levels gone
+/// into ([`LEVELS`] of 36 bytes) and about 150 bytes more, on a 32-bit target.
+#[cfg(target_pointer_width = "32")]
+const _: () = assert!(core::mem::size_of::<Review>() <= 2_560);
+
 impl<'t, 's> Review<'t, 's> {
     /// `cols` × `rows` is the text grid of the display; the first row is
     /// the header. `bits` holds at least `state_bytes(text.len())` bytes.
@@ -444,10 +449,16 @@ impl<'t, 's> Review<'t, 's> {
         width(|o| text::full(self.text, n, group, o))
     }
 
+    /// Whether `n`'s whole text is longer than `room`, reading no further.
+    fn wider(&self, n: Node, room: u32) -> bool {
+        let group = self.is_group(n);
+        text::exceeds(room, |o| text::full(self.text, n, group, o))
+    }
+
     /// Too long for the narrowest (nested) row it can appear in: it counts
     /// as cut until shown whole.
     fn long(&self, n: Node) -> bool {
-        self.full_len(n) > self.cols - INDENT
+        self.wider(n, self.cols - INDENT)
     }
 
     fn cut(&self, n: Node, covered: bool) -> bool {
@@ -650,7 +661,7 @@ impl<'t, 's> Review<'t, 's> {
         let mut row = Some(self.top);
         for _ in 0..self.visible() {
             let Some(r) = row else { break };
-            let whole = self.full_len(r.node) <= self.cols - INDENT * u32::from(r.depth);
+            let whole = !self.wider(r.node, self.cols - INDENT * u32::from(r.depth));
             self.mark(r.node, self.row_covered(r), |s| {
                 s.set(r.node, SEEN);
                 if whole {
@@ -760,21 +771,27 @@ impl<'t, 's> Review<'t, 's> {
         let total = key_rows + value_rows;
         let first = page * self.visible();
         let cols = self.cols;
-        for row in first..total.min(first + self.visible()) {
+        let last = total.min(first + self.visible());
+        let label_rows = if group { total } else { key_rows };
+        for row in first..last.min(label_rows) {
             screen.begin_row(RowMarks::default());
-            if group {
-                text::label(t, n, &mut Clip::new(screen, row * cols, cols));
-            } else if row < key_rows {
-                let mut c = Clip::new(screen, row * cols, cols);
-                text::label(t, n, &mut c);
+            let mut c = Clip::new(screen, row * cols, cols);
+            text::label(t, n, &mut c);
+            if !group {
                 c.put(':');
-                drop(c);
-            } else {
-                screen.text(" ");
-                let skip = (row - key_rows) * (cols - 1);
-                text::value(t, n, &mut Clip::new(screen, skip, cols - 1));
             }
+            drop(c);
             screen.end_row();
+        }
+        // The value's rows on this page, from one reading of it.
+        let from = first.max(label_rows);
+        if from < last {
+            let skip = (from - key_rows) * (cols - 1);
+            text::value(
+                t,
+                n,
+                &mut text::Rows::new(screen, skip, last - from, cols - 1),
+            );
         }
     }
 
@@ -787,8 +804,7 @@ impl<'t, 's> Review<'t, 's> {
         let room = self.cols - pad;
         spaces(screen, pad);
         let group = self.is_group(n);
-        let full = self.full_len(n);
-        if full <= room {
+        if !self.wider(n, room) {
             text::full(t, n, group, &mut Clip::all(screen));
             return;
         }
@@ -800,6 +816,7 @@ impl<'t, 's> Review<'t, 's> {
             let value = width(|o| text::value(t, n, o));
             ellipsized(screen, value, room - label - 2, |c| text::value(t, n, c));
         } else {
+            let full = self.full_len(n);
             ellipsized(screen, full, room, |c| text::full(t, n, group, c));
         }
     }
@@ -829,23 +846,18 @@ impl<'t, 's> Review<'t, 's> {
                 return;
             }
         };
-        let mut parent = self.root;
-        while parent.rank != target.rank {
-            let mut child = first_child(t, parent, value_at(t, parent));
-            let mut found = None;
-            while let Some(c) = child {
-                let (next, end) = next_sibling(t, c);
-                if c.rank == target.rank
-                    || (c.start <= target.start && (target.start as usize) < end)
-                {
-                    found = Some(c);
-                    break;
-                }
-                child = next;
+        if target.rank == 0 {
+            return;
+        }
+        // Read the text in order up to `target`, keeping the entry open at
+        // each depth: each byte before it is read once.
+        let mut open = [self.root; MAX_DEPTH + 2];
+        for (node, depth) in Descendants::new(t, self.root) {
+            open[depth] = node;
+            if node.rank == target.rank {
+                open[1..=depth].iter().for_each(|&n| f(n));
+                return;
             }
-            let Some(c) = found else { return };
-            f(c);
-            parent = c;
         }
     }
 
