@@ -367,8 +367,14 @@ pub fn scan_line() -> u16 {
 pub static GLITCHES: AtomicU32 = AtomicU32::new(0);
 pub static FIRST_GLITCH: AtomicU32 = AtomicU32::new(0);
 
+/// Waits for row 240 in which a single reading said the refresh had passed
+/// row 239 while the agreed reading said it had not: each would have
+/// started a page early, inside the shown rows.
+pub static EARLY_STARTS: AtomicU32 = AtomicU32::new(0);
+
 pub fn reset_glitches() {
     GLITCHES.store(0, Relaxed);
+    EARLY_STARTS.store(0, Relaxed);
     FIRST_GLITCH.store(0, Relaxed);
 }
 
@@ -424,7 +430,12 @@ pub fn wait_past_shown_rows(refresh: &Refresh) -> Option<u32> {
     let start = DWT::cycle_count();
     let mut below = false;
     loop {
+        // A single reading, as the wait took it before readings had to agree.
+        let single = refresh.row(scan_line()) < 240;
         let shown = refresh.row(scan_line_agreed()) < 240;
+        if below && shown && !single {
+            EARLY_STARTS.fetch_add(1, Relaxed);
+        }
         if shown {
             below = true;
         } else if below {
