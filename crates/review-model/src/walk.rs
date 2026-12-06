@@ -416,3 +416,50 @@ impl<O: Observer> Observer for Only<'_, O> {
         }
     }
 }
+
+/// Passes a transcript on with every character outside ASCII (`…`, `›`)
+/// spelled `\u{hex}`, so that printed pages survive a byte channel that
+/// may split a character between two reads (the board's debug channel).
+pub struct Ascii<'a, B: Bytes>(pub &'a mut B);
+
+impl<B: Bytes> Bytes for Ascii<'_, B> {
+    fn bytes(&mut self, b: &[u8]) {
+        let Ok(s) = core::str::from_utf8(b) else {
+            return self.0.bytes(b);
+        };
+        for piece in s.split_inclusive(|c: char| !c.is_ascii()) {
+            match piece.char_indices().last() {
+                Some((i, c)) if !c.is_ascii() => {
+                    self.0.bytes(&piece.as_bytes()[..i]);
+                    let mut hex = [0u8; 16];
+                    let mut w = Cursor {
+                        buf: &mut hex,
+                        len: 0,
+                    };
+                    let _ = write!(w, "\\u{{{:x}}}", c as u32);
+                    let len = w.len;
+                    self.0.bytes(&hex[..len]);
+                }
+                _ => self.0.bytes(piece.as_bytes()),
+            }
+        }
+    }
+}
+
+/// Formats into a fixed buffer.
+struct Cursor<'a> {
+    buf: &'a mut [u8],
+    len: usize,
+}
+
+impl core::fmt::Write for Cursor<'_> {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        let end = self.len + s.len();
+        self.buf
+            .get_mut(self.len..end)
+            .ok_or(core::fmt::Error)?
+            .copy_from_slice(s.as_bytes());
+        self.len = end;
+        Ok(())
+    }
+}

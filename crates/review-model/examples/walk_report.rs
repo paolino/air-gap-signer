@@ -8,10 +8,10 @@
 
 use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
-use review_model::walk::{every_scenario, Bytes, Only, Scenario, Transcript};
+use review_model::walk::{every_scenario, Ascii, Bytes, Only, Scenario, Transcript};
 
-/// The grids the board walks: the Pi's and the kit's 22 x 11, and the
-/// kit's 30 x 15.
+/// The grids walked: the Pi's and the kit's 22 x 11, which the board walks
+/// too, and the kit's 30 x 15 with an 8 x 16 font, on the host only.
 const GRIDS: [(usize, usize); 2] = [(22, 11), (30, 15)];
 const PAGES_MAX: usize = 64 * 1024;
 
@@ -91,7 +91,12 @@ fn main() {
                 &mut bits,
                 seed(name),
                 review_model::walk::BOARD,
-                &mut Only::new(Scenario::Full, &mut Transcript { out: &mut pages }),
+                &mut Only::new(
+                    Scenario::Full,
+                    &mut Transcript {
+                        out: &mut Ascii(&mut pages),
+                    },
+                ),
             )
             .expect("reviewable");
             if pages.0.len() < PAGES_MAX {

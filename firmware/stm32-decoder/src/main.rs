@@ -61,7 +61,9 @@ use core::sync::atomic::{AtomicUsize, Ordering::Relaxed};
 use cortex_m::peripheral::DWT;
 use cortex_m_rt::entry;
 use embedded_alloc::LlffHeap;
-use review_model::walk::{every_scenario, Bytes, Observer, Only, Scenario, Step, Transcript};
+use review_model::walk::{
+    every_scenario, Ascii, Bytes, Observer, Only, Scenario, Step, Transcript,
+};
 use review_model::{state_bytes, Outcome, Review, UnreadPage};
 use rtt_target::{rprintln, rtt_init, ChannelMode};
 
@@ -289,7 +291,7 @@ fn walk(name: &str, text: &str, bits: &mut [u8]) {
                 &mut Only::new(
                     Scenario::Full,
                     &mut Transcript {
-                        out: &mut Pages { line_start: true },
+                        out: &mut Ascii(&mut Pages { line_start: true }),
                     },
                 ),
             );
