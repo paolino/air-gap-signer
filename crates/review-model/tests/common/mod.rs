@@ -135,9 +135,10 @@ pub fn oracle_review(
 }
 
 /// The grids compared: the Pi (240 × 240 at the 18-pixel font, and the
-/// kit at the same font), the kit with an 8 × 16 font, the smallest
+/// kit at the same font: `FbDisplay` fits 21 columns), 22 × 11 (which the
+/// board's walks ran at first), the kit with an 8 × 16 font, the smallest
 /// accepted, the simulator.
-pub const GRIDS: [(usize, usize); 4] = [(22, 11), (30, 15), (16, 4), (80, 48)];
+pub const GRIDS: [(usize, usize); 5] = [(21, 11), (22, 11), (30, 15), (16, 4), (80, 48)];
 
 pub fn repo() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")

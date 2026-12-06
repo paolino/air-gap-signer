@@ -125,9 +125,11 @@ the footprint measurement's inputs.
 Since [issue 71](https://github.com/paolino/air-gap-signer/issues/71) the
 firmware also runs the review the signer shows (`crates/review-model`):
 each review the decoder accepts is written once more, into a 98,304-byte
-text buffer, and walked at 22 × 11 as the host walks it, with 18,432
+text buffer, and walked as the host walks it, with 18,432
 bytes of entry state; every screen goes into a digest, and the full
-walk's pages are printed when small. The stack left to the firmware is
+walk's pages are printed when small. Board runs 5 and 6 walked at
+22 × 11, then taken for the Pi's grid; the Pi draws 21 × 11
+([The grids](shared-review-model.md#how-screens-unchanged-is-proved)). The stack left to the firmware is
 467,744 bytes (from 589,744), the buffers taking the difference.
 
 ```sh
