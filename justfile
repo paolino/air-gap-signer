@@ -31,10 +31,22 @@ build-stm32-decoder:
     cd firmware/stm32-decoder && cargo clippy --locked --release -- -D warnings
     cd firmware/stm32-decoder && cargo build --locked --release
 
-# Run the decoder firmware on the STM32H573 board (BOARD_HOST, default sesimbra) and compare with the Pi
+# Run the decoder firmware on the STM32H573 board (BOARD_HOST, default sesimbra): the decoder against the Pi, the review model's walks and the kit's display against the host (BOARD_TIMEOUT seconds, default 3600)
 stm32-decoder-on-board report="stm32-decoder-report.log": build-stm32-decoder build-wasm
-    hardware/stm32-measurements/decoder-footprint/scripts/run-on-board.sh firmware/stm32-decoder/target/thumbv8m.main-none-eabihf/release/stm32-decoder {{report}}
+    firmware/stm32-decoder/scripts/run-walks-on-board.sh firmware/stm32-decoder/target/thumbv8m.main-none-eabihf/release/stm32-decoder {{report}}
     firmware/stm32-decoder/scripts/compare-with-pi.sh {{report}}
+    firmware/stm32-decoder/scripts/compare-walks.sh {{report}}
+    firmware/stm32-decoder/scripts/compare-draws.sh {{report}}
+
+# Flash the kit's demo: at power-on the board shows the first page of the transaction named (from inputs.txt or inputs-review-corpora.txt)
+stm32-kit-demo name="0a0f9d4c3b15":
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd firmware/stm32-decoder
+    list=inputs.txt
+    grep -q "^{{name}} " $list || list=inputs-review-corpora.txt
+    STM32_DECODER_INPUTS=$list STM32_KIT_DEMO={{name}} cargo build --locked --release --bin kit-demo
+    scripts/flash-demo.sh target/thumbv8m.main-none-eabihf/release/kit-demo
 
 # Run all tests
 test: build-wasm

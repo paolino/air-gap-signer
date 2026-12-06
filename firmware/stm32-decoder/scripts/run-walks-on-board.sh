@@ -7,7 +7,7 @@
 #   run-walks-on-board.sh <firmware.elf> <report.log>
 #
 # BOARD_HOST (default sesimbra) names the host the board hangs off;
-# BOARD_TIMEOUT (default 2400) the seconds before a hang ends the run. The
+# BOARD_TIMEOUT (default 3600) the seconds before a hang ends the run. The
 # board is shared: every use holds /tmp/air-gap-signer-board.lock on that
 # host. probe-rs writes only the flash pages the firmware occupies; it never
 # touches option bytes.
@@ -16,7 +16,7 @@ set -euo pipefail
 elf=$1
 report=$2
 host=${BOARD_HOST:-sesimbra}
-limit=${BOARD_TIMEOUT:-2400}
+limit=${BOARD_TIMEOUT:-3600}
 chip=STM32H573II
 
 remote=/tmp/review-walks-$$.elf
