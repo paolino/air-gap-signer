@@ -75,11 +75,11 @@ pub type Band = [u16; review_display::WIDTH * review_display::BAND_ROWS];
 /// How a page's write met the panel's refresh.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Tear {
-    /// Bands whose first row the refresh had reached before the band was
-    /// written (or a write that outlasted the frame's visible part).
+    /// Bands the refresh reached before they were written, or written more
+    /// than half a frame after the rise (where the line count could alias).
     pub crossings: u32,
-    /// The smallest distance, in rows, between a band's first row and the
-    /// row the refresh was on when that band was written.
+    /// The smallest margin, in lines, between the refresh and a band's
+    /// first row when the band was written.
     pub min_margin: i32,
     /// Cycles waited for blanking to start.
     pub waited: u32,
@@ -87,28 +87,37 @@ pub struct Tear {
     pub no_signal: bool,
 }
 
+/// When a page's write starts.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Start {
+    /// As blanking starts: the product's way.
+    Blanking,
+    /// 3 ms after the refresh starts down the rows: a control that must
+    /// cross it.
+    Late,
+}
+
 /// Draw `page` on the panel band by band, each band in its own window,
-/// starting when vertical blanking starts so the write stays ahead of the
-/// refresh, which runs down the same rows (memory access order `0x00`);
-/// after each band, the refresh's line read back and compared with the
-/// band's first row. `skip` leaves one band out (a control).
+/// from the start of vertical blanking, so the write stays ahead of the
+/// refresh, which runs down the same rows (memory access order `0x00`).
+/// After each band, the refresh's line is read and the band's margin
+/// computed. `skip` leaves one band out (a control).
 pub fn draw_page(
     page: &review_display::Page,
     band: &mut Band,
     skip: Option<usize>,
     refresh: &lcd::Refresh,
 ) -> Tear {
-    draw_page_from(page, band, skip, refresh, true)
+    draw_page_from(page, band, skip, refresh, Start::Blanking)
 }
 
-/// [`draw_page`], started when blanking starts or, as a control that must
-/// tear, when it ends and the refresh starts down the rows.
+/// [`draw_page`], started as `start` says.
 pub fn draw_page_from(
     page: &review_display::Page,
     band: &mut Band,
     skip: Option<usize>,
     refresh: &lcd::Refresh,
-    at_blanking: bool,
+    start: Start,
 ) -> Tear {
     use cortex_m::peripheral::DWT;
     use review_display::{draw_band, BAND_ROWS, HEIGHT, WIDTH};
@@ -116,11 +125,15 @@ pub fn draw_page_from(
         min_margin: i32::MAX,
         ..Tear::default()
     };
-    match lcd::wait_edge(at_blanking) {
+    match lcd::wait_edge(true) {
         Some(w) => tear.waited = w,
         None => tear.no_signal = true,
     }
-    let start = DWT::cycle_count();
+    let rise = DWT::cycle_count();
+    if start == Start::Late {
+        let _ = lcd::wait_edge(false);
+        spin(3 * clock::HZ / 1000);
+    }
     for (k, y0) in (0..HEIGHT).step_by(BAND_ROWS).enumerate() {
         let rows = BAND_ROWS.min(HEIGHT - y0);
         let b = &mut band[..rows * WIDTH];
@@ -128,17 +141,13 @@ pub fn draw_page_from(
         if Some(k) != skip {
             lcd::write_rows(y0, b);
         }
-        let line = lcd::scan_line();
-        let elapsed = DWT::cycle_count().wrapping_sub(start);
-        // The row being refreshed, or -1 while still in blanking.
-        let row = if line >= refresh.first_visible && line <= refresh.last_line {
-            i32::from(line - refresh.first_visible)
-        } else {
-            -1
-        };
-        let margin = y0 as i32 - row;
+        let elapsed = refresh.elapsed(lcd::scan_line());
+        let same_frame = DWT::cycle_count().wrapping_sub(rise) < refresh.frame_cycles / 2;
+        // The refresh reaches row y0 when `blank + y0` lines have run
+        // since the rise.
+        let margin = i32::from(refresh.blank) + y0 as i32 - i32::from(elapsed);
         tear.min_margin = tear.min_margin.min(margin);
-        if margin <= 0 || elapsed >= refresh.frame_cycles - refresh.blank_cycles {
+        if margin <= 0 || !same_frame {
             tear.crossings += 1;
         }
     }

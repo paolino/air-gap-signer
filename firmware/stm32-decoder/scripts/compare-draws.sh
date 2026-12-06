@@ -27,7 +27,7 @@ sed -E 's/^[0-9:.]+: //' "$report" | tr -d '\r' >"$tmp/report"
 grep -qx DONE "$tmp/report" || fail "the report does not end with DONE"
 
 # The controller's start-up state.
-grep -qE '^REFRESH at_blanking=' "$tmp/report" || fail "no REFRESH line: the tearing signal was not measured"
+grep -qE '^REFRESH te_rise=' "$tmp/report" || fail "no REFRESH line: the tearing signal was not measured"
 lcd=$(grep -E '^LCD ' "$tmp/report") || fail "no LCD line"
 for field in id power access format image; do
   got=$(grep -oE " $field=0x[0-9a-f]+" <<<"$lcd" | cut -d= -f2)
@@ -48,8 +48,8 @@ control 'missing-band rows=216..239' | grep -q ' mismatches=5760 rows=216..239 '
   fail "CONTROL missing-band: $(control 'missing-band')"
 control in-blanking | grep -qE ' tear_crossings=0 .* no_signal=false' ||
   fail "CONTROL in-blanking: $(control in-blanking)"
-control from-refresh-start | grep -qE ' tear_crossings=[1-9][0-9]* .* no_signal=false' ||
-  fail "CONTROL from-refresh-start: $(control from-refresh-start)"
+control late | grep -qE ' tear_crossings=[1-9][0-9]* .* no_signal=false' ||
+  fail "CONTROL late: $(control late)"
 
 # The screens: the board's digests of what it read back, the host's of
 # what it drew.

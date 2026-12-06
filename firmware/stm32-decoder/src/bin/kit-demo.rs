@@ -83,7 +83,7 @@ fn main() -> ! {
     rprintln!("LCD {:?} expected {:?}", status, lcd::Status::EXPECTED);
     let refresh = lcd::calibrate();
     rprintln!("REFRESH {:?}", refresh);
-    let Some(refresh) = refresh else {
+    let Ok(refresh) = refresh else {
         loop {
             cortex_m::asm::wfi();
         }

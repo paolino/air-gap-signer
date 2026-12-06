@@ -360,57 +360,87 @@ pub fn scan_line() -> u16 {
     u16::from_be_bytes([hi, lo])
 }
 
-/// The panel's refresh, measured at start-up.
+/// The panel's refresh, measured at start-up from the hardware (the line
+/// counter wraps through 0 inside blanking, at vertical sync).
 #[derive(Debug, Clone, Copy)]
 pub struct Refresh {
-    /// The line counter when the tearing signal rises (blanking starts).
-    pub at_blanking: u16,
-    /// The line counter when it falls: memory row 0 is refreshed then.
-    pub first_visible: u16,
-    /// The largest line counter seen over a frame.
-    pub last_line: u16,
-    /// Cycles from one rise to the next, and from a rise to the fall.
+    /// The line counter when the tearing signal rises: the last active
+    /// line ended, the front porch starts.
+    pub te_rise: u16,
+    /// The line counter when it falls: row 0 is refreshed.
+    pub te_fall: u16,
+    /// The largest counter value over a frame, plus one.
+    pub total_lines: u16,
+    /// Lines from the rise to row 0.
+    pub blank: u16,
+    /// Cycles from one rise to the next.
     pub frame_cycles: u32,
-    pub blank_cycles: u32,
 }
 
-/// Two frames at least, at 60 Hz, in cycles: the longest a wait for the
-/// tearing signal may take.
+impl Refresh {
+    /// Lines the refresh has run since the rise, from a counter value.
+    pub fn elapsed(&self, line: u16) -> u16 {
+        let t = u32::from(self.total_lines);
+        ((u32::from(line) + t - u32::from(self.te_rise) % t) % t) as u16
+    }
+}
+
+/// Two frames at 60 Hz, in cycles: the longest a wait for the tearing
+/// signal may take.
 const TWO_FRAMES: u32 = crate::clock::HZ / 30;
 
-/// Measure the refresh over one frame; `None` if the tearing signal does
-/// not toggle.
-pub fn calibrate() -> Option<Refresh> {
+/// Measure the refresh over a full frame. Refused, with the reason, unless
+/// the tearing signal rises and falls within two frames' time, the line
+/// counter moves (the counter at the rise differs from the one at the
+/// fall, and it reaches at least 320 lines, the controller's gate lines),
+/// and the frame lasts 15 to 20 ms.
+pub fn calibrate() -> Result<Refresh, &'static str> {
     use cortex_m::peripheral::DWT;
     if !wait_level(true, TWO_FRAMES) {
-        return None;
+        return Err("the tearing signal did not rise");
     }
     let rise = DWT::cycle_count();
-    let at_blanking = scan_line();
-    if !wait_level(false, TWO_FRAMES) {
-        return None;
-    }
-    let fall = DWT::cycle_count();
-    let first_visible = scan_line();
-    let mut last_line = first_visible;
-    while !blanking() {
-        last_line = last_line.max(scan_line());
+    let te_rise = scan_line();
+    let mut largest = te_rise;
+    while blanking() {
+        largest = largest.max(scan_line());
         if DWT::cycle_count().wrapping_sub(rise) > TWO_FRAMES {
-            return None;
+            return Err("the tearing signal did not fall");
         }
     }
-    let next = DWT::cycle_count();
-    Some(Refresh {
-        at_blanking,
-        first_visible,
-        last_line,
-        frame_cycles: next.wrapping_sub(rise),
-        blank_cycles: fall.wrapping_sub(rise),
+    let te_fall = scan_line();
+    while !blanking() {
+        largest = largest.max(scan_line());
+        if DWT::cycle_count().wrapping_sub(rise) > TWO_FRAMES {
+            return Err("the tearing signal did not rise again");
+        }
+    }
+    let frame_cycles = DWT::cycle_count().wrapping_sub(rise);
+    let total_lines = largest + 1;
+    let ms = crate::clock::HZ / 1000;
+    if te_rise == te_fall {
+        return Err("the line counter does not move");
+    }
+    if total_lines < 320 {
+        return Err("the line counter stays below 320 lines");
+    }
+    if !(15 * ms..=20 * ms).contains(&frame_cycles) {
+        return Err("the frame does not last 15 to 20 ms");
+    }
+    let t = u32::from(total_lines);
+    let blank = ((u32::from(te_fall) + t - u32::from(te_rise) % t) % t) as u16;
+    Ok(Refresh {
+        te_rise,
+        te_fall,
+        total_lines,
+        blank,
+        frame_cycles,
     })
 }
 
-/// Wait for vertical blanking to start (`blanking`) or to end: the cycles
-/// waited, or `None` if the tearing signal did not change within two frames.
+/// Wait for vertical blanking to start (low, then high) or, with
+/// `blanking` false, to end: the cycles waited, or `None` if the tearing
+/// signal did not change within two frames.
 pub fn wait_edge(blanking: bool) -> Option<u32> {
     let start = cortex_m::peripheral::DWT::cycle_count();
     wait_level(blanking, TWO_FRAMES)
