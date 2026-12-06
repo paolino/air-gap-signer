@@ -1,6 +1,6 @@
 # The review on the STM32 kit's display
 
-Status: design, revised after its first review ([issue 72](https://github.com/paolino/air-gap-signer/issues/72)).
+Status: built and measured, design approved after two reviews ([issue 72](https://github.com/paolino/air-gap-signer/issues/72)).
 The STM32 controller must show the transaction review as the Pi signer
 shows it ([front board](https://github.com/paolino/air-gap-signer/blob/main/hardware/front-board/README.md)).
 This is the second of five steps: 71 the review model (done,
@@ -59,9 +59,9 @@ board's identification read is checked at start-up.
 
 **Initialisation**, ST's sequence (`ST7789H2_Init`, then `DisplayOn`):
 sleep in, software reset and 200 ms, sleep out and 120 ms; memory access
-order `0x60` (what ST's board support sends for its upright portrait
-orientation: columns right to left, rows and columns exchanged, RGB
-order); pixel format `0x55` (16 bits per pixel, the value the datasheet
+order `0x00` (the memory's own order: since the operator's look, see
+[Orientation](#orientation-and-page-changes-without-tearing); ST's board
+support sends `0x60`, the picture turned 90° clockwise); pixel format `0x55` (16 bits per pixel, the value the datasheet
 names; ST sends `0x05`, which differs only in the bits for the unused RGB
 interface); display inversion on; columns and rows 0 to 239; ST's porch,
 gate, voltage, frame rate and gamma values unchanged; tearing signal on;
@@ -74,8 +74,8 @@ message if one differs:
 |---|---|---|
 | `0xDA` (dummy read, then the value) | `0x85` | the controller is the ST7789H2 |
 | `0x0A`, power mode | `0x9C` | booster on, sleep out, normal mode (not partial), display on, idle off |
-| `0x0B`, memory access order | `0x60` | the order sent, RGB order bit 0 |
-| `0x0C`, pixel format | `0x55` | 16 bits per pixel |
+| `0x0B`, memory access order | `0x00` | the order sent, RGB order bit 0 |
+| `0x0C`, pixel format | `0x05` | 16 bits per pixel on the bus; the controller reads the unused RGB interface's bits back as 0 although `0x55` was written (measured on the board) |
 | `0x0D`, image mode | `0x20` | inversion on, vertical scrolling off, gamma curve 1 |
 
 These show the controller accepted the start-up commands; they cannot show
@@ -375,14 +375,31 @@ leaves every check above green:
 | the panel not refreshed from memory, or a tear while drawing | read-back reads memory, not the panel | the operator |
 
 **The operator's look**, on the demo page (`0a0f9d4c3b15`, first page),
-beside the same transaction on the Pi's screen if one is at hand:
+beside the same transaction on the Pi's screen if one is at hand. The page
+shows, row by row (printed by
+`cargo run -p review-display --example page_text -- interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor`,
+from the same `Page` and colour choice the kit draws with):
 
-- the header `REVIEW         33 left` at the very top, in amber, reading
-  left to right, the right way up;
-- the first row `era: conway` in white, with an amber stripe at the right
-  edge level with it; `fee: 0.327115 ADA` in white below;
-- the rows from `valid_until: 2026…974)` down in red (salmon, not blue);
-  the amber is amber (not light blue);
+```text
+ 0  amber  `REVIEW        33 left`
+ 1  white  `era: conway`, amber stripe at the right edge
+ 2  white  `fee: 0.327115 ADA`
+ 3  red    `valid_until: 2026…74)`
+ 4  red    `inputs`
+ 5  red    `  _0: 4ef8149…8e763#4`
+ 6  red    `  _1: a358f85…d6d12#1`
+ 7  red    `outputs`
+ 8  red    `  _0`
+ 9  red    `  _1`
+10  red    `  _2`
+```
+
+What to check:
+
+- the header at the very top, in amber, reading left to right, the right
+  way up;
+- the stripe at the right edge level with `era: conway`;
+- the red rows salmon, not blue; the amber amber, not light blue;
 - a black background, not white or grey;
 - the last row (`_2`) about 1 mm above the bottom edge, with nothing but
   black below it and no band of noise anywhere;
@@ -438,6 +455,105 @@ page. **Choosing another** until issue 73 brings the buttons: name it when
 building, `just stm32-kit-demo <name>` (any name of `inputs.txt` or
 `inputs-review-corpora.txt`), which builds and flashes the image; the board
 shows it at the next reset. The blue button is left to issue 73.
+
+## Orientation, and page changes without tearing
+
+Design change, after the operator watched the first full board run
+(2026-12-06). What the glass showed: the text reads correctly and is not
+mirrored; amber header, red pending rows and the amber stripe as listed
+above; a black background; no offset band; the backlight on. Two things
+to change: **the picture must turn 90° counterclockwise** (the operator,
+facing the screen; under `0x60` the top of the text points at the board's
+Ethernet-socket edge), and at every change of page the sentinel blue and
+the new page met along a **diagonal** edge.
+
+**The turn: memory access order `0x00`** (`MY` = 0, `MX` = 0, `MV` = 0,
+`ML` = 0, RGB order). The ST7789V's figure 33 (8.12) shows where each
+order puts the host's image in display memory: under `0x60` (`MV` = 1,
+`MX` = 1) the host's first row goes down the memory's right-hand column,
+the host's top-left corner to the memory's top-right: the memory's own
+picture turned 90° clockwise. Turning that 90° counterclockwise gives the
+memory's own order, `0x00`: the host's row `y` is memory row `y`, its
+column `x` memory column `x`. Rows 0 to 239 of the 240 × 320 memory, as
+ST's board support uses for `0x00`.
+
+**Why the seam was diagonal, and why `0x00` straightens it.** The panel
+refreshes its memory a row at a time, in memory row order (9.1.28, `ML` =
+0: top to bottom). Under `0x60` a page written row by row of the image
+was written column by column of the memory, so the write swept across the
+rows the refresh swept down, and the two met on a diagonal. Under `0x00`
+the write runs down the memory rows in the refresh's own direction. What
+is left is timing: a write that the refresh overtakes shows, for one
+frame, the old page below a horizontal seam.
+
+```mermaid
+sequenceDiagram
+    participant Fw as firmware
+    participant Lcd as controller
+    participant Scan as panel refresh
+    Fw->>Fw: view(&mut Page)
+    Fw->>Lcd: wait for the tearing signal (blanking starts)
+    Lcd-->>Fw: PD3 rises
+    loop ten bands of 24 rows
+        Fw->>Lcd: draw_band, window, write
+        Fw->>Lcd: read the scan line
+    end
+    Scan->>Scan: reaches each row after it was written
+```
+
+**The timing, decided.** The tearing signal on PD3 is set to blanking
+only (`TEON` parameter 0; ST's board support sends 1, blanking and every
+line). A page is drawn as before, band by band, but its first band is
+written only once the signal rises, at the start of vertical blanking. A
+band of 24 rows is rendered and written in about 0.6 ms of the 3.9 ms a
+page's transfers take; the refresh needs about 1.2 ms for 24 rows (60
+frames a second over the controller's 320 gate lines plus porches), and
+first crosses the blanking porches. So the write starts ahead of the
+refresh and pulls further ahead with every band: each row the refresh
+shows in that frame is already the new page. No frame buffer: the
+band of 11,520 B stays the only pixel memory. If the measurement below
+showed a crossing, the fallback is to render the page into a 115,200-byte
+frame first and write it in 3.9 ms; not needed unless measured.
+
+**Measured, per page.** The firmware reads the scan line (`GSCAN`, `0x45`:
+the line counter from the first line of vertical sync, ST7789V 9.1.36)
+when the signal rises and after each band it writes. At start-up it
+calibrates over two frames: the scan line at the signal's rise, and the
+first line of the visible rows (the line counter's value when it is
+`VSYNC + VBP`, from the porch setting and the counter read back), so
+memory row `v` is refreshed at line `first + v`. A page tears if a band's
+last row is written after the refresh reached that band's first row:
+after band `k`, the line must still be below `first + 24k`, without
+having wrapped. The checking image reports per input the pages written,
+the crossings (0 expected) and the smallest margin in lines (`TEAR`
+lines); `compare-draws.sh` requires 0 crossings. The demo prints the
+same per page.
+
+**What else changes**: the expected `0x0B` is `0x00`; reading back keeps
+its own full window `0..239 × 0..239`, now in the same order as the
+writes, and the host rendering and digests are unchanged (the image's
+rows and columns are the same; only where the controller puts them
+differs). The memory access order is invisible to reading back, as before:
+the operator checks the turn by eye.
+
+**The check fill** stays in the checking image only: the blue there is the
+check, flashing by design. The demo and the product never fill.
+
+**The demo** draws without the fill and, until issue 73's buttons, walks
+the demo transaction by itself: the full walk of `review_model::walk`
+(every row, page and group, accepting and undoing), one press every two
+seconds, over and over, printing each page's tear measurement. The
+operator judges the turn and the page changes by eye on it.
+
+**Latency.** Waiting for blanking adds up to one frame, about 17 ms, to a
+press; reported in the press with its drawing.
+
+**Not verified by this change**: that the panel refreshes memory row 0
+first. `ML` = 0 says top to bottom, and the scan line counts lines, not
+which row; if the panel ran the other way, write and refresh would cross
+once per page, a horizontal seam for one frame. The operator's look at the
+cycling demo answers it; the fix would be `ML` = 1.
+
 
 ## Test-first order
 
