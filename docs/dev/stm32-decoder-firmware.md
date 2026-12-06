@@ -62,12 +62,25 @@ board.
 - **Memory.** The decoder needs no heap. The firmware keeps a 16 KiB
   first-fit heap (`embedded-alloc` `LlffHeap`) and its counting allocator
   only to show that: a known 10,000-byte block measures 10,000, every
-  transaction 0. The stack takes the rest of the 640 KiB (467,744 bytes,
-  beside the review model's text buffer and entry state), with the stack
-  limit register set so an overflow faults.
+  transaction 0. The stack takes the rest of the 640 KiB (455,728 bytes,
+  beside the review model's text buffer and entry state and the display's
+  band of pixel rows), with the stack limit register set so an overflow
+  faults.
 - **Report.** Over the debug probe's RTT channel: chip identity and clock,
   then per transaction its cost and its review line, printed exactly as
   the Pi path's review tool prints it.
+- **Clock.** 250 MHz since issue 72 (`src/clock.rs`: PLL1 from the
+  internal oscillator, voltage scale 0, five flash wait states), checked
+  by the host from two report lines 10⁹ cycles apart; the decoder's
+  figures below were measured at 64 MHz and are labelled so.
+- **Display.** Since issue 72 the firmware drives the kit's display
+  (`src/lcd.rs`) and draws the review on it, checked by reading the
+  controller's memory back: [The review on the STM32 kit's display](kit-display.md).
+- **Two images.** A library (`src/lib.rs`: clock, display driver, a
+  page drawn band by band) and two binaries: the report
+  (`stm32-decoder`, this page) and the kit's demo (`kit-demo`, `just
+  stm32-kit-demo <name>`), which shows one transaction's review at
+  power-on, walking it by itself.
 - **Its own workspace.** The crate has its own `Cargo.lock` and build
   directory, outside the repository's workspace.
 
