@@ -24,7 +24,41 @@ controls and PIN, 74 confirm and sign, 75 the USB link.
 
 ## Results
 
-To be filled with what is built and measured.
+| | Measured | How |
+|---|---|---|
+| Same pixels as the Pi | every distinct screen of the board's walks over the 243 reviewed corpus inputs at 21 × 11 (642,374 presses, 165,651 distinct screens) and a sheet of every glyph in every colour: the kit's `draw_band` equals the Pi's `draw_review`, all 57,600 pixels, in bands of 24, 1, 7 and 240 rows | host test, release, about 27 s; seen failing against a band drawing that draws nothing, a glyph moved one pixel, a colour off by one, a stripe one pixel narrow, a band that drops its last row |
+| The Pi's grid | 21 × 11, from the Pi's own font code (the model's documents had said 22 × 11); the model's equivalence test now also runs 21 × 11: 731,965 presses there, every screen equal | host tests |
+| What reached the controller | 38,038 screens drawn on the board and read back from the controller's memory through its own full window, 0 mismatches, every digest equal to the host's drawing: 22,043 on the first image (`inputs.txt`), 15,995 on the second (`inputs-review-corpora.txt`) | board runs 8, 9 and 10, `compare-draws.sh`; seen failing on a copy with one digest character changed, one with a mismatch, one with a crossing |
+| Read-back instrument | every RGB 565 value written and read back equal, at the read timing and at twice its data phase; one changed pixel found where it was changed; a band left out found in exactly its 5,760 pixels | `CONTROL` lines, every run |
+| Page changes | every page written as the refresh passes row 239: 0 crossings on all 22,043 pages of the first image, smallest margin 78 lines; the second image, run before the counter fix below (run 9), crossed on 7 of its 202 inputs; its run with the fix has not been made (the board's host went offline). A page started at the tearing signal's rise, or 3 ms into the shown rows, crosses (the check can fail) | line counter after each band; `CONTROL` lines |
+| The line counter | its readings disagree now and then (2,496 times in the first image's 22,043 pages, pairs such as 192 then 224, 221 then 216): a reading taken while the counter changes. A reading counts only when two consecutive readings agree within a line. | [Stray counter readings](#stray-counter-readings) |
+| On the glass | the operator, on the cycling demo: "Perfect": the header along the top edge, reading left to right; pages change without a seam; black background | the operator's look, 2026-12-06 |
+| Time to draw a page | 5.2 ms on average for a mainnet transaction (1,309,819 cycles: the model's screen, the ten bands rendered and written), up to 20.7 ms (5,176,405 cycles) on the largest built reviews, where the model's screen itself is costly | `DRAW` lines, 250 MHz |
+| Latency of a press | at most 47.7 ms (11,917,507 cycles): the press, the wait for the refresh to pass row 239 (up to one frame, 16.5 ms) and the drawing, against the 100 ms target | `DRAW` lines |
+| Slowest press of the walks | 43.8 ms (10,943,208 cycles; issue 71: 170.9 ms, 10,937,651 cycles, at 64 MHz) | `WALK` lines |
+| Memory added | in RAM, the band 11,520 B and the kept screen 604 B, both static; no heap, 0 allocations; stack at most 6,104 B while drawing and checking; code 141,976 B in all (120,508 B before, with the model's walks), glyph coverage 10,743 B, their placement 582 B, the colour tables 2,048 B | `LAYOUT`, `DRAW` lines, `llvm-size` |
+| Clock | 250 MHz: 10⁹ cycles between two report lines took 3.94 to 3.96 s by the host's time stamps | `SPIN` lines |
+
+### Stray counter readings
+
+The first full run of the first image with the page start of
+[Orientation](#orientation-and-page-changes-without-tearing) (run 8)
+read every screen back equal, and its tearing check counted crossings:
+43 bands on 7 of its 19 inputs with 1,000 pages; the second image (run 9)
+7 inputs, 4 or 5 bands each. Their margins (−32 to −85 lines) fit a page
+started with the refresh inside the shown rows, near row 60, not at
+240, while the counter read right after the wait, from which the margins
+are computed, agreed with the bands' readings. The likely cause: the
+wait took a single counter reading of 240 or more as the refresh passing
+row 239.
+
+The counter's readings were then made to agree: two consecutive readings
+within a line, or the second following the first through the wrap to 0,
+at most five readings. The first image again (run 10): 0 crossings on all
+22,043 pages, and 2,496 disagreements caught on the way, the first of
+each input printed (192 then 224, 221 then 216, 57 then 56, 1 then 14):
+values a reading gives while the counter's bits change. With the fix, no
+page of the first image tore. How many of the disagreements fell in the wait and would have started a page early (counted by the firmware since commit `17ab6c8`) was not measured: the board's host went offline before that run.
 
 ## The kit's display
 
@@ -600,9 +634,13 @@ glass is the operator's look at the cycling demo.
   display off, sleep, partial mode or scrolling as the panel shows them,
   panel power, backlight, gamma and common voltage, refresh: the
   operator's look at the demo page, once.
-- That a page change looks clean on the glass: the tearing measurement
-  shows the write ahead of the controller's refresh counter; that the
-  panel follows that counter is the operator's look at the cycling demo.
+- That stray counter readings caused the crossings of runs 8 and 9: the
+  disagreements are measured, and the crossings went with the fix on the
+  first image; the count of waits a single reading would have started
+  early, and the second image with the fix, were not measured (the
+  board's host went offline).
+- The page changes on the glass were judged by the operator on the
+  cycling demo, once: "Perfect".
 - On the board, the full walks of the 19 largest inputs are drawn and
   read back up to their first 1,000 screens; the other presses' screens
   are not drawn. The host's parity test covers every distinct screen.

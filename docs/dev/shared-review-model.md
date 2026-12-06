@@ -22,7 +22,7 @@ screens stayed the same.
 | Same screens as the Pi | | 247 decoder reviews × 5 grids, the Pi's 21 × 11 among them, 3,651,299 presses, every screen, outcome and count equal to the old review; 825,598 presses on a synthetic corpus of other JSON shapes; 152 random walks stopped at a nested undo, where the old review was wrong (issue 77) |
 | Same refusals as `serde_json` | | 344,241 truncated and mutated texts, and hand-made cases for every rule |
 | Board equals host | | 243 reviews at 22 × 11 (not the Pi's grid, which is 21 × 11; see [The grids](#how-screens-unchanged-is-proved)): every screen of 640,709 presses by digest, the pages of 221 full walks as text, over RTT |
-| Slowest press on the board, 64 MHz | | under 100 ms on 233 of 243 walks, under 8.7 ms on every mainnet transaction; up to 170.9 ms (10,937,651 cycles) on the 10 reviews built to be the largest (1,800 to 5,200 rows in one level, or a 33 KB value): the 100 ms target is missed there ([Time per press](#time-per-press)) |
+| Slowest press on the board, 64 MHz | | under 100 ms on 233 of 243 walks, under 8.7 ms on every mainnet transaction; up to 170.9 ms (10,937,651 cycles) on the 10 reviews built to be the largest (1,800 to 5,200 rows in one level, or a 33 KB value): the 100 ms target is missed there ([Time per press](#time-per-press)); at 250 MHz (issue 72), at the Pi's 21 × 11, at most 43.8 ms (10,943,208 cycles) on every walk ([On the board](#on-the-board)) |
 | Code | 1,381 lines with their tests, `std` | 2,041 lines, `no_std`, and 465 more for the walks the tests and the board drive (feature `walk`); the firmware with the model and its walks is 120,508 bytes of code (68,280 with the decoder alone) |
 
 ## Before
@@ -476,6 +476,25 @@ Board runs 5 and 6, images built from commit `b704007`:
 | deepest stack, walks included | 6,760 B | 6,760 B |
 | slowest press | 10,937,651 cycles, 170.9 ms | 554,552 cycles, 8.7 ms |
 
+**At the Pi's grid, 21 × 11, and 250 MHz** (issue 72: board run 10 for
+`inputs.txt`, image built from `5000f6e`; board run 9 for the second
+image, from `db642cb`; the review model unchanged since `b704007`):
+
+| | `inputs.txt` | `inputs-review-corpora.txt` |
+|---|---:|---:|
+| reviews walked | 41 | 202 |
+| presses, all compared by digest | 417,929 | 222,743 |
+| full walks compared as text | 21 | 200 |
+| allocations | 0 | 0 |
+| deepest stack, walks included | 6,760 B | 6,760 B |
+| slowest press | 10,943,208 cycles, 43.8 ms | 504,614 cycles, 2.0 ms |
+
+The slowest press costs the same cycles as at 64 MHz and a quarter of the
+time: every press of the walks is now under the 100 ms target. The kit's
+display adds to a press the wait for the refresh and the drawing, at most
+47.7 ms with both
+([The review on the STM32 kit's display](kit-display.md#results)).
+
 The decoder's own comparison with the Pi (`compare-with-pi.sh`) still
 holds on the first image: 68 inputs, 907,239 bytes of review output
 identical, 0 allocations.
@@ -514,7 +533,8 @@ back into text with `serde_json::to_string` (decided: a text-returning
 
 - The 100 ms target on the 10 walks over it, all on the largest built
   reviews: missed at 64 MHz
-  ([Time per press](#time-per-press)); a faster clock was not tried.
+  ([Time per press](#time-per-press)); met at 250 MHz since issue 72
+  (at most 43.8 ms), not measured at 22 × 11 there.
 - On the board the guided readings are bounded to 200 pages and the
   random walks to 1,000 presses; the host's equivalence test reads every
   page. Board runs 5 and 6 walked 22 × 11 only, not the Pi's 21 × 11.
