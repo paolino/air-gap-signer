@@ -44,6 +44,10 @@ test: build-wasm
 test-review-model:
     cargo test --release -p review-model
 
+# The kit draws every screen pixel for pixel as the Pi does, on every corpus input (release: the Pi rasterises each glyph)
+test-review-display:
+    cargo test --release -p review-display
+
 # Format code
 format:
     cargo fmt --all
@@ -91,7 +95,7 @@ lean:
     fi
 
 # Full CI pipeline
-ci: format-check lint build build-wasm build-pi build-panel-input build-stm32-decoder test test-review-model lean gerbers schematic
+ci: format-check lint build build-wasm build-pi build-panel-input build-stm32-decoder test test-review-model test-review-display lean gerbers schematic
 
 # Build documentation
 build-docs:

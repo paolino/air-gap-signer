@@ -70,6 +70,64 @@ pub fn check_geometry(fb_sysfs: &Path) -> Result<(), HalError> {
     Ok(())
 }
 
+/// The colours the review is drawn in.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct ReviewColours {
+    pub fg: Rgb,
+    pub bg: Rgb,
+    pub accent: Rgb,
+    /// Rows that still need attention before Confirm counts.
+    pub pending: Rgb,
+    /// The cursor stripe.
+    pub cursor: Rgb,
+    /// Rows accepted without being read.
+    pub waived: Rgb,
+}
+
+/// The colours `FbDisplay` draws the review in.
+pub const REVIEW_COLOURS: ReviewColours = ReviewColours {
+    fg: Rgb(240, 240, 240),
+    bg: Rgb(0, 0, 0),
+    accent: Rgb(250, 190, 40),
+    pending: Rgb(255, 110, 100),
+    cursor: Rgb(250, 190, 40),
+    waived: Rgb(120, 120, 120),
+};
+
+/// Draw a screen of the review into `frame` (240 × 240): the header,
+/// then the rows, each in the colour its marks give it, and the cursor's
+/// stripe beside the selected row.
+pub fn draw_review(frame: &mut Frame, font: &TextFont, c: &ReviewColours, view: &View) {
+    frame.fill(c.bg);
+    let h = font.line_height;
+    match view {
+        View::Overview { header, rows } => {
+            frame.draw_text(font, header, 0, 0, c.accent, c.bg);
+            for (i, row) in rows.iter().enumerate() {
+                let y = (i + 1) * h;
+                let colour = match (row.pending, row.waived) {
+                    (true, _) => c.pending,
+                    (false, true) => c.waived,
+                    (false, false) => c.fg,
+                };
+                frame.draw_text(font, &row.text, 0, y, colour, c.bg);
+                if row.selected {
+                    // The cursor: a stripe in the right margin, past the
+                    // last column, so it never covers text.
+                    let x = SIZE - CURSOR_WIDTH;
+                    frame.fill_rect(x, y, CURSOR_WIDTH, h, c.cursor);
+                }
+            }
+        }
+        View::Detail { header, rows } => {
+            frame.draw_text(font, header, 0, 0, c.accent, c.bg);
+            for (i, row) in rows.iter().enumerate() {
+                frame.draw_text(font, row, 0, (i + 1) * h, c.fg, c.bg);
+            }
+        }
+    }
+}
+
 /// The bonnet's display, driven through its framebuffer device.
 pub struct FbDisplay {
     device: PathBuf,
@@ -126,12 +184,12 @@ impl FbDisplay {
             file,
             frame: Frame::new(SIZE, SIZE),
             font: TextFont::mono(px),
-            fg: Rgb(240, 240, 240),
-            bg: Rgb(0, 0, 0),
-            accent: Rgb(250, 190, 40),
-            pending: Rgb(255, 110, 100),
-            cursor: Rgb(250, 190, 40),
-            waived: Rgb(120, 120, 120),
+            fg: REVIEW_COLOURS.fg,
+            bg: REVIEW_COLOURS.bg,
+            accent: REVIEW_COLOURS.accent,
+            pending: REVIEW_COLOURS.pending,
+            cursor: REVIEW_COLOURS.cursor,
+            waived: REVIEW_COLOURS.waived,
         }
     }
 
@@ -271,35 +329,15 @@ impl signer_hal::Display for FbDisplay {
     }
 
     fn show_review(&mut self, view: &View) -> Result<(), HalError> {
-        self.frame.fill(self.bg);
-        match view {
-            View::Overview { header, rows } => {
-                self.text(header, 0, 0, self.accent);
-                let h = self.font.line_height;
-                for (i, row) in rows.iter().enumerate() {
-                    let y = (i + 1) * h;
-                    let font = &self.font;
-                    let colour = match (row.pending, row.waived) {
-                        (true, _) => self.pending,
-                        (false, true) => self.waived,
-                        (false, false) => self.fg,
-                    };
-                    self.frame.draw_text(font, &row.text, 0, y, colour, self.bg);
-                    if row.selected {
-                        // The cursor: a stripe in the right margin, past the
-                        // last column, so it never covers text.
-                        let x = SIZE - CURSOR_WIDTH;
-                        self.frame.fill_rect(x, y, CURSOR_WIDTH, h, self.cursor);
-                    }
-                }
-            }
-            View::Detail { header, rows } => {
-                self.text(header, 0, 0, self.accent);
-                for (i, row) in rows.iter().enumerate() {
-                    self.text(row, 0, i + 1, self.fg);
-                }
-            }
-        }
+        let colours = ReviewColours {
+            fg: self.fg,
+            bg: self.bg,
+            accent: self.accent,
+            pending: self.pending,
+            cursor: self.cursor,
+            waived: self.waived,
+        };
+        draw_review(&mut self.frame, &self.font, &colours, view);
         self.flush()
     }
 }
