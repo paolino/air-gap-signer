@@ -1,6 +1,6 @@
 # One review model for the Pi and the STM32 controller
 
-Status: design, revised after its first review, before any code ([issue 71](https://github.com/paolino/air-gap-signer/issues/71)).
+Status: built and measured, design approved after two reviews ([issue 71](https://github.com/paolino/air-gap-signer/issues/71)).
 The STM32 controller must behave as the Pi signer does: the same review,
 controls, confirmation and messages
 ([front board](https://github.com/paolino/air-gap-signer/blob/main/hardware/front-board/README.md)).
@@ -13,7 +13,19 @@ Whoever writes the kit's display driver (issue 72) or moves the session
 onto the board (issues 73 and 74), and whoever reviews whether the Pi's
 screens stayed the same.
 
-## Today
+## Results
+
+| | Before (`signer-core` `display.rs`, `review.rs`) | `crates/review-model` |
+|---|---|---|
+| Heap | the parsed JSON, the flattened lines, the tree, every screen | none: the crate does not link `alloc`; 0 allocations counted on the host and on the board |
+| Memory on the board, largest review (98,304 bytes of text) | could not run there | text 98,304 B + entry bits 18,432 B + the review 2,452 B (measured by the firmware; 2,560 B at most, checked at compile time) + stack at most 6,760 B (measured, walks included) |
+| Same screens as the Pi | | 247 decoder reviews × 4 grids, 2,919,334 presses, every screen, outcome and count equal to the old review; 528,737 presses on a synthetic corpus of other JSON shapes; 132 random walks stopped at a nested undo, where the old review was wrong (issue 77) |
+| Same refusals as `serde_json` | | 344,241 truncated and mutated texts, and hand-made cases for every rule |
+| Board equals host | | 243 reviews at 22 × 11: every screen of 640,709 presses by digest, the pages of 221 full walks as text, over RTT |
+| Slowest press on the board, 64 MHz | | under 100 ms on 233 of 243 walks, under 8.7 ms on every mainnet transaction; up to 170.9 ms (10,937,651 cycles) on the 10 reviews built to be the largest (1,800 to 5,200 rows in one level, or a 33 KB value): the 100 ms target is missed there ([Time per press](#time-per-press)) |
+| Code | 1,381 lines with their tests, `std` | 2,041 lines, `no_std`, and 465 more for the walks the tests and the board drive (feature `walk`); the firmware with the model and its walks is 120,508 bytes of code (68,280 with the decoder alone) |
+
+## Before
 
 ```mermaid
 flowchart LR
@@ -26,10 +38,10 @@ flowchart LR
 ```
 
 `crates/signer-core/src/display.rs` (121 lines) and `review.rs` (1,260
-lines) hold the whole review: the tree, the cursor, the window, the
+lines, tests included) held the whole review: the tree, the cursor, the window, the
 pages of a value, the collapsible groups, accepting a branch unread and
 undoing it, and the guided reading the Sign mode starts. Every step
-allocates. Callers: `signer-pi` (`flow.rs`, `key_trial/preprod.rs`,
+allocated. Callers, all moved to the new crate: `signer-pi` (`flow.rs`, `key_trial/preprod.rs`,
 `bin/demo.rs`), `signer-sim` (`flow.rs`), `signer-core`'s `session.rs`.
 
 ## Decisions
@@ -119,11 +131,15 @@ unseen or pending (as today).
   today counts its saved branches.
 
 The rest of the state is the path from the root to the level shown
-(each step: the entry's position and rank, and the cursor and first row
-on screen to go back to), the cursor and first row of the level shown,
-the detail page, the count of accepted branches and the count of entries
-still to show (kept up to date, so the header's "N left" does not need a
-scan).
+(each level gone into: the group, the heading it is listed under, whether
+an ancestor is accepted, and the cursor and first row on screen to go
+back to; 36 bytes, at most 64 levels since each goes two deeper), the
+cursor and first row of the level shown, the detail page, the count of
+accepted branches and the count of entries still to show (kept up to
+date, so the header's "N left" does not need a scan). The header of the
+level shown, and of its selected entry, comes from that path; the
+guided reading's entry can be anywhere, so its header reads the text in
+order up to it.
 
 **What a row shows is computed from the text when it is drawn.** Keys
 and values are unescaped and spelled out as today (`\u{hex}` for every
@@ -152,32 +168,75 @@ With `L` the text's length in bytes and `D` = 127 the deepest nesting:
   passes in; a shorter one is refused (`BitsTooShort`), not a panic;
 - **the review itself**: positions, ranks, cursors and counts are `u32`
   on every target (a text over `u32::MAX` bytes is refused,
-  `TextTooLong`), so the path is D steps of 16 bytes (2,032 B), and the
-  other fields at most 128 B, checked at compile time;
-- **stack**: no recursion (the depth limit makes every walk an explicit
-  path); measured on the board;
+  `TextTooLong`); the path is (D + 1) / 2 = 64 levels of 36 bytes
+  (2,304 B), the rest about 150 B: 2,452 B on the board (the firmware
+  prints `size_of::<Review>()`), at most 2,560 B on a 32-bit target,
+  checked at compile time (a bound of 2,000 fails the build, recorded);
+  the design said 2,160 B, before each level kept its heading for the
+  header;
+- **stack**: no recursion in the model (the depth limit makes every
+  walk an explicit path); the deepest walk of an entry's branch keeps a
+  frame per depth, 1,032 B, and a guided page's header the entries down
+  to it, 1,536 B; measured on the board with the walks that drive it:
+  at most 6,760 B;
 - **heap**: none; the crate does not link `alloc`.
 
 **On the board**, where the text is the decoder's review, `L` ≤
 `REVIEW_MAX` = 98,304: the text buffer 98,304 B, the entry bits 18,432 B,
-the review at most 2,160 B, and the stack measured. About 119 KB of the
+the review 2,452 B and the stack at most 6,760 B: 125,948 B of the
 640 KiB of RAM, besides the decoder's workspace (27,652 B). On the Pi
 the same formula holds for any `L`; the Pi allocates the bits with a
 `Vec` of `state_bytes(L)` bytes, outside the model.
 
-## Time per button event
+## Time per press
 
-Each event costs at most a fixed number of scans over the text of the
-level shown, plus the branch it accepts or undoes, so at most `k · L`
-byte steps for a fixed `k`. Moving down within a level walks from the
-cursor's known position; moving up, going back and entering a group scan
-the level from its start (JSON cannot be read backwards). The
-"pending" mark of each row on screen scans that row's branch; rows on
-screen are siblings or their children, so together at most twice the
-level. The board measures the slowest event on every input; the target
-is under 100 ms for the largest review. If it is missed, the named
-remedy is a fixed table of row positions for the level shown, not a
-change of the model.
+Each press costs at most a fixed number of scans over the text, so at
+most `k · L` byte steps for a fixed `k`:
+
+- moving down within a level reads on from the cursor's known position;
+  moving up, going back and entering a group read the level from its
+  start (JSON cannot be read backwards);
+- the "pending" mark of each row on screen reads that row's branch; rows
+  on screen are siblings or their children, so together at most twice
+  the level;
+- accepting or undoing reads the branch, to keep the count left;
+- whether a row is too long stops reading as soon as it knows; a value's
+  page is written from one reading of the value; a string of printable
+  ASCII with no escape (hex, addresses) is cut and paged by slicing its
+  bytes;
+- a press of the guided reading reads the text up to the next entry
+  left to read, and up to it once more for its header.
+
+**Measured on the board** at 64 MHz, the press handled and its screen
+drawn into the digest (the hashing counted in), the slowest press of
+each walk (board runs 5 and 6): 233 of the 243 walks stay under 100 ms,
+and every walk of the second image (the 201 committed mainnet
+transactions, and the footprint inputs and fixtures not in the first)
+under 8.7 ms (554,552 cycles). **The target is missed on 10 walks**, all
+over reviews built to be the largest the decoder writes. Which press it
+was, found on the host from the step the board names (the walks are
+deterministic): on 9, reviews of 43 to 73 KB with 1,800 to 5,200 rows in
+one level (asset names), an Up that wraps from the first row of that
+level to its last, or a Back into it, slowest 10,937,651 cycles,
+170.9 ms; both read the level from its start, then once more to place
+the window. On the tenth, a #5 accepting a 33 KB inline datum unread,
+6,980,095 cycles, 109 ms: accepting reads the branch to keep the count
+left.
+On the host every kind of press at that level costs about the same
+(600 to 800 µs), since the pending mark of the heading above those rows
+reads all of them too. So no single change brings these under 100 ms
+at 64 MHz; the options, for the parent: the controller at its rated
+250 MHz (it runs at 64 MHz from its internal oscillator in this
+firmware; about four times faster, not measured), or keeping, per level
+shown, a table of row positions and a pending count per row, which the
+design named and which makes the model's state grow with the level.
+
+Two costs found on the board were removed before these figures: every
+header read the text from the start to find its branch (now kept with
+the levels), and each row of a long value's page read the value from its
+start (now one reading per page); together they had made the slowest
+press 92 ms on 33 KB and a walk of the 68 board inputs take more than 40
+minutes.
 
 ## What changes on screen, and what does not
 
@@ -287,8 +346,8 @@ corpus of JSON shapes the decoder never writes but other interpreters
 may: depth 127; a top-level list (`["a","b"]`, `[[1,2]]`) and top-level
 scalars (`"hello"`, `" "`, `true`, `null`); empty keys; `{}` and `[]`
 at the top and nested; booleans, `null` and integers at the 64-bit
-limits; non-ASCII text and surrogate pairs (`😀`); control
-characters, backslashes and Unicode blanks (` `, `　`) at
+limits; non-ASCII text and surrogate pairs (`\uD83D\uDE00`); control
+characters, backslashes and Unicode blanks (`\u00a0`, `\u3000`) at
 either end of keys and values; values whose `key: value` is exactly
 `cols − 2`, `cols − 1` and `cols` wide, and whose key leaves exactly
 `MIN_VALUE` columns and one fewer; a value so long that at 16 × 4 the
@@ -349,48 +408,106 @@ runs the walks and draws every screen into a fixed buffer: 0
 allocations. Shown able to fail first, with a screen sink that
 allocates.
 
-The equivalence test runs in the release profile (the oracle walks
-levels of up to 4,029 rows). Its size goes in the report: inputs,
-grids, events compared.
+**Measured.** The equivalence test (`just test-review-model`, release
+profile, in `just ci`; the whole release suite takes about 40 s on 56
+cores) compares 247 reviews of the 279
+corpus inputs (36 refused by the decoder, 4 fixtures also as the Conway
+preview) at the 4 grids: 2,919,334 presses, every screen, outcome and
+count equal; 132 random walks stopped at a nested undo. The synthetic
+corpus adds 528,737 presses, equal. The refusal test checks 344,241
+texts. The checks were seen failing: against the stub that refused
+everything (commit `8dc60c6`), against the ellipsis cut one column off,
+against an undo that ignores an ancestor's acceptance (the issue 77
+test), and against a last character never read (the synthetic shapes);
+the allocation count with a screen that allocates.
 
 ## On the board
 
-The firmware (`firmware/stm32-decoder`) gets a text buffer sink of
-`REVIEW_MAX` bytes for the decoder, the entry bits, and the same walks
-as the host (the walk driver lives in the crate, behind a feature, so
-both run the same sequence). Per input it prints over RTT the number of
-screens, a blake2b-256 digest of all their text, and, for inputs whose
-pages total under 64 KiB, the pages themselves; the host prints the same
-with the model and the comparator diffs them. Measured per input: stack
-high-water mark, heap allocations (0), the slowest event in cycles. The
-inputs that do not fit one image go into a second one.
+The firmware (`firmware/stm32-decoder`) writes each review the decoder
+accepts a third time, into a text buffer of `REVIEW_MAX` bytes, and runs
+the walks of `review_model::walk` on it at 22 × 11, the grid of the Pi and
+of the kit with the Pi's font (the host also walks 30 × 15). Per input it
+prints over RTT:
+
+```text
+WALK name=<n> grid=22x11 steps transcript_bytes random_stopped digest slowest_event_cycles slowest_step stack_bytes allocations
+PAGES-START name=<n> grid=22x11 / P <line> ... / PAGES-END
+```
+
+The digest is blake2b-256 of the transcript of every scenario: each step,
+its outcome, the count left and the whole screen, header and marks
+included (`walk::Transcript`, the same code on both sides). The pages are
+the full walk's transcript, printed when it is under 64 KiB, with `…` and
+`›` spelled `\u{2026}` and `\u{203a}` (a first run printed them as they
+are, and the debug channel split one between two reads; the digests,
+computed on the board, were equal). The host prints the same lines from
+`cargo run -p review-model --example walk_report`, and
+`firmware/stm32-decoder/scripts/compare-walks.sh` compares them; it was
+seen failing on copies of a board report with one digest character and
+one page row changed.
+
+Two images, because the corpora do not fit one with their walks' time on
+the board: `inputs.txt` (68 inputs, 41 reviewed, 19 minutes on the board) and
+`inputs-review-corpora.txt` (the 201 committed mainnet transactions and
+the footprint inputs and fixtures not in the first, 211 inputs, 202
+reviewed, 6 minutes). `scripts/run-walks-on-board.sh` is the footprint
+measurement's runner with a longer limit (`BOARD_TIMEOUT`, default 40
+minutes).
+
+Board runs 5 and 6, images built from commit `b704007`:
+
+| | `inputs.txt` | `inputs-review-corpora.txt` |
+|---|---:|---:|
+| reviews walked | 41 | 202 |
+| presses, all compared by digest | 417,881 | 222,828 |
+| full walks compared as text | 21 | 200 |
+| allocations | 0 | 0 |
+| deepest stack, walks included | 6,760 B | 6,760 B |
+| slowest press | 10,937,651 cycles, 170.9 ms | 554,552 cycles, 8.7 ms |
+
+The decoder's own comparison with the Pi (`compare-with-pi.sh`) still
+holds on the first image: 68 inputs, 907,239 bytes of review output
+identical, 0 allocations.
+
+The walks on the board are bounded (`walk::BOARD`): 1,000 random presses
+and at most 200 pages per guided reading, against every page in the
+equivalence test; read in full, the guided readings of the largest
+reviews alone would hold the shared board for hours.
 
 ## Retiring the old path
 
 Removed in the same change: `signer-core/src/display.rs`
-(`json_to_lines`, `DisplayLine`, `render_text`) and `review.rs`, their
-tests rewritten against the new crate (the same assertions, from JSON
-text), and every `serde_json` parse made only to feed the review.
+(`json_to_lines`, `DisplayLine`, `render_text`) and the old `review.rs`,
+its tests rewritten against the new crate (the same assertions, from JSON
+text, `crates/review-model/tests/review.rs`), and every `serde_json` parse
+made only to feed the review (`serde_json` is now a dev-dependency of
+`signer-core`).
 
 | Crate | Change |
 |---|---|
 | `crates/review-model` | new; workspace member |
-| `signer-core` | `View` and `Row` move to `screen.rs` with the `Screen` sink that builds them; `session.rs` holds the new `Review`; re-exports |
-| `signer-hal` | `show_lines` takes plain text lines instead of `DisplayLine` (its only users are the simulator's PIN prompt and the Pi's forwarding, which draw key-less, indent-0 lines, so they draw the same); re-exports. **Not in the brief's owned files: approval asked here** |
-| `signer-pi` | `flow.rs`, `key_trial/preprod.rs`, `bin/demo.rs`: text to the model, bits in a `Vec`; `layout.rs` `wrap_lines` on plain lines; `display.rs` and `bin/signer-pi.rs` (line 81), which forward `show_lines` |
+| `signer-core` | `review.rs` re-exports the model and keeps `View` and `Row`, built by a `Screen` that collects what the model writes; `session.rs` holds the new `Review` |
+| `signer-hal` | `show_lines` takes plain text lines instead of `DisplayLine`; its users, the simulator's PIN prompt and the Pi's forwarding, drew key-less, indent-0 lines, so they draw the same |
+| `signer-pi` | `flow.rs`, `key_trial/preprod.rs`, `bin/demo.rs`: text to the model, bits in a `Vec` (`bits_for`); `layout.rs` `wrap_lines` on plain lines; `display.rs` and `bin/signer-pi.rs` forward `show_lines` |
 | `signer-sim` | `flow.rs`, `main.rs`, `display.rs`: the same |
 | `firmware/stm32-decoder` | the board run above |
 
-`cardano_tx::conway_preview` returns a `serde_json::Value`;
-`interpreters/cardano-tx` is not this ticket's. The Pi turns it back into
-text with `serde_json::to_string` (keys keep their order, the strings the
-same values): one line, `std` only. **Decision for the parent:** keep
-that, or ask for a `conway_preview` that returns the text.
+The Pi's native Cardano path turns `cardano_tx::conway_preview`'s value
+back into text with `serde_json::to_string` (decided: a text-returning
+`conway_preview` is not this ticket's).
+
+Pages this change makes stale and this ticket does not own:
+`docs/dev/streaming-decoder.md` ("How the Pi consumes it" names
+`json_to_lines`) and `docs/dev/phases.md` (`signer-core/display.rs`).
 
 ## Not verified
 
-- The time per event on the board, and whether it meets 100 ms for the
-  largest review (to measure).
-- That the walks reach every screen a user can reach; they reach every
+- The 100 ms target on the 8 largest reviews: missed at 64 MHz
+  ([Time per press](#time-per-press)); a faster clock was not tried.
+- On the board the guided readings are bounded to 200 pages and the
+  random walks to 1,000 presses; the host's equivalence test reads every
+  page. The board walks 22 × 11 only.
+- That the walks reach every screen a user can reach: they reach every
   row, page and group of every input, and the random walks cover orders
   of presses the fixed walks do not.
+- No display was driven: the screens are text (issue 72).
