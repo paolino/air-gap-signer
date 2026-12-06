@@ -4,8 +4,7 @@ use super::*;
 use blake2::{digest::consts::U28, Blake2b};
 use pallas_codec::minicbor::{data::Tag, Encoder};
 use serde::Deserialize;
-use signer_core::display::json_to_lines;
-use signer_core::review::Review;
+use signer_core::review::{bits_for, Review};
 use signer_core::session::{Finish, Key, Session, Signer};
 use signer_core::spec::SignAlgorithm;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -152,7 +151,9 @@ pub fn run(
         return Ok(());
     }
     let (cols, rows) = hal.text_grid();
-    let review = Review::new(json_to_lines(&fields), cols, rows)?;
+    let text = serde_json::to_string(&fields)?;
+    let mut bits = bits_for(&text);
+    let review = Review::new(&text, cols, rows, &mut bits)?;
     let mut signer = PanelSigner {
         hal,
         se,

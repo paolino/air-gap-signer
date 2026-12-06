@@ -6,7 +6,6 @@ mod usb;
 
 use clap::Parser;
 use display::SimDisplay;
-use signer_core::display::DisplayLine;
 use signer_core::review::View;
 use signer_hal::{ButtonEvent, HalError};
 use std::path::PathBuf;
@@ -39,7 +38,7 @@ impl signer_hal::Display for SimHal {
         signer_hal::Display::show_message(&mut self.display, text)
     }
 
-    fn show_lines(&mut self, lines: &[DisplayLine], scroll_offset: usize) -> Result<(), HalError> {
+    fn show_lines(&mut self, lines: &[&str], scroll_offset: usize) -> Result<(), HalError> {
         signer_hal::Display::show_lines(&mut self.display, lines, scroll_offset)
     }
 

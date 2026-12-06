@@ -8,7 +8,7 @@
 //! review stays complete: undoing an accepted branch drops them.
 
 use crate::key_menu::{KeyMenu, PublicSlots};
-use crate::review::{ButtonEvent, Review, Row, UnreadPage, View};
+use crate::review::{self, ButtonEvent, Review, Row, UnreadPage, View};
 use crate::spec::SignAlgorithm;
 
 /// A key the device holds.
@@ -48,10 +48,10 @@ pub enum Finish {
     Done(Vec<(u8, Vec<u8>)>),
 }
 
-pub struct Session {
+pub struct Session<'a> {
     unread: Option<UnreadPage>,
     key_menu: KeyMenu,
-    review: Review,
+    review: Review<'a, 'a>,
     mode: Mode,
     message: Vec<u8>,
     /// The keys the request allows, in the order shown.
@@ -65,11 +65,11 @@ pub struct Session {
     notice: Option<String>,
 }
 
-impl Session {
+impl<'a> Session<'a> {
     /// A session signing `message`, offering only the keys whose slot and
     /// algorithm appear in `allowed` (the request's constraints).
     pub fn new(
-        review: Review,
+        review: Review<'a, 'a>,
         message: Vec<u8>,
         allowed: &[(u8, SignAlgorithm)],
         signer: &dyn Signer,
@@ -199,7 +199,7 @@ impl Session {
 
     pub fn view(&self) -> View {
         if let Some(entry) = &self.unread {
-            return self.review.unread_view(entry);
+            return review::unread_view(&self.review, entry);
         }
         let row = |i: usize, text: String| Row {
             text,
@@ -214,7 +214,7 @@ impl Session {
                 .collect()
         };
         match self.mode {
-            Mode::Review => self.review.view(),
+            Mode::Review => review::view(&self.review),
             Mode::Sign => {
                 let left = match (self.keys.len(), self.review.remaining()) {
                     (0, _) => "no key".to_string(),
@@ -248,7 +248,12 @@ impl Session {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::display::json_to_lines;
+    /// A review of `json` at `cols` x `rows`, its text and bits kept for the test's length.
+    fn review(json: &serde_json::Value, cols: usize, rows: usize) -> Review<'static, 'static> {
+        let text: &'static str = Box::leak(json.to_string().into_boxed_str());
+        let bits = Box::leak(review::bits_for(text).into_boxed_slice());
+        Review::new(text, cols, rows, bits).unwrap()
+    }
 
     const ED: SignAlgorithm = SignAlgorithm::Ed25519;
 
@@ -287,8 +292,8 @@ mod tests {
 
     const BOTH: [(u8, SignAlgorithm); 2] = [(0, ED), (1, ED)];
 
-    fn session(json: serde_json::Value, signer: &Fake) -> Session {
-        let review = Review::new(json_to_lines(&json), 21, 10).unwrap();
+    fn session(json: serde_json::Value, signer: &Fake) -> Session<'static> {
+        let review = review(&json, 21, 10);
         Session::new(review, b"body".to_vec(), &BOTH, signer)
     }
 
@@ -439,7 +444,7 @@ mod tests {
             ],
             signed: Vec::new(),
         };
-        let review = Review::new(json_to_lines(&serde_json::json!({"fee": "1"})), 21, 10).unwrap();
+        let review = review(&serde_json::json!({"fee": "1"}), 21, 10);
         let mut s = Session::new(review, b"body".to_vec(), &[(0, ED), (2, ED)], &f);
         to_sign(&mut s, &mut f);
         assert_eq!(
@@ -458,7 +463,7 @@ mod tests {
             signed: Vec::new(),
         };
         let allowed: Vec<_> = (0..12).map(|i| (i, ED)).collect();
-        let review = Review::new(json_to_lines(&serde_json::json!({"fee": "1"})), 21, 6).unwrap();
+        let review = review(&serde_json::json!({"fee": "1"}), 21, 6);
         let mut s = Session::new(review, b"body".to_vec(), &allowed, &f);
         to_sign(&mut s, &mut f);
         for _ in 0..12 {

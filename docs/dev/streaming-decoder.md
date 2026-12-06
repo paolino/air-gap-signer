@@ -108,15 +108,14 @@ Strings are escaped as `serde_json` escapes them: an asset name may hold
 `"` and `\`, written `\"` and `\\` (measured: a name `a"b\` gives
 `"a\"b\\ (6122625c)"`).
 
-**How the Pi consumes it.** Both Pi paths parse the text with
-`serde_json` and flatten it with `signer_core::display::json_to_lines`
-into the review tree (`crates/signer-pi/src/flow.rs`): the WASM path
-from the module's output, the native Conway preview from
-`cardano_tx::conway_preview`. Both keep their interface, so
-`crates/signer-pi` and `crates/signer-core` need no change for the
-format. The Pi holds the review tree in its own memory, which is not
-bounded here: what is bounded is the decoder, inside the sandbox and on
-the board.
+**How the Pi consumes it.** Both Pi paths hand the text to the shared
+review model, `crates/review-model` (`crates/signer-pi/src/flow.rs`): the
+WASM path the module's output as it is, the native Conway preview
+`cardano_tx::conway_preview`'s value written back to text with
+`serde_json::to_string`. The model reads the text in place, with no
+heap, and keeps three bits per entry; the STM32 controller runs the same
+model on the text the decoder writes into a `REVIEW_MAX` buffer
+([Shared review model](shared-review-model.md), issue 71).
 
 **What the review does not show, unchanged by this work.** Every
 certificate is shown as `Conway`, whatever it does: `cert_name` prints

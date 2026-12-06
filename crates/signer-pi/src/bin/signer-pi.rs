@@ -78,7 +78,7 @@ mod linux {
         }
         fn show_lines(
             &mut self,
-            lines: &[signer_core::display::DisplayLine],
+            lines: &[&str],
             offset: usize,
         ) -> Result<(), signer_hal::HalError> {
             self.display.show_lines(lines, offset)

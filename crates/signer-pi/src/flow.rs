@@ -3,8 +3,7 @@
 //! Writing the signatures back to the stick is not here yet.
 
 use signer_core::crypto::extract_signable;
-use signer_core::display::json_to_lines;
-use signer_core::review::Review;
+use signer_core::review::{bits_for, Review};
 use signer_core::session::{Finish, Key, Session, Signer};
 use signer_core::spec::SigningSpec;
 use signer_core::wasm_sandbox::Sandbox;
@@ -40,7 +39,7 @@ pub fn review_stick_with_keys<H: Display + Buttons, U: UsbMount>(
     let contents = contents?;
 
     let spec = SigningSpec::from_cbor(&contents.signing_spec_cbor)?;
-    let (fields, message, allowed) = match spec.review_protocol {
+    let (text, message, allowed) = match spec.review_protocol {
         Some(signer_core::spec::ReviewProtocol::CardanoConway) => {
             use signer_core::spec::{
                 HashAlgorithm, OutputSpec, SignAlgorithm, Signable, SignableSource,
@@ -61,25 +60,22 @@ pub fn review_stick_with_keys<H: Display + Buttons, U: UsbMount>(
             }
             hal.show_message("Cardano preview only")?;
             // Recognition, PIN and phone approval must precede a real signing key.
-            (fields, digest.to_vec(), vec![])
+            (serde_json::to_string(&fields)?, digest.to_vec(), vec![])
         }
         None => {
             hal.show_message(&spec.label)?;
             let sandbox = Sandbox::new()?;
-            let json = sandbox
+            let text = sandbox
                 .load_module(&contents.interpreter_wasm)?
                 .interpret(&contents.payload)?;
             let message = extract_signable(&contents.payload, &spec.signable)?;
-            (
-                serde_json::from_str(&json)?,
-                message,
-                vec![(spec.key_slot, spec.algorithm)],
-            )
+            (text, message, vec![(spec.key_slot, spec.algorithm)])
         }
     };
     let (cols, rows) = hal.text_grid();
+    let mut bits = bits_for(&text);
     let mut session = Session::new(
-        Review::new(json_to_lines(&fields), cols, rows)?,
+        Review::new(&text, cols, rows, &mut bits)?,
         message,
         &allowed,
         signer,
@@ -120,7 +116,6 @@ impl Signer for PiKeyInventory {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use signer_core::display::DisplayLine;
     use signer_core::review::View;
     use signer_core::spec::{OutputSpec, SignAlgorithm, Signable, SigningSpec};
     use signer_hal::{ButtonEvent, HalError, UsbContents};
@@ -141,7 +136,7 @@ mod tests {
             self.messages.push(text.into());
             Ok(())
         }
-        fn show_lines(&mut self, _: &[DisplayLine], _: usize) -> Result<(), HalError> {
+        fn show_lines(&mut self, _: &[&str], _: usize) -> Result<(), HalError> {
             Ok(())
         }
         fn text_grid(&self) -> (usize, usize) {
@@ -479,7 +474,7 @@ mod tests {
             fn show_message(&mut self, t: &str) -> Result<(), HalError> {
                 self.0.show_message(t)
             }
-            fn show_lines(&mut self, l: &[DisplayLine], o: usize) -> Result<(), HalError> {
+            fn show_lines(&mut self, l: &[&str], o: usize) -> Result<(), HalError> {
                 self.0.show_lines(l, o)
             }
             fn text_grid(&self) -> (usize, usize) {

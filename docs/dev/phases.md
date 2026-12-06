@@ -6,7 +6,7 @@
 - [x] `signer-core/spec.rs` — SigningSpec CBOR types
 - [x] `signer-core/wasm_sandbox.rs` — Wasmtime with fuel/memory limits
 - [x] `signer-core/crypto.rs` — Ed25519 signing + hash dispatch
-- [x] `signer-core/display.rs` — JSON to display lines
+- [x] `signer-core/display.rs` — JSON to display lines (since issue 71 the shared review model, `crates/review-model`)
 - [x] `signer-hal` — Hardware abstraction traits
 - [x] `echo-hex` WASM interpreter
 - [x] 17 tests passing

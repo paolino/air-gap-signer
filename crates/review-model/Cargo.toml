@@ -1,0 +1,20 @@
+[package]
+name = "review-model"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The transaction review the signer shows, from the review's JSON text, with no heap: shared by the Pi and the STM32 controller"
+
+# No dependencies, and no `alloc`: the crate cannot allocate.
+[dependencies]
+
+[features]
+# The button sequences the equivalence test and the board run drive.
+walk = []
+
+[dev-dependencies]
+review-model = { path = ".", features = ["walk"] }
+cardano-tx = { path = "../../interpreters/cardano-tx" }
+serde_json.workspace = true
+blake2.workspace = true
+hex.workspace = true

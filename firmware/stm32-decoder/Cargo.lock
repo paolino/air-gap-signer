@@ -226,6 +226,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "review-model"
+version = "0.1.0"
+
+[[package]]
 name = "rlsf"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -282,11 +286,13 @@ checksum = "388a1df253eca08550bef6c72392cfe7c30914bf41df5269b68cbd6ff8f570a3"
 name = "stm32-decoder"
 version = "0.1.0"
 dependencies = [
+ "blake2",
  "cardano-tx",
  "cortex-m",
  "cortex-m-rt",
  "cortex-m-semihosting",
  "embedded-alloc",
+ "review-model",
  "rtt-target",
 ]
 

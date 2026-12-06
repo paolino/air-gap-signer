@@ -20,8 +20,7 @@ fn main() {
 #[cfg(target_os = "linux")]
 mod linux {
     use clap::Parser;
-    use signer_core::display::json_to_lines;
-    use signer_core::review::{Outcome, Review};
+    use signer_core::review::{bits_for, view, Outcome, Review};
     use signer_hal::{ButtonEvent, Buttons, Display, HalError};
     use signer_pi::buttons::GpioButtons;
     use signer_pi::display::{find_framebuffer, FbDisplay};
@@ -141,15 +140,16 @@ mod linux {
     fn run<B: Buttons>(
         display: &mut FbDisplay,
         buttons: &mut B,
-        value: &serde_json::Value,
+        text: &str,
         single_trial: bool,
     ) -> Result<(), HalError> {
         loop {
             let (cols, rows) = display.text_grid();
-            let mut review = Review::new(json_to_lines(value), cols, rows)
+            let mut bits = bits_for(text);
+            let mut review = Review::new(text, cols, rows, &mut bits)
                 .map_err(|e| HalError::Display(e.to_string()))?;
             let outcome = loop {
-                display.show_review(&review.view())?;
+                display.show_review(&view(&review))?;
                 match review.handle(buttons.wait_event()?) {
                     Outcome::Continue => {}
                     done => break done,
@@ -183,17 +183,14 @@ mod linux {
             .unwrap_or_else(|| fail("no fb_st7789v framebuffer; is dtoverlay=minipitft13 set?"));
         let mut display =
             FbDisplay::open(Path::new(SYSFS), &fb, cli.size).unwrap_or_else(|e| fail(e));
-        let value: serde_json::Value = match &cli.json {
-            Some(path) => std::fs::read(path)
-                .map_err(|e| e.to_string())
-                .and_then(|b| serde_json::from_slice(&b).map_err(|e| e.to_string()))
-                .unwrap_or_else(|e| fail(e)),
-            None => serde_json::from_str(SAMPLE).expect("sample is valid JSON"),
+        let text: String = match &cli.json {
+            Some(path) => std::fs::read_to_string(path).unwrap_or_else(|e| fail(e)),
+            None => SAMPLE.to_string(),
         };
         let result = match &cli.script {
             Some(path) => {
                 let mut script = Script::load(path, cli.step_ms).unwrap_or_else(|e| fail(e));
-                match run(&mut display, &mut script, &value, false) {
+                match run(&mut display, &mut script, &text, false) {
                     Err(HalError::Button(m)) if m == "script finished" => Ok(()),
                     other => other,
                 }
@@ -203,7 +200,7 @@ mod linux {
                     super::joystick_pin::trial(&cli.chip, &mut display).unwrap_or_else(|e| fail(e));
                 }
                 let mut buttons = GpioButtons::open(&cli.chip).unwrap_or_else(|e| fail(e));
-                run(&mut display, &mut buttons, &value, cli.panel_trial)
+                run(&mut display, &mut buttons, &text, cli.panel_trial)
             }
         };
         if let Err(e) = result {

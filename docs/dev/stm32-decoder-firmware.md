@@ -62,8 +62,9 @@ board.
 - **Memory.** The decoder needs no heap. The firmware keeps a 16 KiB
   first-fit heap (`embedded-alloc` `LlffHeap`) and its counting allocator
   only to show that: a known 10,000-byte block measures 10,000, every
-  transaction 0. The stack takes the rest of the 640 KiB (589,744 bytes),
-  with the stack limit register set so an overflow faults.
+  transaction 0. The stack takes the rest of the 640 KiB (467,744 bytes,
+  beside the review model's text buffer and entry state), with the stack
+  limit register set so an overflow faults.
 - **Report.** Over the debug probe's RTT channel: chip identity and clock,
   then per transaction its cost and its review line, printed exactly as
   the Pi path's review tool prints it.
@@ -118,6 +119,30 @@ committed files byte for byte; `largest-review-16383` from the decoder's
 tests (`cases::largest_review_tx`, a test checks the committed copy); the
 nesting inputs from `firmware/stm32-decoder/tools/nesting_limit_tx.rs` and
 the footprint measurement's inputs.
+
+## The review model on the board
+
+Since [issue 71](https://github.com/paolino/air-gap-signer/issues/71) the
+firmware also runs the review the signer shows (`crates/review-model`):
+each review the decoder accepts is written once more, into a 98,304-byte
+text buffer, and walked at 22 × 11 as the host walks it, with 18,432
+bytes of entry state; every screen goes into a digest, and the full
+walk's pages are printed when small. The stack left to the firmware is
+467,744 bytes (from 589,744), the buffers taking the difference.
+
+```sh
+# flash, run the walks (BOARD_TIMEOUT, default 2400 seconds), compare
+firmware/stm32-decoder/scripts/run-walks-on-board.sh <image> report.log
+firmware/stm32-decoder/scripts/compare-walks.sh report.log [inputs list]
+# the second image: the rest of the corpora
+STM32_DECODER_INPUTS=inputs-review-corpora.txt cargo build --locked --release
+```
+
+The report format, the two images and the results (same screens as the
+host on 640,709 presses, 0 allocations, stack at most 6,760 bytes,
+slowest press 170.9 ms at 64 MHz on the largest reviews) are in
+[Shared review model](shared-review-model.md#on-the-board). The
+decoder's own report and `compare-with-pi.sh` are unchanged.
 
 ## Measurements
 

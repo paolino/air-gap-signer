@@ -8,6 +8,8 @@ publish = false
 
 [dependencies]
 cardano-tx = { path = "../../interpreters/cardano-tx", default-features = false }
+review-model = { path = "../../crates/review-model", features = ["walk"] }
+blake2 = { version = "0.10", default-features = false }
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"
 cortex-m-semihosting = "0.5"

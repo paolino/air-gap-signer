@@ -9,6 +9,7 @@ members = [
     "crates/usb-pack",
     "crates/signer-link",
     "crates/signer-cli",
+    "crates/review-model",
     "interpreters/echo-hex",
     "interpreters/cardano-tx",
     "hardware/stm32-measurements/decoder-footprint/reference",
