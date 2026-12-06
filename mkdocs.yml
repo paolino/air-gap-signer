@@ -54,3 +54,4 @@ nav:
       - STM32 Decoder Footprint: dev/stm32-decoder-footprint.md
       - STM32 Decoder Firmware: dev/stm32-decoder-firmware.md
       - Streaming Decoder: dev/streaming-decoder.md
+      - Shared Review Model: dev/shared-review-model.md
