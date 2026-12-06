@@ -161,7 +161,14 @@ pub fn corpus_reviews() -> Vec<(String, String)> {
             let tx = std::fs::read(&f).unwrap();
             if let Ok(text) = cardano_tx::describe(&tx) {
                 if text.len() <= cardano_tx::REVIEW_MAX {
-                    reviews.push((f.display().to_string(), text));
+                    // Named from the repository's root, so the walks' seeds, and
+                    // so the presses, do not depend on where the checkout lies.
+                    let name = f
+                        .strip_prefix(repo())
+                        .expect("under the repository")
+                        .display()
+                        .to_string();
+                    reviews.push((name, text));
                 }
             }
         }

@@ -26,18 +26,18 @@ controls and PIN, 74 confirm and sign, 75 the USB link.
 
 | | Measured | How |
 |---|---|---|
-| Same pixels as the Pi | every distinct screen of the board's walks over the 243 reviewed corpus inputs at 21 × 11 (642,374 presses, 165,651 distinct screens) and a sheet of every glyph in every colour: the kit's `draw_band` equals the Pi's `draw_review`, all 57,600 pixels, in bands of 24, 1, 7 and 240 rows | host test, release, about 27 s; seen failing against a band drawing that draws nothing, a glyph moved one pixel, a colour off by one, a stripe one pixel narrow, a band that drops its last row |
+| Same pixels as the Pi | every distinct screen of the board's walks over the 243 reviewed corpus inputs at 21 × 11 (641,038 presses, 165,973 distinct screens) and a sheet of every glyph in every colour: the kit's `draw_band` equals the Pi's `draw_review`, all 57,600 pixels, in bands of 24, 1, 7 and 240 rows | host test, release, about 27 s; seen failing against a band drawing that draws nothing, a glyph moved one pixel, a colour off by one, a stripe one pixel narrow, a band that drops its last row |
 | The Pi's grid | 21 × 11, from the Pi's own font code (the model's documents had said 22 × 11); the model's equivalence test now also runs 21 × 11: 731,965 presses there, every screen equal | host tests |
 | What reached the controller | 38,038 screens drawn on the board and read back from the controller's memory through its own full window, 0 mismatches, every digest equal to the host's drawing: 22,043 on the first image (`inputs.txt`), 15,995 on the second (`inputs-review-corpora.txt`) | board runs 8, 9 and 10, `compare-draws.sh`; seen failing on a copy with one digest character changed, one with a mismatch, one with a crossing |
 | Read-back instrument | every RGB 565 value written and read back equal, at the read timing and at twice its data phase; one changed pixel found where it was changed; a band left out found in exactly its 5,760 pixels | `CONTROL` lines, every run |
 | Page changes | every page written as the refresh passes row 239: 0 crossings on all 22,043 pages of the first image, smallest margin 78 lines; the second image, run before the counter fix below (run 9), crossed on 7 of its 202 inputs; its run with the fix has not been made (the board's host went offline). A page started at the tearing signal's rise, or 3 ms into the shown rows, crosses (the check can fail) | line counter after each band; `CONTROL` lines |
 | The line counter | its readings disagree now and then (2,496 times in the first image's 22,043 pages, pairs such as 192 then 224, 221 then 216): a reading taken while the counter changes. A reading counts only when two consecutive readings agree within a line. | [Stray counter readings](#stray-counter-readings) |
 | On the glass | the operator, on the cycling demo: "Perfect": the header along the top edge, reading left to right; pages change without a seam; black background | the operator's look, 2026-12-06 |
-| Time to draw a page | 5.2 ms on average for a mainnet transaction (1,309,819 cycles: the model's screen, the ten bands rendered and written), up to 20.7 ms (5,176,405 cycles) on the largest built reviews, where the model's screen itself is costly | `DRAW` lines, 250 MHz |
+| Time to draw a page | the 201 committed mainnet transactions (board run 9, 15,721 pages): 5.58 ms on average (1,395,042 cycles: the model's screen, the ten bands rendered and written), each transaction's average between 5.25 and 7.06 ms, the slowest page 8.44 ms (2,110,636 cycles); up to 20.7 ms (5,176,405 cycles, run 10) on the largest built reviews, where the model's screen itself is costly | `DRAW` lines, 250 MHz |
 | Latency of a press | at most 47.7 ms (11,917,507 cycles): the press, the wait for the refresh to pass row 239 (up to one frame, 16.5 ms) and the drawing, against the 100 ms target | `DRAW` lines |
 | Slowest press of the walks | 43.8 ms (10,943,208 cycles; issue 71: 170.9 ms, 10,937,651 cycles, at 64 MHz) | `WALK` lines |
 | Memory added | in RAM, the band 11,520 B and the kept screen 604 B, both static; no heap, 0 allocations; stack at most 6,104 B while drawing and checking; code 141,976 B in all (120,508 B before, with the model's walks), glyph coverage 10,743 B, their placement 582 B, the colour tables 2,048 B | `LAYOUT`, `DRAW` lines, `llvm-size` |
-| Clock | 250 MHz: 10⁹ cycles between two report lines took 3.94 to 3.96 s by the host's time stamps | `SPIN` lines |
+| Clock | 250 MHz: 10⁹ cycles between two report lines took 3.94 to 4.01 s by the host's time stamps over runs 6 to 10 | `SPIN` lines |
 
 ### Stray counter readings
 
@@ -89,7 +89,7 @@ board's identification read is checked at start-up.
 | Addresses | command at `0x6000_0000`, data at `0x6000_0002` (FMC address line A0 is the controller's data/command line) | ST board support `LCD_REGISTER_ADDR`, `LCD_DATA_ADDR` |
 | Data lines D0–D15 | PD14, PD15, PD0, PD1, PE7–PE15, PD8, PD9, PD10, alternate function 12 | UM3143 table 26; ST board support |
 | Control lines | chip select PC7 (alternate function 9), read PD4, write PD5, data/command PF0 (alternate function 12) | same |
-| Other lines | reset PH13 (low 1 ms, then 120 ms), panel power PC6 (low turns it on), backlight PI3 (high turns it on), tearing signal PD3 (not used) | UM3143 tables 26 and 27; ST board support `ST7789H2_PowerUp` |
+| Other lines | reset PH13 (low 1 ms, then 120 ms), panel power PC6 (low turns it on), backlight PI3 (high turns it on), tearing signal PD3 (an input: see [Orientation](#orientation-and-page-changes-without-tearing)) | UM3143 tables 26 and 27; ST board support `ST7789H2_PowerUp` |
 
 **Initialisation**, ST's sequence (`ST7789H2_Init`, then `DisplayOn`):
 sleep in, software reset and 200 ms, sleep out and 120 ms; memory access
@@ -141,14 +141,14 @@ the `FMC_BTRx` description):
 | address setup | 15 | 4 |
 | address hold | 15 | 2 |
 | data | 90 | 7 |
-| data hold | 0 | 3 (field value 2) |
+| data hold | 3 | 3 (field value 2) |
 | turnaround | 16 (field value 15) | 1 (field value 0) |
-| **one transfer** | **136 cycles, 544 ns** | **17 cycles, 68 ns** |
+| **one transfer** | **139 cycles, 556 ns** | **17 cycles, 68 ns** |
 
 So: read strobe low 360 ns (≥ 355); high between two reads at least
-16 + 15 + 15 = 46 cycles, 184 ns (≥ 90); chip select low to read strobe
+3 + 16 + 15 + 15 = 49 cycles, 196 ns (≥ 90); chip select low to read strobe
 rising 480 ns (≥ 355, measured that way in the datasheet's figure 1);
-read cycle 544 ns (≥ 450). Write strobe low 28 ns, high 40 ns, cycle
+read cycle 556 ns (≥ 450); chip select and address held 12 ns after the strobe rises. Write strobe low 28 ns, high 40 ns, cycle
 68 ns, data and address held 12 ns. **After the last read** of a
 read-back the driver spins 64 cycles (256 ns, against 80 ns) before its
 next write, so the controller has released the data lines whatever the
@@ -319,12 +319,12 @@ could differ from the Pi's without notice).
 **Changes outside the new crate and the firmware**, to approve:
 
 - `crates/signer-pi/src/display.rs`: `show_review`'s drawing moved
-  unchanged into a public `draw_review(&mut Frame, &TextFont, &View)`
+  unchanged into a public `draw_review(&mut Frame, &TextFont, &ReviewColours, &View)`
   that `show_review` calls before writing the frame out, so a test can
   draw a page without a framebuffer device; nothing on the Pi's screen
   changes. Its comment on `open` now says 21 columns (done).
-- `crates/signer-pi/src/bin/signer-pi.rs`: the `--size` help says "18
-  gives 22 characters per row"; it gives 21.
+- `crates/signer-pi/src/bin/signer-pi.rs` and `bin/demo.rs`: the `--size`
+  help said "18 gives 22 characters per row"; it gives 21 (done).
 - `crates/review-model/examples/walk_report.rs`: 21 × 11 added to its
   grids, for the board comparison.
 - root `Cargo.toml` and `Cargo.lock`: the new workspace member; `fontdue`
@@ -440,7 +440,7 @@ What to check:
 - bright, sharp text, the contrast of the Pi's screen.
 
 **Which screens the board draws.** Reading a page back takes 86,401 reads
-of 544 ns, 47 ms; filling and drawing about 8 ms more; digesting the
+of 556 ns, 48 ms; filling and drawing about 8 ms more; digesting the
 115,200 bytes read about 9 ms. So the board cannot draw and check all
 640,672 screens of the walks at 21 × 11 (about 10 hours). Counted on the
 host at 21 × 11: the full walks (every row, page and group of every
@@ -479,7 +479,7 @@ sequenceDiagram
     loop every two seconds, for ever
         Fw->>Model: the next press of the full walk
         Model->>Fw: view(&mut Page)
-        Fw->>Lcd: from the next blanking, ten bands
+        Fw->>Lcd: once the refresh passes row 239, ten bands
     end
 ```
 
@@ -576,9 +576,12 @@ starts, it next reaches band `k` (rows `24k` to `24k + 23`) after `d =
 (24k − row0) mod total_lines` lines, or at once if `row0` is inside the
 band. After band `k` is written the firmware reads the row again: `passed
 = (row − row0) mod total_lines` lines have gone by, counted only within
-three quarters of a frame's cycles of the start (12.4 ms, against a
-slowest page of 7.93 ms), so no lap of the counter can alias; past that
-it is a crossing. Band `k` is tear-free if `passed < d`, with a margin of
+three quarters of a frame's cycles of the start (12.4 ms), so no lap of
+the counter can alias; past that it is a crossing. The guard times the
+bands only, from the start of the write: the model's screen is computed
+before it (a whole page, screen included, took at most 7.93 ms on the
+smoke run and 8.44 ms on the mainnet transactions; the 20.7 ms of the
+largest built reviews is their screen, outside the guard). Band `k` is tear-free if `passed < d`, with a margin of
 `d − passed` lines. From row 240, band 0 has `d` = 94 lines against about
 12 passed.
 

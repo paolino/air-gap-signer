@@ -75,7 +75,7 @@ pub type Band = [u16; review_display::WIDTH * review_display::BAND_ROWS];
 /// How a page's write met the panel's refresh.
 #[derive(Debug, Clone, Copy, Default)]
 pub struct Tear {
-    /// Bands the refresh reached before they were written, or written more
+    /// Bands the refresh reached before they were written, or written
     /// more than three quarters of a frame after the start (where the line
     /// count could alias).
     pub crossings: u32,
@@ -92,7 +92,7 @@ pub struct Tear {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Start {
     /// As the refresh passes the last shown row, 239: the product's way;
-    /// it reaches row 0 again about 82 lines (4 ms) later.
+    /// it reaches row 0 again 94 lines (4.65 ms) later.
     PastShownRows,
     /// As the tearing signal rises, 2 lines before row 0: a control that
     /// must cross the refresh in band 0.

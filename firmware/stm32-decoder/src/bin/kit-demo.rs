@@ -2,8 +2,9 @@
 //! drawn as the Pi draws it, walking itself until the buttons of issue 73
 //! exist: the full walk of `review_model::walk` (every row, page and
 //! group, accepting and undoing), one press every two seconds, over and
-//! over. Each page is written from the start of vertical blanking, and its
-//! meeting with the panel's refresh reported over the debug channel. The
+//! over. Each page is written as the panel's refresh passes the last shown
+//! row, 239, and its margin ahead of the refresh reported over the debug
+//! channel. The
 //! transaction is compiled in and chosen when building (`STM32_KIT_DEMO`,
 //! `just stm32-kit-demo <name>`).
 
