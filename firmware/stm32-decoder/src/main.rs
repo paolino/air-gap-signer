@@ -552,6 +552,7 @@ impl Observer for DrawWalk<'_> {
 
 /// Draw and check the screens of `text`'s full walk, and report them.
 fn draw_walk(name: &str, text: &str, bits: &mut [u8], band: &mut Band, refresh: &lcd::Refresh) {
+    lcd::reset_glitches();
     let mut d = DrawWalk {
         band,
         refresh,
@@ -597,7 +598,7 @@ fn draw_walk(name: &str, text: &str, bits: &mut [u8], band: &mut Band, refresh: 
         rtt_target::rprint!("{:02x}", b);
     }
     rtt_target::rprint!(
-        " mismatches={} dropped={} slowest_draw_cycles={} mean_draw_cycles={} slowest_press_and_draw_cycles={} tear_crossings={} tear_min_margin_rows={} slowest_wait_cycles={} no_signal={} stack_bytes={} allocations={}",
+        " mismatches={} dropped={} slowest_draw_cycles={} mean_draw_cycles={} slowest_press_and_draw_cycles={} tear_crossings={} tear_min_margin_rows={} slowest_wait_cycles={} no_signal={} counter_glitches={} first_glitch={}/{} stack_bytes={} allocations={}",
         d.mismatches,
         d.dropped,
         d.slowest_draw,
@@ -607,6 +608,9 @@ fn draw_walk(name: &str, text: &str, bits: &mut [u8], band: &mut Band, refresh: 
         d.tear_min_margin,
         d.slowest_wait,
         d.no_signal,
+        lcd::GLITCHES.load(core::sync::atomic::Ordering::Relaxed),
+        lcd::FIRST_GLITCH.load(core::sync::atomic::Ordering::Relaxed) >> 16,
+        lcd::FIRST_GLITCH.load(core::sync::atomic::Ordering::Relaxed) & 0xffff,
         c.stack,
         c.allocations
     );

@@ -52,14 +52,15 @@ impl Observer for Show<'_> {
         let tear = draw_page(&self.page, self.band, None, self.refresh);
         self.pages += 1;
         rprintln!(
-            "PAGE {} {:?} {:?} tear_crossings={} tear_min_margin_rows={} wait_cycles={} no_signal={}",
+            "PAGE {} {:?} {:?} tear_crossings={} tear_min_margin_rows={} wait_cycles={} no_signal={} counter_glitches={}",
             self.pages,
             step,
             outcome,
             tear.crossings,
             tear.min_margin,
             tear.waited,
-            tear.no_signal
+            tear.no_signal,
+            lcd::GLITCHES.load(core::sync::atomic::Ordering::Relaxed)
         );
         spin(2 * clock::HZ);
     }

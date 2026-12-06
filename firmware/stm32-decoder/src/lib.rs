@@ -151,7 +151,7 @@ pub fn draw_page_from(
     }
     let t0 = DWT::cycle_count();
     let total = i32::from(refresh.total_lines);
-    let row0 = i32::from(refresh.row(lcd::scan_line()));
+    let row0 = i32::from(refresh.row(lcd::scan_line_agreed()));
     for (k, y0) in (0..HEIGHT).step_by(BAND_ROWS).enumerate() {
         let rows = BAND_ROWS.min(HEIGHT - y0);
         let b = &mut band[..rows * WIDTH];
@@ -159,7 +159,7 @@ pub fn draw_page_from(
         if Some(k) != skip {
             lcd::write_rows(y0, b);
         }
-        let row = i32::from(refresh.row(lcd::scan_line()));
+        let row = i32::from(refresh.row(lcd::scan_line_agreed()));
         // Within three quarters of a frame no lap of the counter can alias,
         // and the slowest page measured (7.93 ms) stays well inside.
         let same_frame = DWT::cycle_count().wrapping_sub(t0) < refresh.frame_cycles / 4 * 3;

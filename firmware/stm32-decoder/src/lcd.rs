@@ -8,6 +8,7 @@
 //! pixels are is `review_display`'s.
 
 use crate::{delay_ms, modify32, read32, spin, write32};
+use core::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 /// Commands at A0 low, data at A0 high (`HADDR[1]` drives A0 on a 16-bit
 /// bank).
@@ -360,6 +361,35 @@ pub fn scan_line() -> u16 {
     u16::from_be_bytes([hi, lo])
 }
 
+/// Line counter readings that disagreed with the next reading by more
+/// than a line, since [`reset_glitches`]; and the first such pair, packed
+/// as `first << 16 | next`.
+pub static GLITCHES: AtomicU32 = AtomicU32::new(0);
+pub static FIRST_GLITCH: AtomicU32 = AtomicU32::new(0);
+
+pub fn reset_glitches() {
+    GLITCHES.store(0, Relaxed);
+    FIRST_GLITCH.store(0, Relaxed);
+}
+
+/// The line counter, read until two consecutive readings agree within a
+/// line (or the second follows the first through the wrap to 0), at most
+/// five readings; every disagreement counted in [`GLITCHES`].
+pub fn scan_line_agreed() -> u16 {
+    let mut a = scan_line();
+    for _ in 0..4 {
+        let b = scan_line();
+        if b.wrapping_sub(a) <= 1 || (b <= 1 && a >= 300) {
+            return b;
+        }
+        if GLITCHES.fetch_add(1, Relaxed) == 0 {
+            FIRST_GLITCH.store(u32::from(a) << 16 | u32::from(b), Relaxed);
+        }
+        a = b;
+    }
+    a
+}
+
 /// The panel's refresh, measured at start-up from the hardware (the line
 /// counter wraps through 0 inside blanking, at vertical sync).
 #[derive(Debug, Clone, Copy)]
@@ -394,7 +424,7 @@ pub fn wait_past_shown_rows(refresh: &Refresh) -> Option<u32> {
     let start = DWT::cycle_count();
     let mut below = false;
     loop {
-        let shown = refresh.row(scan_line()) < 240;
+        let shown = refresh.row(scan_line_agreed()) < 240;
         if shown {
             below = true;
         } else if below {
@@ -421,17 +451,17 @@ pub fn calibrate() -> Result<Refresh, &'static str> {
         return Err("the tearing signal did not rise");
     }
     let rise = DWT::cycle_count();
-    let te_rise = scan_line();
+    let te_rise = scan_line_agreed();
     let mut largest = te_rise;
     while blanking() {
-        largest = largest.max(scan_line());
+        largest = largest.max(scan_line_agreed());
         if DWT::cycle_count().wrapping_sub(rise) > TWO_FRAMES {
             return Err("the tearing signal did not fall");
         }
     }
-    let te_fall = scan_line();
+    let te_fall = scan_line_agreed();
     while !blanking() {
-        largest = largest.max(scan_line());
+        largest = largest.max(scan_line_agreed());
         if DWT::cycle_count().wrapping_sub(rise) > TWO_FRAMES {
             return Err("the tearing signal did not rise again");
         }
