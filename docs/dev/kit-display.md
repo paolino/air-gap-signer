@@ -562,6 +562,35 @@ written from a rise must report 0 crossings; the same page written late,
 3 ms after the signal falls (the refresh then about 60 rows down the
 active area), must report crossings.
 
+**Measured on the board, and corrected: start after row 239, not at the
+rise.** The first run of this check (smoke run 5, order `0x00`) measured
+`te_rise` = 333, `te_fall` = 1, 334 lines, a frame of 4,133,268 cycles
+(16.5 ms): the signal is high for **2 lines**, about 0.1 ms, not the 25 or
+so the porch settings suggested, so band 0 (about 0.6 ms) could never be
+written before row 0's refresh, and every page crossed in band 0 (margin
+0), while the pixels were all right. The check did its job. What gives
+room is the rest of the controller's 320 gate lines: memory rows 240 to
+319 are scanned but not shown on this 240-row panel. Once the refresh has
+passed row 239, it needs 80 more rows and the blanking, 82 lines, about
+4 ms, before it reaches row 0 again; a page's write needs about 0.6 ms a
+band against 1.18 ms for the refresh to cover 24 rows.
+
+So **a page's write starts when the refresh passes row 239**: the firmware
+reads the counter until the refresh's row, `row = (line − te_fall) mod
+total_lines`, goes from below 240 to 240 or more (the tearing signal
+still calibrates `te_fall` and `total_lines`, and still proves the
+counter alive). After band `k` it reads `row` again; the refresh has
+**wrapped** to the next frame if `row` is below the row it started at.
+Band `k` is tear-free if the refresh has not wrapped (margin
+`total_lines − row + 24k` lines), or has wrapped and is still above the
+band's first row, `row < 24k` (margin `24k − row`); and only within half
+a frame's cycles of the start, so no lap can alias. A page written from
+the rise, as before, crosses in band 0; the late page (3 ms after the
+fall, the refresh near row 60) crosses from band 0 to 2 at least; both
+stay as controls, the first renamed `at-rise` and expected to cross,
+`compare-draws.sh` requiring crossings on both and none on the pages of
+the walks and the in-order control `after-row-239`.
+
 **What else changes**: the expected `0x0B` is `0x00`; reading back keeps
 its own full window `0..239 × 0..239`, now in the same order as the
 writes, and the host rendering and digests are unchanged (the image's
