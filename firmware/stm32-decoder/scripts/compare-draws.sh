@@ -71,6 +71,6 @@ screens=$(grep -oE ' screens=[0-9]+' "$tmp/board-draws" | cut -d= -f2 | awk '{s 
 most() { grep -oE "$1=[0-9]+" "$tmp/report" | cut -d= -f2 | sort -n | tail -1; }
 draw=$(most slowest_draw_cycles)
 press=$(most slowest_press_and_draw_cycles)
-margin=$(grep -oE 'tear_min_margin_rows=-?[0-9]+' "$tmp/report" | cut -d= -f2 | sort -n | head -1)
+margin=$(grep -E '^DRAW ' "$tmp/report" | grep -oE 'tear_min_margin_rows=-?[0-9]+' | cut -d= -f2 | sort -n | head -1)
 stack=$(grep -E '^DRAW ' "$tmp/report" | grep -oE 'stack_bytes=[0-9]+' | cut -d= -f2 | sort -n | tail -1)
 echo "IDENTICAL: $draws inputs, $screens screens read back from the controller equal to the host's drawing; slowest page drawn $draw cycles; slowest press with its drawing $press cycles; no page torn, smallest margin $margin rows; deepest stack $stack bytes"
