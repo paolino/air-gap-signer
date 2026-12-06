@@ -305,33 +305,61 @@ pub fn oracle_event(event: review_model::ButtonEvent) -> oracle::review::ButtonE
     }
 }
 
-/// Run every scenario on `text` at every grid, comparing with the oracle;
-/// the steps compared.
-pub fn compare_everywhere(name: &str, text: &str) -> (u64, u32) {
-    let mut steps = 0;
-    let mut stopped = 0;
+/// Run every scenario on `text` at `cols` x `rows`, comparing with the
+/// oracle; the steps compared, and whether the random walk stopped at a
+/// nested undo.
+pub fn compare(name: &str, text: &str, cols: usize, rows: usize) -> (u64, bool) {
     let mut bits = vec![0u8; review_model::state_bytes(text.len())];
-    for (cols, rows) in GRIDS {
-        let mut compare = Compare::new(name, text, cols, rows);
-        let tally = review_model::walk::every_scenario(
-            text,
-            cols,
-            rows,
-            &mut bits,
-            seed(name),
-            1_000,
-            &mut compare,
-        )
-        .unwrap_or_else(|e| panic!("{name} at {cols}x{rows}: refused: {e}"));
-        assert_eq!(
-            tally.steps, compare.steps,
-            "{name}: every step was observed"
-        );
-        assert!(tally.steps > 0, "{name}: the walk did nothing");
-        steps += tally.steps;
-        stopped += u32::from(tally.random_stopped);
-    }
-    (steps, stopped)
+    let mut compare = Compare::new(name, text, cols, rows);
+    let tally = review_model::walk::every_scenario(
+        text,
+        cols,
+        rows,
+        &mut bits,
+        seed(name),
+        1_000,
+        &mut compare,
+    )
+    .unwrap_or_else(|e| panic!("{name} at {cols}x{rows}: refused: {e}"));
+    assert_eq!(
+        tally.steps, compare.steps,
+        "{name}: every step was observed"
+    );
+    assert!(tally.steps > 0, "{name}: the walk did nothing");
+    (tally.steps, tally.random_stopped)
+}
+
+/// [`compare`] every `(name, text)` at every grid, spread over the cores;
+/// the steps compared, and the random walks stopped at a nested undo.
+pub fn compare_all(texts: &[(String, String)]) -> (u64, u32) {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let work: Vec<_> = texts
+        .iter()
+        .flat_map(|(n, t)| GRIDS.iter().map(move |&(c, r)| (n, t, c, r)))
+        .collect();
+    let next = AtomicUsize::new(0);
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get());
+    std::thread::scope(|s| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                s.spawn(|| {
+                    let (mut steps, mut stopped) = (0, 0);
+                    while let Some(&(name, text, cols, rows)) =
+                        work.get(next.fetch_add(1, Ordering::Relaxed))
+                    {
+                        let (s, k) = compare(name, text, cols, rows);
+                        steps += s;
+                        stopped += u32::from(k);
+                    }
+                    (steps, stopped)
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|w| w.join().expect("a comparison failed"))
+            .fold((0, 0), |(a, b), (c, d)| (a + c, b + d))
+    })
 }
 
 /// A seed fixed per input.

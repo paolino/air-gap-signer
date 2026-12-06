@@ -7,7 +7,7 @@
 mod common;
 mod oracle;
 
-use common::{compare_everywhere, corpus_reviews, GRIDS};
+use common::{compare_all, corpus_reviews, GRIDS};
 
 #[test]
 #[cfg_attr(
@@ -17,13 +17,7 @@ use common::{compare_everywhere, corpus_reviews, GRIDS};
 fn every_corpus_review_shows_the_screens_it_showed_before() {
     let (reviews, refused) = corpus_reviews();
     assert!(reviews.len() >= 240, "only {} reviews", reviews.len());
-    let mut steps = 0;
-    let mut stopped = 0;
-    for (name, text) in &reviews {
-        let (s, k) = compare_everywhere(name, text);
-        steps += s;
-        stopped += k;
-    }
+    let (steps, stopped) = compare_all(&reviews);
     println!(
         "{} reviews ({refused} inputs refused by the decoder), {} grids, {steps} steps compared, \
          {stopped} random walks stopped at a nested undo",
@@ -139,12 +133,19 @@ fn synthetic(cols: usize) -> Vec<(String, String)> {
 }
 
 #[test]
+#[cfg_attr(
+    debug_assertions,
+    ignore = "slow in debug: run in release (`just test-review-model`)"
+)]
 fn every_synthetic_shape_shows_the_screens_it_showed_before() {
-    let mut steps = 0;
-    for (cols, _) in GRIDS {
-        for (name, text) in synthetic(cols) {
-            steps += compare_everywhere(&format!("{name} (built for {cols} columns)"), &text).0;
-        }
-    }
+    let texts: Vec<_> = GRIDS
+        .iter()
+        .flat_map(|&(cols, _)| {
+            synthetic(cols)
+                .into_iter()
+                .map(move |(name, text)| (format!("{name} (built for {cols} columns)"), text))
+        })
+        .collect();
+    let (steps, _) = compare_all(&texts);
     println!("{steps} steps compared on the synthetic corpus");
 }

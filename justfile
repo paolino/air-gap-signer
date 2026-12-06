@@ -40,6 +40,10 @@ stm32-decoder-on-board report="stm32-decoder-report.log": build-stm32-decoder bu
 test: build-wasm
     cargo test --workspace --exclude echo-hex
 
+# The review model against the review the Pi showed before, on every corpus input (release: levels of 4,029 rows)
+test-review-model:
+    cargo test --release -p review-model
+
 # Format code
 format:
     cargo fmt --all
@@ -87,7 +91,7 @@ lean:
     fi
 
 # Full CI pipeline
-ci: format-check lint build build-wasm build-pi build-panel-input build-stm32-decoder test lean gerbers schematic
+ci: format-check lint build build-wasm build-pi build-panel-input build-stm32-decoder test test-review-model lean gerbers schematic
 
 # Build documentation
 build-docs:

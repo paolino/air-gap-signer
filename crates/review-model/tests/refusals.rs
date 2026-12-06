@@ -22,7 +22,29 @@ fn model_refuses(text: &str) -> bool {
 fn should_refuse(text: &str) -> bool {
     match serde_json::from_str::<serde_json::Value>(text) {
         Ok(_) => false,
-        Err(e) => !e.to_string().starts_with("number out of range"),
+        // `serde_json` stops at the number: ask again with a number in
+        // range in its place, to learn whether the rest is well formed.
+        Err(e) if e.to_string().starts_with("number out of range") => {
+            let line_start: usize = text
+                .split_inclusive('\n')
+                .take(e.line() - 1)
+                .map(str::len)
+                .sum();
+            let at = line_start + e.column() - 1;
+            let number =
+                |b: u8| b.is_ascii_digit() || matches!(b, b'e' | b'E' | b'+' | b'-' | b'.');
+            let bytes = text.as_bytes();
+            let mut start = at.min(bytes.len() - 1);
+            while start > 0 && number(bytes[start - 1]) {
+                start -= 1;
+            }
+            let mut end = start;
+            while end < bytes.len() && number(bytes[end]) {
+                end += 1;
+            }
+            should_refuse(&format!("{}0{}", &text[..start], &text[end..]))
+        }
+        Err(_) => true,
     }
 }
 
