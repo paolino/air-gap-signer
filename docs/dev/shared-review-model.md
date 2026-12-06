@@ -214,8 +214,8 @@ Common start, the same on both:
    | #5 on `x` (undo) | `o›h 1 left`; `a [p w]`, `x [p]`, `y [w]` | `o›h 1 waived`; `a [w]`, `x [w]`, `y [w]` |
    | Back, #5 on `h` (undo) | `REVIEW 1 left`; `h [p]` | `REVIEW 2 left`; `h [p]` |
    | Open `h` | `o›h 1 left`; `a [p]`, `x`, `y [p]` | `o›h 2 left`; `a [p]`, `x [p]`, `y [p]` |
-   | read `y` in full, Back to the root | `REVIEW done` | `REVIEW 1 left` |
-   | #5 | approves | nothing: `x` is still to read |
+   | read `y` in full (Open, page to its end, Back) | `o›h done` | `o›h 1 left`; `x [p]` |
+   | #5 on `y` | `Confirmed` | nothing (`Continue`): `x` is still to read |
 
 2. **Outer first: undo `h`, then `x`.** Today undoing `h` clears the
    waived mark of everything under it, `x` included, while `x` is still
