@@ -805,7 +805,7 @@ fn main() -> ! {
 
     let status = lcd::init();
     rprintln!(
-        "LCD id=0x{:02x} power=0x{:02x} access=0x{:02x} format=0x{:02x} image=0x{:02x} expected_id=0x85 expected_power=0x9c expected_access=0x60 expected_format=0x55 expected_image=0x20",
+        "LCD id=0x{:02x} power=0x{:02x} access=0x{:02x} format=0x{:02x} image=0x{:02x} expected_id=0x85 expected_power=0x9c expected_access=0x60 expected_format=0x05 expected_image=0x20",
         status.id, status.power, status.access, status.format, status.image
     );
     if status != lcd::Status::EXPECTED {

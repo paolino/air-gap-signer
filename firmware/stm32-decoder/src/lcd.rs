@@ -55,7 +55,9 @@ pub struct Status {
     pub power: u8,
     /// `0x0B`: the memory access order sent, `0x60`.
     pub access: u8,
-    /// `0x0C`: 16 bits per pixel, `0x55`.
+    /// `0x0C`: 16 bits per pixel on the bus, `0x05`: the controller reads
+    /// the unused RGB interface's bits as 0 although `0x55` was written
+    /// (measured on the board).
     pub format: u8,
     /// `0x0D`: inversion on, no scrolling, gamma curve 1: `0x20`.
     pub image: u8,
@@ -66,7 +68,7 @@ impl Status {
         id: 0x85,
         power: 0x9c,
         access: 0x60,
-        format: 0x55,
+        format: 0x05,
         image: 0x20,
     };
 }
