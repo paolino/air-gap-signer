@@ -2,18 +2,17 @@
 //! inputs list (`firmware/stm32-decoder/inputs.txt` format), the screens
 //! the board draws and reads back (the first `BOARD_SCREENS` of the full
 //! walk, at 21 x 11), drawn by `draw_band` in the kit's 24-row bands, and
-//! the BLAKE2b-256 digest of their pixels, as the board prints it.
+//! the BLAKE2s-256 digest of their pixels, as the board prints it.
 //!
 //!   cargo run --release -p review-display --example draw_report -- <list> [repository root]
 
-use blake2::digest::consts::U32;
-use blake2::{Blake2b, Digest};
+use blake2::{Blake2s256, Digest};
 use review_display::{draw_band, Page, BAND_ROWS, BOARD_SCREENS, COLS, HEIGHT, ROWS, WIDTH};
 use review_model::walk::{every_scenario, Observer, Only, Scenario, Step};
 use review_model::{Outcome, Review, UnreadPage};
 
 struct Screens {
-    hasher: Blake2b<U32>,
+    hasher: Blake2s256,
     screens: usize,
 }
 
@@ -69,7 +68,7 @@ fn main() {
         };
         let mut bits = vec![0u8; review_model::state_bytes(text.len())];
         let mut s = Screens {
-            hasher: Blake2b::new(),
+            hasher: Blake2s256::new(),
             screens: 0,
         };
         every_scenario(

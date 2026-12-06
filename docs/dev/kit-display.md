@@ -337,7 +337,7 @@ flowchart TB
    bands' write windows, reads the 57,600 pixels back, compares each with
    `draw_band`'s pixel (18 to 16 bits as above) and counts mismatches,
    printing the first one's position and both values; and it digests the
-   pixels read back (BLAKE2b-256, per input). A band never written, or
+   pixels read back (BLAKE2s-256, per input). A band never written, or
    written to the wrong rows, leaves blue where the page has none. The
    host prints the digest of the same screens drawn by `draw_band` in the
    same 24-row bands (`cargo run -p review-display --example draw_report`),

@@ -71,7 +71,7 @@
 extern crate alloc;
 
 use blake2::digest::consts::U32;
-use blake2::{Blake2b, Digest};
+use blake2::{Blake2b, Blake2s256, Digest};
 use cardano_tx::{Checked, Full, Refusal, Sink, Workspace, MAX_TX_BYTES, REVIEW_MAX};
 use core::alloc::{GlobalAlloc, Layout};
 use core::mem::MaybeUninit;
@@ -462,7 +462,7 @@ fn controls(
 struct DrawWalk<'b> {
     band: &'b mut Band,
     page: Page,
-    hasher: Blake2b<U32>,
+    hasher: Blake2s256,
     scenario: Option<Scenario>,
     screens: usize,
     mismatches: u64,
@@ -523,7 +523,7 @@ fn draw_walk(name: &str, text: &str, bits: &mut [u8], band: &mut Band) {
     let mut d = DrawWalk {
         band,
         page: Page::new(),
-        hasher: Blake2b::new(),
+        hasher: Blake2s256::new(),
         scenario: None,
         screens: 0,
         mismatches: 0,

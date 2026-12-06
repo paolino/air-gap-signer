@@ -80,7 +80,8 @@ pub fn draw_page(page: &review_display::Page, band: &mut Band, skip: Option<usiz
         let rows = BAND_ROWS.min(HEIGHT - y0);
         let b = &mut band[..rows * WIDTH];
         draw_band(page, y0, b);
-        // Not drawn yet: the board check must fail first.
-        let _ = (k, skip, b);
+        if Some(k) != skip {
+            lcd::write_rows(y0, b);
+        }
     }
 }
