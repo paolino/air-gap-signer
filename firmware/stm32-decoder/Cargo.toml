@@ -10,6 +10,7 @@ publish = false
 cardano-tx = { path = "../../interpreters/cardano-tx", default-features = false }
 review-model = { path = "../../crates/review-model", features = ["walk"] }
 review-display = { path = "../../crates/review-display" }
+panel-input = { path = "../../crates/panel-input", features = ["replay"] }
 blake2 = { version = "0.10", default-features = false }
 cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
 cortex-m-rt = "0.7"

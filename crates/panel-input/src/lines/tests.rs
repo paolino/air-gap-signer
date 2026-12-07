@@ -173,3 +173,14 @@ fn a_wait_past_the_end_still_gets_the_changes_recorded_before_it() {
     assert!(s.pressed(UP).unwrap());
     assert_eq!(s.edge_within(ms(500)), Err(Ended));
 }
+
+#[test]
+fn changes_taken_leave_nothing_behind() {
+    let mut s = Source::new(Known::new(&[(10, U), (20, 0), (900, R)], 1000), 0, 0);
+    s.advance(ms(30));
+    assert!(s.pressed(UP).is_ok());
+    assert_eq!(s.residue(), 3);
+    s.skip_to_now().unwrap();
+    s.clear();
+    assert_eq!(s.residue(), 1);
+}

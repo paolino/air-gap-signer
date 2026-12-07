@@ -4,7 +4,9 @@
 #![no_std]
 
 pub mod clock;
+pub mod controls;
 pub mod lcd;
+pub mod panel;
 pub mod stack;
 
 /// Write a 32-bit peripheral register.

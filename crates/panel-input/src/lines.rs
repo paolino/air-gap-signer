@@ -208,6 +208,11 @@ impl<C: Changes> Source<C> {
         Ok(self.taken)
     }
 
+    /// Slots holding anything: changes still to come, or residue.
+    pub fn residue(&self) -> usize {
+        self.held.iter().filter(|c| **c != Change::default()).count()
+    }
+
     /// Zero every slot that holds no change still to come: after a PIN
     /// entry, nothing of its moves stays in memory.
     pub fn clear(&mut self) {
