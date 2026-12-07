@@ -276,15 +276,18 @@ pub fn residue() -> (usize, usize) {
     })
 }
 
-/// Zero the queue and the trace copy, and forget the last move: after a
-/// PIN entry.
+/// After a PIN entry: zero every queue slot that holds no change still to
+/// come (taking a change already zeroes its slot), and forget the last
+/// move. Changes not yet taken stay: they belong to what comes next, and
+/// the clock runs on.
 pub fn clear() {
     free(|cs| {
         let mut s = SAMPLER.borrow(cs).borrow_mut();
-        let feed = s.feed;
-        s.trace = [ZERO; MAX_CHANGES];
-        s.trace_len = 0;
-        s.restart(feed);
+        for i in s.len..QUEUE {
+            let at = (s.head + i) % QUEUE;
+            s.ring[at] = ZERO;
+        }
+        s.last_move = 0;
     });
 }
 

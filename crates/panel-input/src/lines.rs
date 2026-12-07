@@ -210,7 +210,10 @@ impl<C: Changes> Source<C> {
 
     /// Slots holding anything: changes still to come, or residue.
     pub fn residue(&self) -> usize {
-        self.held.iter().filter(|c| **c != Change::default()).count()
+        self.held
+            .iter()
+            .filter(|c| **c != Change::default())
+            .count()
     }
 
     /// Zero every slot that holds no change still to come: after a PIN

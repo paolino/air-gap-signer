@@ -252,10 +252,9 @@ fn main() -> ! {
         while controls::wall() < 1_000 {}
         let (queue, _) = controls::residue();
         rprintln!("RESIDUE-CONTROL queue={}", queue);
-        controls::clear();
+        controls::sample_nothing();
         let (queue, trace_copy) = controls::residue();
         rprintln!("RESIDUE-CLEARED queue={} trace_copy={}", queue, trace_copy);
-        controls::sample_nothing();
     }
 
     rprintln!("REPLAY-DONE");
