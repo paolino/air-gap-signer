@@ -285,7 +285,9 @@ impl<C: Changes> Source<C> {
                 let Some(levels) = levels else { continue };
                 let r = settle.sample(levels, duration(at));
                 if i == 1 {
-                    passed = r.is_some();
+                    // Offered at the moment it was to pass, a reading the
+                    // rule still holds back waits for the next change.
+                    passed = r.is_some() || readings[0].is_none();
                 }
                 if let Some(x) = r {
                     if let ControlFlow::Break(v) = f(at, x) {
