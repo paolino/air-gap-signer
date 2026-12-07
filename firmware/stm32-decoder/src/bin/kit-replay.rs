@@ -121,6 +121,15 @@ fn real_time(
         panel.crossings,
         panel.min_margin
     );
+    for &(from, to, cycles) in &panel.draws[..panel.draws_kept] {
+        rprintln!(
+            "DRAWTIME {} from_ms={} to_ms={} cycles={}",
+            label.as_str(),
+            from,
+            to,
+            cycles
+        );
+    }
     if trace.kind == Kind::Pin {
         let (queue, trace_copy) = controls::residue();
         rprintln!(

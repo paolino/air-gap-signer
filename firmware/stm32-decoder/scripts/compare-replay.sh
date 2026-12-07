@@ -66,8 +66,8 @@ while read -r line; do
   name=$(awk '{print $3}' <<<"$line")
   host=$(grep -E "^REPLAY [a-z]+ $name " "$tmp/host")
   [ "$line" != "$host" ] || fail "CONTROL FAILED: $name gave the host's result with the sampler blind while drawing"
+  grep -qE "^DRAWTIME $name " "$tmp/report" || fail "no drawing times for $name"
 done < <(sed -n 's/^MASKED REPLAY /REPLAY /p' "$tmp/report")
-grep -qE '^DRAWTIME ' "$tmp/report" || fail "no drawing times for the masked replays"
 
 # The PIN pair. Within a block: the replay line without the trace's name,
 # the digest of the pages drawn, and any TRACE line.

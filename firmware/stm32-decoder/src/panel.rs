@@ -74,6 +74,9 @@ impl Write for Line {
     }
 }
 
+/// Pages whose drawing time is kept.
+pub const DRAWS: usize = 32;
+
 /// When the last event was decided, in cycles, until its page is written.
 static EVENT_AT: AtomicU32 = AtomicU32::new(0);
 static EVENT_PENDING: AtomicBool = AtomicBool::new(false);
@@ -97,8 +100,11 @@ pub struct LcdPanel<'a> {
     page: Page,
     /// The secrecy control: append the last move to the count.
     pub leak: bool,
-    /// Print each page's drawing time (the drawing control).
+    /// Keep each page's drawing time (the drawing control): the first
+    /// [`DRAWS`] pages, as (first millisecond, last millisecond, cycles).
     pub report_draws: bool,
+    pub draws: [(u32, u32, u32); DRAWS],
+    pub draws_kept: usize,
     /// Every page as drawn: its kind, rows, marks and characters.
     pub drawn: Digest,
     pub pages: u32,
@@ -117,6 +123,8 @@ impl<'a> LcdPanel<'a> {
             page: Page::new(),
             leak: false,
             report_draws: false,
+            draws: [(0, 0, 0); DRAWS],
+            draws_kept: 0,
             drawn: Digest::default(),
             pages: 0,
             slowest_draw: 0,
@@ -152,13 +160,9 @@ impl<'a> LcdPanel<'a> {
             let event = t1.wrapping_sub(EVENT_AT.load(Relaxed));
             self.slowest_event = self.slowest_event.max(event);
         }
-        if self.report_draws {
-            rtt_target::rprintln!(
-                "DRAWTIME from_ms={} to_ms={} cycles={}",
-                start_wall,
-                controls::wall(),
-                draw
-            );
+        if self.report_draws && self.draws_kept < DRAWS {
+            self.draws[self.draws_kept] = (start_wall, controls::wall(), draw);
+            self.draws_kept += 1;
         }
     }
 }
