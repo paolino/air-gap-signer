@@ -285,8 +285,10 @@ about 3.9 times shorter:
 The deepest stack of the decoder is 6,096 bytes on this image (5,808 at
 board run 5); the decoder's source is unchanged, and where the 288 bytes
 come from (the compiler's inlining in a larger image is a guess) was not
-investigated. The image: code 141,976 bytes, read-only data 690,696 (the
-compiled-in transactions and the glyphs), zero-initialised data 192,904.
+investigated. The image measured: code 141,976 bytes, read-only data
+690,696 (the compiled-in transactions and the glyphs), zero-initialised
+data 192,904; at the final commit, which also counts the counter waits a
+single reading would have started early, 142,092, 690,720 and 192,908.
 
 ### Flash and RAM
 
@@ -348,7 +350,8 @@ longer sort faster). Colliding and distinct names now take the same time
   in this image; their RAM is not counted. The display is (issue 72).
 - **250 MHz.** The table of measurements above is at 64 MHz; at 250 MHz
   the first image was measured again (above); the second image's decoder
-  figures were not set side by side.
+  figures were not set side by side (its review comparisons were: run 11,
+  202 walks identical, 15,995 screens read back equal).
 - **Shapes not tried.** The board ran the corpus above; the decoder's
   differential tests on the host cover every certificate kind, governance
   action and body field, but those hand-built transactions were not run on
