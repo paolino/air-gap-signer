@@ -98,3 +98,16 @@ expect Down@160,DownHeld@560
 563 D
 1200 .
 end 2000
+
+# A control already down at the start of the trace: until it is released,
+# nothing arms, so the right press at 160 is inside the 20 ms of neutral
+# the arming needs and is discarded; Mode counts. A replay that missed the
+# change at 0 would arm at 120 and take the right press as Open@180.
+trace review a-control-down-from-the-start-holds-the-arming
+expect Mode@270
+0 C
+140 .
+160 R
+200 .
+250 M
+end 500
