@@ -1,0 +1,2446 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/dev/stm32-decoder-footprint/">
+      
+      
+        <link rel="prev" href="../stm32-cardano-key-signing/">
+      
+      
+        <link rel="next" href="../stm32-decoder-firmware/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>STM32 Decoder Footprint - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#decoder-footprint-on-the-stm32h573" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              STM32 Decoder Footprint
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/formalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-cardano-key-signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#verdict" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Verdict
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-board" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The board
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#method" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Method
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#flash" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Flash
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ram-and-time-per-transaction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        RAM and time per transaction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#output-identical-to-the-raspberry-pi" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Output identical to the Raspberry Pi
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#nesting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nesting
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Nesting">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#before-the-bound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Before the bound
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#the-bound-256-levels" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The bound: 256 levels
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#why-256-mainnet" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why 256: mainnet
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#after-the-bound" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        After the bound
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#fuel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Fuel
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-had-to-change" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What had to change
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="What had to change">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#the-decoder-interpreterscardano-tx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The decoder (interpreters/cardano-tx)
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#its-libraries" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Its libraries
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#reproduce" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Reproduce
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#inputs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Inputs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-verified" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not verified
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-decoder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-review-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kit-display/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kit Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="decoder-footprint-on-the-stm32h573">Decoder footprint on the STM32H573</h1>
+<p>Can the Cardano transaction decoder that shows the owner what they sign
+run inside the STM32H573 controller's firmware, and at what cost? This
+page answers with numbers measured on the STM32H573I-DK board
+(<a href="https://github.com/paolino/air-gap-signer/issues/55">issue 55</a>).</p>
+<div class="admonition note">
+<p class="admonition-title">The decoder measured here has been replaced</p>
+<p>Everything below measures the decoder built on pallas and <code>serde_json</code>,
+as it was up to commit <code>cf45d77</code>. Since issue 64 the decoder is the
+streaming one of <a href="../streaming-decoder/">Streaming transaction decoder</a>:
+no allocation, no port of pallas, a fixed workspace; its board figures
+are in the <a href="../stm32-decoder-firmware/#measurements">firmware report</a>,
+its fuel in <a href="../streaming-decoder/#fuel">Fuel</a>. The measurement's own
+firmware, the pallas port and its flash and comparison scripts were
+removed with it: check out <code>cf45d77</code> to run the steps of
+<a href="#reproduce">Reproduce</a> again.</p>
+</div>
+<h2 id="verdict">Verdict</h2>
+<p><strong>Fits, with changes.</strong> The limiting resource is RAM.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Measured</th>
+<th style="text-align: right;">Board</th>
+<th style="text-align: right;">Share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flash added by the decoder (<code>opt-level = "s"</code>), nesting check included</td>
+<td style="text-align: right;">335,104 B (327 KiB)</td>
+<td style="text-align: right;">2,048 KiB</td>
+<td style="text-align: right;">16 %</td>
+</tr>
+<tr>
+<td>Heap needed, largest well-formed transaction (16,384 B)</td>
+<td style="text-align: right;">320,024 B (313 KiB)</td>
+<td style="text-align: right;">640 KiB RAM</td>
+<td style="text-align: right;">49 %</td>
+</tr>
+<tr>
+<td>Stack, deepest, well-formed transactions</td>
+<td style="text-align: right;">11,432 B</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2 %</td>
+</tr>
+<tr>
+<td>Stack, deepest, transactions nested to the 256-level limit</td>
+<td style="text-align: right;">12,936 B</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;">2 %</td>
+</tr>
+<tr>
+<td>Decode time, 16,384-byte transaction, 64 MHz, instruction cache on</td>
+<td style="text-align: right;">110 ms</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td>Decode time, 1,492-byte mainnet transaction, same clock</td>
+<td style="text-align: right;">6.4 ms</td>
+<td style="text-align: right;"></td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<p>The changes it needs:</p>
+<ol>
+<li><strong>A <code>no_std</code> port of pallas 1.4 and <code>serde_json</code>.</strong> The decoder itself
+   only needed its <code>std</code> uses turned into <code>core</code> and <code>alloc</code> (behind a
+   feature, the Raspberry Pi build unchanged); its libraries needed a
+   mechanical rewrite plus six small patches, listed in
+   <a href="#what-had-to-change">What had to change</a>. Upstream pallas does not
+   build without <code>std</code> today.</li>
+<li><strong>A bound on nesting, the same for both signers.</strong> Transactions whose
+   datum or metadata nested a few thousand levels deep, well inside the
+   16,384-byte limit and still decoded and shown by the Pi, exhausted the
+   board's 640 KiB and stopped the firmware with an allocation failure. The
+   decoder now refuses, before decoding, any transaction nested deeper
+   than 256 levels, with the same stated reason on the board and on the
+   Pi; at the limit the board needs 12,936 B of stack and 64,064 B of
+   heap. See <a href="#nesting">Nesting</a>.</li>
+</ol>
+<p>The other route, a small WASM interpreter in the firmware, was not
+measured: the brief asks for it only if the native route does not fit or
+if it can be shown to matter, and the native route fits.</p>
+<h2 id="the-board">The board</h2>
+<p>Read from the chip by the firmware on every run (registers of the STM32H5
+reference manual, RM0481):</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Read</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>DBGMCU_IDCODE</code></td>
+<td><code>0x10076484</code></td>
+<td>device 0x484, the STM32H562/563/573 family</td>
+</tr>
+<tr>
+<td>flash size register (<code>0x08FFF80C</code>)</td>
+<td>2048</td>
+<td>2 MiB of flash</td>
+</tr>
+<tr>
+<td><code>RCC_CR</code> at reset</td>
+<td><code>0x0014002B</code></td>
+<td>internal 64 MHz oscillator divided by 2: 32 MHz</td>
+</tr>
+<tr>
+<td><code>FLASH_ACR</code></td>
+<td><code>0x00000013</code></td>
+<td>3 flash wait states</td>
+</tr>
+<tr>
+<td><code>ICACHE_CR</code> at reset</td>
+<td><code>0x00000004</code></td>
+<td>instruction cache off</td>
+</tr>
+</tbody>
+</table>
+<p>RAM: 640 KiB at <code>0x2000_0000</code> (SRAM1 256 KiB, SRAM2 64 KiB, SRAM3
+320 KiB), from the probe-rs 0.32 description of the STM32H573II. The
+firmware uses all of it: heap from <code>0x2000_0000</code>, stack from the top at
+<code>0x2009_FF28</code>.</p>
+<h2 id="method">Method</h2>
+<p><code>hardware/stm32-measurements/decoder-footprint/firmware</code> is a bare-metal
+program (cortex-m-rt, no operating system) that links the decoder crate
+<code>interpreters/cardano-tx</code> built without <code>std</code>, gives it a first-fit heap
+(<code>embedded-alloc</code> <code>LlffHeap</code>, 576 KiB) and reports over the debug probe's
+RTT channel. The inputs are compiled into flash. For each input it calls
+<code>cardano_tx::describe</code> and turns the result into the JSON string, exactly
+the work the Pi's WASM module does in <code>interpret</code>.</p>
+<p>How each number is obtained:</p>
+<ul>
+<li><strong>Flash</strong>: section sizes of the linked image (<code>llvm-size</code>). The decoder's
+  share is the difference between the firmware and the same firmware with
+  the decoder replaced by a stub (<code>--features without-decoder</code>); both
+  carry the same inputs. Largest contributors by <code>cargo bloat</code>.</li>
+<li><strong>Stack</strong>: before each call the unused stack is filled with a marker
+  word; afterwards the lowest overwritten word gives the deepest point
+  reached. The stack limit register (<code>MSPLIM</code>) is set to the bottom of the
+  stack, so an overflow faults instead of running into the heap.
+  Control: a function with a known 4,096-byte frame measures 4,128 bytes.</li>
+<li><strong>Heap</strong>: the global allocator counts the bytes held, and the run
+  reports three peaks: bytes requested and held at once (<code>heap peak</code>); the
+  same as the allocator sees it, with block headers (<code>allocator peak</code>);
+  and the highest heap address reached, holes between blocks included
+  (<code>high-water</code>), which is the heap the decoder needs with this allocator.
+  Control: a 10,000-byte allocation measures 10,000 on all three. After
+  every input all memory is returned (0 bytes left).</li>
+<li><strong>Time</strong>: the processor's cycle counter (<code>DWT_CYCCNT</code>) around the call.
+  The clock is checked independently: the firmware spins 128 million
+  cycles at the reset clock and 256 million after the switch, between two
+  report lines, and the host's timestamps of those lines give 31.8–32.1
+  MHz and 63.6–65.3 MHz over five runs (the timestamps resolve about
+  0.1 s). Two passes: at the reset clock (32 MHz, cache off), then with
+  the instruction cache on and the oscillator undivided (64 MHz), voltage
+  scale and wait states unchanged.</li>
+</ul>
+<p>The flash, RAM and time figures below come from the board run of
+2026-12-04 with the nesting check, firmware image <code>5b344593…0000</code> built
+from commit <code>273fe55</code>; the breakdown of code by crate and the input
+comparison's failure checks come from issue 55's board run 10, image
+<code>ca038ccd…5b47</code>. Rebuilt from the committed source in the same directory,
+the image has identical vector table, code and read-only data. Built in
+another directory from identical sources (checked with <code>diff</code>), the code
+is laid out differently, because cargo folds the absolute path of each
+path dependency into its symbol names; that image was not run on the
+board. Layout moves cycle counts by a few percent (below), not stack,
+heap or output.</p>
+<h2 id="flash">Flash</h2>
+<table>
+<thead>
+<tr>
+<th>Build</th>
+<th style="text-align: right;">Code</th>
+<th style="text-align: right;">Read-only data</th>
+<th style="text-align: right;">Total flash</th>
+<th style="text-align: right;">Decoder's share</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>opt-level = "s"</code></td>
+<td style="text-align: right;">320,124</td>
+<td style="text-align: right;">166,356</td>
+<td style="text-align: right;">488,464</td>
+<td style="text-align: right;"><strong>335,104</strong></td>
+</tr>
+<tr>
+<td><code>opt-level = "z"</code></td>
+<td style="text-align: right;">268,984</td>
+<td style="text-align: right;">167,796</td>
+<td style="text-align: right;">438,764</td>
+<td style="text-align: right;">285,404</td>
+</tr>
+<tr>
+<td><code>opt-level = 3</code></td>
+<td style="text-align: right;">539,896</td>
+<td style="text-align: right;">180,836</td>
+<td style="text-align: right;">722,716</td>
+<td style="text-align: right;">569,356</td>
+</tr>
+<tr>
+<td>stub instead of decoder, <code>"s"</code></td>
+<td style="text-align: right;">9,404</td>
+<td style="text-align: right;">141,972</td>
+<td style="text-align: right;">153,360</td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<p>Bytes; the read-only data includes the 138,655 bytes of test inputs,
+present in the stub build too. The nesting check added 1,604 bytes to the
+decoder's share at <code>"s"</code> (333,500 before it). The breakdown that follows
+was taken before the check. Of the 311 KiB of code at <code>"s"</code>, <code>cargo bloat</code> attributes
+217 KiB to <code>pallas_traverse</code>: with link-time optimisation the decoders of
+every era's transaction body, witness set, certificate, governance action
+and protocol-parameter update are inlined there, because <code>describe</code> reads
+any era. Then the core library 39 KiB (formatting, strings), minicbor
+11 KiB, <code>cardano_tx</code> 10 KiB, the measurement harness 11 KiB, pallas-addresses
+5 KiB, <code>serde_json</code> 3.4 KiB.</p>
+<h2 id="ram-and-time-per-transaction">RAM and time per transaction</h2>
+<table>
+<thead>
+<tr>
+<th>Transaction</th>
+<th style="text-align: right;">Input</th>
+<th style="text-align: right;">Output JSON</th>
+<th style="text-align: right;">Stack</th>
+<th style="text-align: right;">Heap peak</th>
+<th style="text-align: right;">Allocator peak</th>
+<th style="text-align: right;">High-water</th>
+<th style="text-align: right;">Allocations</th>
+<th style="text-align: right;">Cycles at 32 MHz</th>
+<th style="text-align: right;">Time at 32 MHz</th>
+<th style="text-align: right;">Cycles at 64 MHz, cache on</th>
+<th style="text-align: right;">Time at 64 MHz</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0a0f9d4c3b15</code></td>
+<td style="text-align: right;">1,492</td>
+<td style="text-align: right;">1,986</td>
+<td style="text-align: right;">11,432</td>
+<td style="text-align: right;">13,090</td>
+<td style="text-align: right;">13,196</td>
+<td style="text-align: right;">13,408</td>
+<td style="text-align: right;">252</td>
+<td style="text-align: right;">599,371</td>
+<td style="text-align: right;">18.7 ms</td>
+<td style="text-align: right;">408,076</td>
+<td style="text-align: right;">6.38 ms</td>
+</tr>
+<tr>
+<td><code>46581875a39e</code></td>
+<td style="text-align: right;">272</td>
+<td style="text-align: right;">423</td>
+<td style="text-align: right;">10,632</td>
+<td style="text-align: right;">3,495</td>
+<td style="text-align: right;">3,540</td>
+<td style="text-align: right;">3,576</td>
+<td style="text-align: right;">75</td>
+<td style="text-align: right;">164,912</td>
+<td style="text-align: right;">5.15 ms</td>
+<td style="text-align: right;">116,420</td>
+<td style="text-align: right;">1.82 ms</td>
+</tr>
+<tr>
+<td><code>9d9da28fdba6</code></td>
+<td style="text-align: right;">193</td>
+<td style="text-align: right;">226</td>
+<td style="text-align: right;">10,792</td>
+<td style="text-align: right;">2,979</td>
+<td style="text-align: right;">3,008</td>
+<td style="text-align: right;">3,096</td>
+<td style="text-align: right;">51</td>
+<td style="text-align: right;">99,487</td>
+<td style="text-align: right;">3.11 ms</td>
+<td style="text-align: right;">72,322</td>
+<td style="text-align: right;">1.13 ms</td>
+</tr>
+<tr>
+<td><code>f7f38dff538e</code></td>
+<td style="text-align: right;">287</td>
+<td style="text-align: right;">422</td>
+<td style="text-align: right;">10,632</td>
+<td style="text-align: right;">3,513</td>
+<td style="text-align: right;">3,556</td>
+<td style="text-align: right;">3,605</td>
+<td style="text-align: right;">84</td>
+<td style="text-align: right;">246,823</td>
+<td style="text-align: right;">7.71 ms</td>
+<td style="text-align: right;">182,545</td>
+<td style="text-align: right;">2.85 ms</td>
+</tr>
+<tr>
+<td>size limit</td>
+<td style="text-align: right;">16,384</td>
+<td style="text-align: right;">33,604</td>
+<td style="text-align: right;">11,432</td>
+<td style="text-align: right;">219,825</td>
+<td style="text-align: right;">221,472</td>
+<td style="text-align: right;">320,024</td>
+<td style="text-align: right;">3,753</td>
+<td style="text-align: right;">10,772,616</td>
+<td style="text-align: right;">337 ms</td>
+<td style="text-align: right;">7,054,463</td>
+<td style="text-align: right;">110 ms</td>
+</tr>
+<tr>
+<td>not a transaction</td>
+<td style="text-align: right;">17</td>
+<td style="text-align: right;">refused</td>
+<td style="text-align: right;">8,816</td>
+<td style="text-align: right;">196</td>
+<td style="text-align: right;">200</td>
+<td style="text-align: right;">200</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">12,003</td>
+<td style="text-align: right;">0.38 ms</td>
+<td style="text-align: right;">9,010</td>
+<td style="text-align: right;">0.14 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Bytes unless stated. Time is cycles divided by the nominal 32 or 64 MHz.
+Measured with the nesting check (board run of 2026-12-04, image from
+commit <code>273fe55</code>). Before the check, stack and heap were the same to the
+byte, except 5,968 bytes of stack for the input that is not a transaction
+(the check's own 3,232 bytes now come first); the check adds 2 to 12 % to the time
+(the build-to-build variation alone is up to 3 %), from
+547,021 cycles at 32 MHz for <code>0a0f9d4c3b15</code> and 10,145,673 for the
+size-limit transaction.</p>
+<ul>
+<li>The four mainnet transactions are the decoder's test fixtures. The
+  size-limit transaction is built from <code>0a0f9d4c3b15</code> by repeating its
+  outputs (102 outputs, 33.6 KB of review JSON) and closing with one
+  output whose assets make the whole exactly 16,384 bytes
+  (<code>size-limit-tx</code>). It is synthetic: its witnesses no longer match its
+  body; the decoder does not check them.</li>
+<li><strong>16,384 bytes</strong> is Cardano mainnet's <code>maxTxSize</code>: in the current
+  protocol parameters (Koios <code>cli_protocol_params</code>, epoch 671, protocol
+  version 11.0, fetched 2026-12-04) and in the mainnet Shelley genesis
+  (<code>protocolParams.maxTxSize</code>).</li>
+<li>The largest transaction needs 313 KiB of heap address range although
+  at most 216 KiB is live at once: the first-fit allocator leaves holes
+  while the JSON grows. In the real firmware the 16 KiB request itself
+  also sits in RAM (here it is in flash).</li>
+<li>Cycle counts move by up to 3 % between builds that place the code
+  differently (instruction cache off, 3 wait states): <code>0a0f9d4c3b15</code>
+  measured 541,323 to 557,407 cycles across runs 4 to 10. Images that
+  differ only in data layout (runs 5, 6 and 8) repeat to within a cycle. Heap and stack figures are
+  identical in every run.</li>
+<li>The board's top speed, 250 MHz, needs the highest voltage scale and
+  5 wait states. That was not tried, so no time at 250 MHz is claimed.</li>
+</ul>
+<h2 id="output-identical-to-the-raspberry-pi">Output identical to the Raspberry Pi</h2>
+<p><code>scripts/compare-with-pi.sh</code> takes the board's report and compares, byte
+for byte, every <code>JSON</code> or <code>REFUSED</code> line, with the refusal's stated
+reason, against what the Pi path prints: the <code>cardano_tx.wasm</code> that
+<code>just build-wasm</code> builds, run in the signer's own sandbox
+(<code>signer_core::wasm_sandbox</code>, through <code>reference/src/pi_review_json.rs</code>).
+It covers the six ordinary inputs and the nineteen nested ones.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>IDENTICAL: 25 inputs (16 refused), 46560 bytes of review output
+</code></pre></div>
+<p>(board run of 2026-12-04, with the nesting check). It can fail:</p>
+<ul>
+<li>one byte of the board's output changed (<code>0.327115</code> to <code>0.327116</code> in the
+  size-limit fee): <code>DIFFERENT</code>, the diff shows that line;</li>
+<li>one byte of an input changed (fee <code>700000</code> to <code>700001</code> in
+  <code>9d9da28fdba6.cbor</code>, restored afterwards, hash checked): <code>DIFFERENT</code>;</li>
+<li>one refusal's reason changed (<code>256</code> to <code>255</code> for
+  <code>deep-native-levels-10001</code>): <code>DIFFERENT</code>.</li>
+</ul>
+<p>The Pi's module states a refusal's reason since the nesting check (the
+sandbox's <code>interpret_error</code>, below): before, the Pi path printed a bare
+<code>REFUSED</code>. The review of the four mainnet fixtures is byte-identical
+before and after the check, on the host (<code>describe</code>) and through the
+sandbox: 3,642 and 3,153 bytes.</p>
+<h2 id="nesting">Nesting</h2>
+<p>The USB host is untrusted, so a transaction can be built to be expensive.
+Plutus data (inline datums) and metadata nest; <code>deep-nesting-tx</code> builds
+transactions whose inline datum, or metadata, is a list nested as deeply
+as the size allows. Native scripts nest too (<code>all [all [...]]</code>).</p>
+<h3 id="before-the-bound">Before the bound</h3>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th style="text-align: right;">Levels</th>
+<th>Pi (WASM sandbox)</th>
+<th>Board</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>datum, 2,500 B</td>
+<td style="text-align: right;">1,041</td>
+<td>shown</td>
+<td>shown, identical; stack 31,920 B, heap high-water 297,960 B, 43 ms at 64 MHz</td>
+</tr>
+<tr>
+<td>metadata, 2,500 B</td>
+<td style="text-align: right;">1,047</td>
+<td>shown</td>
+<td>shown, identical; stack 30,856 B, heap high-water 189,040 B, 26 ms</td>
+</tr>
+<tr>
+<td>metadata, 6,000 B</td>
+<td style="text-align: right;">4,547</td>
+<td>shown</td>
+<td>stops: allocation of 327,680 B fails</td>
+</tr>
+<tr>
+<td>datum, 6,000 B</td>
+<td style="text-align: right;">4,541</td>
+<td>shown</td>
+<td>stops: allocation of 524,288 B fails</td>
+</tr>
+<tr>
+<td>datum, 16,384 B</td>
+<td style="text-align: right;">14,925</td>
+<td>refused: sandbox fuel exhausted</td>
+<td>stops: allocation of 524,288 B fails</td>
+</tr>
+<tr>
+<td>metadata, 16,384 B</td>
+<td style="text-align: right;">14,931</td>
+<td>refused: sandbox fuel exhausted</td>
+<td>stops: allocation of 327,680 B fails</td>
+</tr>
+</tbody>
+</table>
+<p>Board results with a 576 KiB heap (the most this RAM allows next to the
+stack); with 384 KiB the 16,384-byte datum already failed asking for
+262,144 bytes. Pallas 1.4 decodes nested data without recursion, keeping
+its own stack of frames in a vector on the heap, and that vector doubles
+as the nesting deepens. Some recursion remains elsewhere: the stack grows
+too, from 11,432 bytes to 31,920 at 1,041 levels. On the Pi, nesting of 4,541 levels is shown and
+7,541 refused (the sandbox's 10 million fuel units, the budget then, run out); the exact
+threshold was not located. A native script nested 10,001 levels (16,489 B,
+built by hand from <code>0a0f9d4c3b15</code>; the generator's <code>deep-native-levels-10001</code>
+is 16,061 B) was shown by the host decoder and by the Pi's WASM path alike.</p>
+<p>So for depths between roughly 1,000 and 7,500 levels the two signers
+differ: the Pi shows a review, the board stops.</p>
+<h3 id="the-bound-256-levels">The bound: 256 levels</h3>
+<p>Both signers now refuse, before decoding, a transaction whose CBOR nests
+deeper than <strong>256 levels</strong> (<a href="https://github.com/paolino/air-gap-signer/issues/59">issue 59</a>),
+with the same stated reason. The count is over the whole transaction:</p>
+<ul>
+<li>a leaf (integer, byte or text string, simple value, float) is level 0;</li>
+<li>an array, a map or a tag is one level above the deepest item it holds;
+  map keys count like values; a Plutus constructor <code>121([...])</code> is two
+  levels, the tag and its list;</li>
+<li>a byte string right after a tag may hold embedded CBOR (an inline
+  datum, a reference script): when its content is well-formed CBOR, it is
+  counted as the item inside the tag. Any tag, not only the standard 24:
+  pallas reads the bytes of an inline datum or a reference script as CBOR
+  whatever tag wraps them (<code>CborWrap</code> in <code>pallas-codec</code>). A big
+  integer's bytes (tags 2 and 3) are counted only if they happen to be
+  well-formed CBOR, so a real integer adds at most its own length;</li>
+<li>the transaction is refused if any item is deeper than 256.</li>
+</ul>
+<p>Counting the whole transaction, rather than each datum and metadatum,
+needs no knowledge of where each era puts them and covers native scripts
+too. A nested item therefore gets 256 less the levels around it, which
+depend on the CBOR form the transaction uses:</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>Form</th>
+<th style="text-align: right;">Levels around it</th>
+<th style="text-align: right;">Its own depth allowed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>inline datum</td>
+<td>output map, datum option, tag</td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">250</td>
+</tr>
+<tr>
+<td>datum in the witness set</td>
+<td>set, tag 258 / plain list</td>
+<td style="text-align: right;">4 / 3</td>
+<td style="text-align: right;">252 / 253</td>
+</tr>
+<tr>
+<td>redeemer</td>
+<td>map (Conway) / list of entries</td>
+<td style="text-align: right;">4 / 4</td>
+<td style="text-align: right;">252</td>
+</tr>
+<tr>
+<td>metadatum</td>
+<td>tag 259 (Alonzo on) / <code>[metadata, scripts]</code> (Mary) / map (Shelley)</td>
+<td style="text-align: right;">4 / 3 / 2</td>
+<td style="text-align: right;">252 / 253 / 254</td>
+</tr>
+<tr>
+<td>native script in the witness set</td>
+<td>set, tag 258 / plain list</td>
+<td style="text-align: right;">4 / 3</td>
+<td style="text-align: right;">252 / 253</td>
+</tr>
+<tr>
+<td>native script as a reference script</td>
+<td>output map, tag, <code>[0, script]</code></td>
+<td style="text-align: right;">6</td>
+<td style="text-align: right;">250</td>
+</tr>
+</tbody>
+</table>
+<p><code>deep-nesting-tx</code>'s levels are the nested item's own depth; its metadata
+uses the Shelley map, so its 1,047-level metadatum is a transaction 1,049
+levels deep, and its 1,041-level datum one 1,047 levels deep. The tests
+(<code>interpreters/cardano-tx/tests/nesting.rs</code>) build each case at a whole
+transaction of 256 levels (reviewed) and 257 (refused).</p>
+<h3 id="why-256-mainnet">Why 256: mainnet</h3>
+<p>46,434 mainnet transactions, every transaction of 3,550 sampled
+blocks (3,292 of them hold transactions), read as raw CBOR from the public Koios API (<code>/blocks</code>, <code>/block_txs</code>, <code>/tx_cbor</code>)
+on 2026-12-04 and measured with the count above
+(<a href="https://github.com/paolino/air-gap-signer/tree/main/hardware/stm32-measurements/decoder-footprint/survey"><code>survey/</code></a>).
+Blocks were drawn at random (seeds 59 and 60): 3,100 over the Alonzo era
+to the tip (block 14,285,728) and 150 over the Shelley to Mary eras,
+plus the 300 most recent blocks.</p>
+<table>
+<thead>
+<tr>
+<th>Measure</th>
+<th style="text-align: right;">Items</th>
+<th style="text-align: right;">Median</th>
+<th style="text-align: right;">99th percentile</th>
+<th style="text-align: right;">Deepest</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>whole transaction</td>
+<td style="text-align: right;">46,434</td>
+<td style="text-align: right;">7</td>
+<td style="text-align: right;">18</td>
+<td style="text-align: right;"><strong>31</strong></td>
+</tr>
+<tr>
+<td>inline datum</td>
+<td style="text-align: right;">11,933</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">12</td>
+<td style="text-align: right;">22</td>
+</tr>
+<tr>
+<td>datum in the witness set</td>
+<td style="text-align: right;">17,151</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">14</td>
+<td style="text-align: right;">19</td>
+</tr>
+<tr>
+<td>redeemer</td>
+<td style="text-align: right;">25,599</td>
+<td style="text-align: right;">2</td>
+<td style="text-align: right;">10</td>
+<td style="text-align: right;">27</td>
+</tr>
+<tr>
+<td>metadatum</td>
+<td style="text-align: right;">52,624</td>
+<td style="text-align: right;">0</td>
+<td style="text-align: right;">5</td>
+<td style="text-align: right;">11</td>
+</tr>
+<tr>
+<td>native script (witness set and auxiliary data; reference scripts only in the whole count)</td>
+<td style="text-align: right;">6,321</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">5</td>
+</tr>
+</tbody>
+</table>
+<p>The deepest, 31 levels, are seven transactions whose redeemer nests 27
+levels in a recursive structure (one constructor pattern repeated four
+times, as in <code>fc24d0f20c46cefd0c505df63c85a34ee44f4e6e463c8956ea652f8027782f8a</code>):
+such depth grows with the data. 256 is eight times the deepest seen and a
+quarter of the 1,041 levels the board already reviewed before the bound.</p>
+<h3 id="after-the-bound">After the bound</h3>
+<p><code>deep-nesting-tx ... levels=d</code> builds inputs at the limit and one over;
+the firmware runs the check alone (<code>CHECK</code>) and then the whole decoder
+(<code>MEASURE</code>) on each, at 64 MHz with the instruction cache on. Board run
+of 2026-12-04, image from commit <code>273fe55</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th style="text-align: right;">Whole transaction</th>
+<th>Board</th>
+<th style="text-align: right;">Stack</th>
+<th style="text-align: right;">Heap high-water</th>
+<th style="text-align: right;">Time</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>datum, 250 levels</td>
+<td style="text-align: right;">256</td>
+<td>shown</td>
+<td style="text-align: right;">12,936</td>
+<td style="text-align: right;">64,064</td>
+<td style="text-align: right;">16.1 ms</td>
+</tr>
+<tr>
+<td>datum, 251 levels</td>
+<td style="text-align: right;">257</td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">0.94 ms</td>
+</tr>
+<tr>
+<td>metadatum, 254 levels</td>
+<td style="text-align: right;">256</td>
+<td>shown</td>
+<td style="text-align: right;">11,824</td>
+<td style="text-align: right;">41,168</td>
+<td style="text-align: right;">12.0 ms</td>
+</tr>
+<tr>
+<td>metadatum, 255 levels</td>
+<td style="text-align: right;">257</td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">1.37 ms</td>
+</tr>
+<tr>
+<td>native script, 253 levels</td>
+<td style="text-align: right;">256</td>
+<td>shown</td>
+<td style="text-align: right;">11,432</td>
+<td style="text-align: right;">28,944</td>
+<td style="text-align: right;">11.2 ms</td>
+</tr>
+<tr>
+<td>native script, 10,001 levels</td>
+<td style="text-align: right;">10,004</td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">1.55 ms</td>
+</tr>
+<tr>
+<td>datum, 1,041 / 4,541 / 14,925 levels</td>
+<td style="text-align: right;"></td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">0.94 ms</td>
+</tr>
+<tr>
+<td>metadatum, 1,047 / 4,547 / 14,931 levels</td>
+<td style="text-align: right;"></td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">1.37 ms</td>
+</tr>
+<tr>
+<td>datum, 251 levels, tag 25 / tag 0</td>
+<td style="text-align: right;">257</td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">0.94 ms</td>
+</tr>
+<tr>
+<td>datum, 4,541 / 14,925 levels, tag 25</td>
+<td style="text-align: right;"></td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">0.94 ms</td>
+</tr>
+<tr>
+<td>reference script, 249 levels, tag 25</td>
+<td style="text-align: right;">255</td>
+<td>shown</td>
+<td style="text-align: right;">11,432</td>
+<td style="text-align: right;">31,288</td>
+<td style="text-align: right;">13.5 ms</td>
+</tr>
+<tr>
+<td>reference script, 251 levels, tag 25</td>
+<td style="text-align: right;">257</td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">1.23 ms</td>
+</tr>
+<tr>
+<td>reference script, 9,929 levels, tag 25 (16,382 B)</td>
+<td style="text-align: right;">9,935</td>
+<td>refused</td>
+<td style="text-align: right;">9,048</td>
+<td style="text-align: right;">82</td>
+<td style="text-align: right;">1.23 ms</td>
+</tr>
+</tbody>
+</table>
+<p>Bytes; time is the decoder's cycles at 64 MHz. Every refusal reads <code>the
+transaction nests deeper than 256 levels</code>, and every line, shown or
+refused, is identical to the Pi path's (see
+<a href="#output-identical-to-the-raspberry-pi">Output identical</a>). The 82 bytes
+of heap are one allocation, the reason's text. Before the bound the board reviewed the
+1,041-level datum with 31,920 bytes of stack and 297,960 of heap and
+stopped from 4,541 levels; it now stops on none.</p>
+<p>The check alone, at 256 levels: 3,232 bytes of stack, no heap, 91,495
+cycles (1.4 ms). It walks the CBOR without recursion and without
+allocating, keeping one 12-byte frame per open level, 256 at most; it
+runs before the decoder and returns, so the deepest stack of an ordinary
+transaction is unchanged (11,432 bytes). A first version kept 32-byte
+frames and copied them once: 16,528 bytes, which raised every
+transaction's stack to 22,120 bytes; the board run caught it.</p>
+<p>On the Pi the same check runs in both paths: inside <code>cardano_tx.wasm</code> for
+a request without a review protocol, where the sandbox now carries the
+module's reason (<code>interpret_error</code>, bounded to 1 KiB) instead of a bare
+failure, and natively in <code>conway_preview</code> for the Cardano review. Both
+end in <code>Cannot review this stick: the transaction nests deeper than 256
+levels</code> (the Pi's display code, read, not run on a Pi). The same holds when the embedded CBOR
+of an inline datum or a reference script carries a tag other than 24,
+which the decoder accepts: the check counts the bytes after any tag, so
+those inputs are refused too (a first version counted only tag 24 and
+let a retagged 4,541-level datum through to the decoder; the review
+caught it). The 14,925-level inputs that ran the sandbox out of fuel are now
+refused with that reason. The check runs before decoding: decoding first
+on the host, in a test, overflowed a 2 MiB thread stack on the
+14,925-level datum.</p>
+<h2 id="fuel">Fuel</h2>
+<p>The nesting check costs the Pi fuel of its own: its sandbox counts every
+WebAssembly instruction of <code>cardano_tx.wasm</code> against one budget per call
+(<a href="https://github.com/paolino/air-gap-signer/issues/67">issue 67</a>). With
+the old budget of 10,000,000 the check made the Pi refuse, out of fuel,
+<code>distinct-5-byte-names-7998</code>, which it reviewed before the check.</p>
+<p><strong>Cause: the decoder was already near the limit, and the check tips it
+over.</strong> <code>wasm-fuel</code> (below) counts the fuel of each call. On the 48
+inputs of the corpus (the three input directories and the four
+fixtures), the walk alone costs 20 to 46 fuel per byte of the large
+inputs, 3 to 5 % of their decoding; <code>distinct-5-byte-names-7998</code> took
+9,764,628 before the check (2.4 % to spare) and 10,080,251 with it,
+314,304 of which is the walk. Of the 32 inputs the Pi reviewed before the
+check, it is the only one refused after other than the 14 the check
+refuses for depth. (Three of the 16,384-byte deep inputs did not finish
+before the check even with a thousand times the fuel: the decoder
+overflowed its stack after 13.9 to 23.5 million; the sandbox ran out of
+fuel first.)</p>
+<p>The walk's cost depends on the shape of the CBOR, though, and some shapes
+are cheap to decode and dear to walk. Walk alone, per byte, on about
+16 KB of one shape:</p>
+<table>
+<thead>
+<tr>
+<th>Shape</th>
+<th style="text-align: right;">Fuel per byte</th>
+<th style="text-align: right;">16,384 bytes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nested one-item lists <code>[[…[]…]]</code>, repeated</td>
+<td style="text-align: right;">288</td>
+<td style="text-align: right;">4.72 M</td>
+</tr>
+<tr>
+<td>empty lists or empty maps</td>
+<td style="text-align: right;">264</td>
+<td style="text-align: right;">4.33 M</td>
+</tr>
+<tr>
+<td>lists of one integer</td>
+<td style="text-align: right;">211</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td>a byte of embedded CBOR after tag 2</td>
+<td style="text-align: right;">134–180</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td>one-byte integers</td>
+<td style="text-align: right;">82–125</td>
+<td style="text-align: right;"></td>
+</tr>
+<tr>
+<td>empty byte strings</td>
+<td style="text-align: right;">74</td>
+<td style="text-align: right;"></td>
+</tr>
+</tbody>
+</table>
+<p>Metadata made of a list of empty lists is legitimate and costs the
+decoder only about 710 fuel per byte, so there the walk adds 36 %: at
+14,000 bytes the decoding took 9,938,370 and, with the walk, 13,475,368.
+With the old budget every such transaction between about 10,500 and
+14,100 bytes was reviewed before the check and refused after it.</p>
+<p><strong>Repair: the budget is now 16,000,000</strong> (<code>FUEL_LIMIT</code>, a fixed constant
+in <code>crates/signer-core/src/wasm_sandbox.rs</code>). A Cardano transaction is
+at most 16,384 bytes; before the check, everything the Pi reviewed took
+at most 10,000,000; the walk adds at most 4.72 million over 16,384
+bytes on the costliest shape found. So what the Pi reviewed before needs
+at most about 14.72 million now, and 16 million leaves 1.28 million
+(8 % of the budget) for costlier shapes, up to 366 fuel per byte. The
+walk is unchanged, so the board is unchanged. The budget stays below
+18,691,903, the cheapest of the four inputs the board comparison expects
+the Pi to refuse for fuel (<code>firmware/stm32-decoder/inputs.txt</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th style="text-align: right;">Fuel at 10 M (before the check)</th>
+<th style="text-align: right;">at 10 M (with it)</th>
+<th>at 16 M</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>distinct-5-byte-names-7998</code></td>
+<td style="text-align: right;">9,764,628 reviewed</td>
+<td style="text-align: right;">10,080,251 out of fuel</td>
+<td>reviewed</td>
+</tr>
+<tr>
+<td>metadata of empty lists, 14,000 B</td>
+<td style="text-align: right;">9,938,370 reviewed</td>
+<td style="text-align: right;">13,475,368 out of fuel</td>
+<td>reviewed</td>
+</tr>
+<tr>
+<td><code>most-assets-5999</code> / <code>-6998</code> / <code>-8000</code></td>
+<td style="text-align: right;">11.0 / 12.9 / 14.7 M out of fuel</td>
+<td style="text-align: right;">11.6 / 13.5 / 15.4 M out of fuel</td>
+<td>reviewed</td>
+</tr>
+<tr>
+<td><code>colliding-5-byte-names-16384</code> and the three other <code>pi-out-of-fuel</code> inputs</td>
+<td style="text-align: right;">18.1–22.7 M</td>
+<td style="text-align: right;">18.7–23.4 M</td>
+<td>out of fuel</td>
+</tr>
+</tbody>
+</table>
+<p>Worst case: the costliest input of the corpus the Pi now reviews is
+<code>most-assets-8000</code>, 15,441,795 fuel; anything costlier stops at
+16,000,000. A call that runs out at 16,000,000 took 2.0 to 2.8 ms on the
+development host (wasmtime with cranelift); on a Pi it was not measured.
+Every review the Pi gives now (21 inputs) is byte-identical to the one
+the module before the check gives.</p>
+<p>The worst case and the margin hold for transactions of at most 16,384
+bytes. The Pi path does not enforce that size (it shows
+<code>over-size-16385</code>), and a larger input can cost the walk more: a
+57,806-byte one, built by the reviewer, runs out of 16,000,000. Such an
+input is not a valid Cardano transaction.</p>
+<p>Where the Pi now runs out (inputs from <code>asset_names_tx</code>, sweeps of 500
+and 250 bytes): between 1,696 and 1,768 5-byte names counting up in one
+policy (11,995 and 12,499 bytes), between 1,982 and 2,053 colliding ones,
+and between 2,599 and 2,682 one-byte names over several policies (8,249
+and 8,498 bytes).</p>
+<p><code>interpreters/cardano-tx/tests/fuel.rs</code> holds the repair: each of the 32
+corpus inputs the Pi reviewed before the check is reviewed with the
+host's JSON byte for byte, or refused for depth with the host's reason
+(18 reviewed, 14 refused); and the 14,000-byte metadata of empty lists is
+reviewed. Both tests fail on <code>35a2c49</code> with <code>all fuel consumed by
+WebAssembly</code> and pass now.</p>
+<h2 id="what-had-to-change">What had to change</h2>
+<h3 id="the-decoder-interpreterscardano-tx">The decoder (<code>interpreters/cardano-tx</code>)</h3>
+<p>A default feature <code>std</code>. With it off and <code>alloc</code> on, the crate is
+<code>#![no_std]</code> and imports <code>Box</code>, <code>String</code>, <code>format!</code>, <code>Cow</code> and <code>Range</code>
+from <code>alloc</code> and <code>core</code>. The <code>std</code> feature turns on exactly the features
+the workspace gives <code>serde_json</code> and <code>hex</code>, so the Pi's module is
+byte-identical (an intermediate version that listed different features
+for those two produced a functionally equal but differently laid out
+module, <code>d4108818…</code>). No line of decoding logic changed.</p>
+<h3 id="its-libraries">Its libraries</h3>
+<p><code>port/prepare-crates.sh</code> extracts pallas-codec, pallas-crypto,
+pallas-addresses, pallas-primitives and pallas-traverse 1.4.0 and
+<code>serde_json</code> 1.0.149 from the crates.io archives the root <code>Cargo.lock</code>
+pins (SHA-256 checked), and changes them in two steps. Only the
+firmware's own workspace uses the result; the Pi build keeps the crates.io
+versions.</p>
+<ol>
+<li><strong>Mechanical, pallas only</strong>: each crate root becomes <code>#![no_std]</code> with
+   <code>extern crate alloc</code>; every <code>std::</code> path goes to a module re-exporting
+   the same items from <code>core</code> and <code>alloc</code>; every file imports the <code>alloc</code>
+   names <code>std</code> provided implicitly (<code>Vec</code>, <code>String</code>, <code>Box</code>, <code>ToString</code>,
+   <code>ToOwned</code>, <code>vec!</code>, <code>format!</code>). The items are the same types, so this
+   cannot change behaviour.</li>
+<li><strong>Six hand patches</strong>, <code>port/patches/&lt;crate&gt;.patch</code>:</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>Crate</th>
+<th>Change</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pallas-codec</td>
+<td>dependencies without <code>std</code> (<code>minicbor</code> with <code>alloc</code> instead of <code>std</code>, <code>hex</code>, <code>serde</code>, <code>thiserror</code>); drop the <code>HashMap</code> ↔ <code>KeyValuePairs</code> conversions; the debugging helper <code>SkipCbor</code> no longer prints</td>
+<td>The conversions are removed API, unused by the decoder. <code>SkipCbor</code> is used nowhere in pallas. Decoding unchanged</td>
+</tr>
+<tr>
+<td>pallas-crypto</td>
+<td>dependencies without <code>std</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td>pallas-addresses</td>
+<td>dependencies without <code>std</code> (<code>bech32</code> with <code>alloc</code>); a minimal <code>Cursor</code> replaces <code>std::io::Cursor</code> in the variable-length integer reader of pointer addresses</td>
+<td>Equivalent. The crate's 20 tests pass on the patched copy, 8 of them on pointer addresses and that reader; with the cursor deliberately broken they fail. One difference: after a failed read <code>std</code> moves the position to the end, the new cursor leaves it; no caller reads the position after a failure</td>
+</tr>
+<tr>
+<td>pallas-primitives</td>
+<td>default feature <code>json</code> off (conversions to <code>serde_json</code> values); dependencies without <code>std</code></td>
+<td>Removed API, unused by the decoder</td>
+</tr>
+<tr>
+<td>pallas-traverse</td>
+<td>dependencies without <code>std</code> (<code>itertools</code> with <code>use_alloc</code>); <code>consumes()</code> de-duplicates inputs with a vector instead of a <code>HashSet</code></td>
+<td>Same result, first occurrence kept in order. The decoder never calls <code>consumes()</code>; not exercised by a test here (the crate's tests need block files its package does not ship)</td>
+</tr>
+<tr>
+<td><code>serde_json</code></td>
+<td><code>preserve_order</code> (keys in insertion order) no longer requires <code>std</code>; its map hashes keys with FNV-1a instead of a randomly seeded hasher</td>
+<td>Output order unchanged, covered by the identity check. A fixed hasher can be flooded with colliding keys; asset names are attacker-chosen, but at most a few hundred fit in 16,384 bytes</td>
+</tr>
+</tbody>
+</table>
+<p>None of the six changes what the decoder outputs; the identity check
+above is the evidence for the paths the inputs exercise, the
+pallas-addresses tests for pointer addresses.</p>
+<p>The firmware also needs a panic handler and an allocator, which any
+firmware has; with <code>panic = "abort"</code>, an allocation failure ends the
+program.</p>
+<h2 id="reproduce">Reproduce</h2>
+<p>At commit <code>cf45d77</code> (the firmware, the port and the scripts named here
+are not in later commits). From the repository root, on a machine with the board's ST-LINK attached
+(the board is shared: the script holds <code>/tmp/air-gap-signer-board.lock</code>
+on that host):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="nv">D</span><span class="o">=</span>hardware/stm32-measurements/decoder-footprint
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># no_std copies of pallas and serde_json (port/crates/, not committed)</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span><span class="nv">$D</span>/port/prepare-crates.sh
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="c1"># the firmware image</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a><span class="o">(</span><span class="nb">cd</span><span class="w"> </span><span class="nv">$D</span>/firmware<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>nix<span class="w"> </span>develop<span class="w"> </span>../../../..<span class="w"> </span>-c<span class="w"> </span>cargo<span class="w"> </span>build<span class="w"> </span>--release<span class="o">)</span>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a><span class="c1"># flash sizes, with and without the decoder</span>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span><span class="nv">$D</span>/scripts/flash-size.sh
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a><span class="c1"># flash, run, collect the report (BOARD_HOST defaults to sesimbra;</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="c1"># BOARD_PROBE_AS_ROOT=1 where the probe&#39;s USB device is root-only)</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a><span class="nv">BOARD_PROBE_AS_ROOT</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">$D</span>/scripts/run-on-board.sh<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a><span class="w">  </span><span class="nv">$D</span>/firmware/target/thumbv8m.main-none-eabihf/release/decoder-footprint-firmware<span class="w"> </span>report.log
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="c1"># byte-for-byte comparison with the Pi path</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span>just<span class="w"> </span>build-wasm
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span><span class="nv">$D</span>/scripts/compare-with-pi.sh<span class="w"> </span>report.log
+</code></pre></div>
+<p><code>run-on-board.sh</code> runs probe-rs 0.32.0 from
+<code>nix build nixpkgs#probe-rs-tools</code>, as
+<code>probe-rs run --chip STM32H573II --no-location --disable-progressbars</code>.
+It writes only the flash pages of the image: no option bytes, no
+protection or TrustZone settings, no full erase.</p>
+<p>The generated inputs:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>cargo<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span>decoder-footprint-reference<span class="w"> </span>--bin<span class="w"> </span>size-limit-tx<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span>interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor<span class="w"> </span><span class="nv">$D</span>/inputs/size-limit-16384.cbor<span class="w"> </span><span class="m">16384</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>cargo<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span>decoder-footprint-reference<span class="w"> </span>--bin<span class="w"> </span>deep-nesting-tx<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">  </span>datum<span class="w"> </span>interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor<span class="w"> </span><span class="nv">$D</span>/inputs/deep-datum-2500.cbor<span class="w"> </span><span class="m">2500</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="c1"># likewise metadata, and sizes 6000 and 16384</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="c1"># at the nesting limit and one over (whole transaction 256 and 257)</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="k">for</span><span class="w"> </span>l<span class="w"> </span><span class="k">in</span><span class="w"> </span><span class="m">250</span><span class="w"> </span><span class="m">251</span><span class="p">;</span><span class="w"> </span><span class="k">do</span><span class="w"> </span>cargo<span class="w"> </span>run<span class="w"> </span>-p<span class="w"> </span>decoder-footprint-reference<span class="w"> </span>--bin<span class="w"> </span>deep-nesting-tx<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">  </span>datum<span class="w"> </span>interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor<span class="w"> </span><span class="nv">$D</span>/inputs/deep-datum-levels-<span class="nv">$l</span>.cbor<span class="w"> </span><span class="nv">levels</span><span class="o">=</span><span class="nv">$l</span><span class="p">;</span><span class="w"> </span><span class="k">done</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="c1"># likewise metadata levels=254 and 255, native levels=253 and 10001</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="c1"># embedded CBOR under another tag: datum levels=251 tag=25 and tag=0,</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="c1"># datum sizes 6000 and 16384 with tag=25, reference levels=249, 251 and 9929 with tag=25</span>
+</code></pre></div>
+<p>The fuel of each input on the Pi path (section <a href="#fuel">Fuel</a>): <code>wasm-fuel</code>
+makes the sandbox's calls with far more fuel than the sandbox has and
+prints what each used and whether the calls completed or a trap stopped
+them, next to what the real sandbox did with it (<code>reviewed</code>, <code>refused</code> or
+<code>exhausted</code>); it exits 1 if the two disagree about the budget.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span>just<span class="w"> </span>build-wasm
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>nix<span class="w"> </span>develop<span class="w"> </span>-c<span class="w"> </span>cargo<span class="w"> </span>run<span class="w"> </span>--release<span class="w"> </span>-p<span class="w"> </span>decoder-footprint-reference<span class="w"> </span>--bin<span class="w"> </span>wasm-fuel<span class="w"> </span>--<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="w">  </span>target/wasm32-unknown-unknown/release/cardano_tx.wasm<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>firmware/stm32-decoder/inputs/*.cbor<span class="w"> </span><span class="nv">$D</span>/inputs/*.cbor<span class="w"> </span>interpreters/cardano-tx/tests/fixtures/*.cbor
+</code></pre></div>
+<p>The walk alone was measured with a module that exports the same calls
+and only runs <code>nesting::exceeds::&lt;256&gt;</code> (built once for the measurement,
+not committed); the module before the check is <code>cardano_tx.wasm</code> built
+at <code>0d44d71</code> (sha256 <code>987c7ad3…</code>), with the check at <code>35a2c49</code>
+(<code>cdf98250…</code>, unchanged by the repair).</p>
+<p>The mainnet survey behind the bound (network access to the public Koios
+API; the report's two runs used tips 14,285,701 and 14,285,728, and a
+different tip draws different blocks):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">py</span><span class="o">=</span><span class="s2">&quot;nix shell nixpkgs#python3 -c python3 -I&quot;</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">$py</span><span class="w"> </span><span class="nv">$D</span>/survey/nesting_survey.py<span class="w"> </span>seed59<span class="w"> </span><span class="m">59</span><span class="w"> </span><span class="m">600</span><span class="w"> </span><span class="m">150</span><span class="w"> </span><span class="m">300</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="nv">$py</span><span class="w"> </span><span class="nv">$D</span>/survey/nesting_survey.py<span class="w"> </span>seed60<span class="w"> </span><span class="m">60</span><span class="w"> </span><span class="m">2500</span><span class="w"> </span><span class="m">0</span><span class="w"> </span><span class="m">0</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>cat<span class="w"> </span>seed59/results.jsonl<span class="w"> </span>seed60/results.jsonl<span class="w"> </span>&gt;<span class="w"> </span>all.jsonl
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="nv">$py</span><span class="w"> </span><span class="nv">$D</span>/survey/summarize.py<span class="w"> </span>all.jsonl<span class="w">   </span><span class="c1"># summary-2026-12-04.txt</span>
+</code></pre></div>
+<h2 id="inputs">Inputs</h2>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>SHA-256</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor</code></td>
+<td><code>ab433d517de8951b158d940d3c3a37acedefd944777f2e61b2273d39a0d1d179</code></td>
+</tr>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/46581875a39e.cbor</code></td>
+<td><code>3949213138946d00c0ea9f6a3b57b7ab31881dac18f74e524f80e62bca1c1c83</code></td>
+</tr>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/9d9da28fdba6.cbor</code></td>
+<td><code>63afccb64cf71432ceea47fd7995486eb70843ffffff871e477289bde6b8b328</code></td>
+</tr>
+<tr>
+<td><code>interpreters/cardano-tx/tests/fixtures/f7f38dff538e.cbor</code></td>
+<td><code>0c2380f30bafc56f07f4f3e72dae82a7d8bfc32ec96947a59539e9d94c72ebd1</code></td>
+</tr>
+<tr>
+<td><code>inputs/size-limit-16384.cbor</code></td>
+<td><code>062fee3c00d755ae48487036d1052ad3d39e92abb3c1c3af1b00d2380cc8f165</code></td>
+</tr>
+<tr>
+<td><code>inputs/not-a-transaction.cbor</code> (the 17 bytes <code>not a transaction</code>)</td>
+<td><code>e2e27fd985c49f132e70acb2b3cf780cc2cbd0ccc5124145ab0a6a70d04fff29</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-2500.cbor</code></td>
+<td><code>2817acb2fb50b4f1efb5dc1f1b62c4f1772a7b27f5ba97b0536a102c5c3bd1cc</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-metadata-2500.cbor</code></td>
+<td><code>cc054d85bace7298f9343fcbccb324617f48af5e0868637d973b4974c0e36942</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-6000.cbor</code></td>
+<td><code>842ea61879fe19556d3aee984fd6c017dde0228fd8674a65000db971e8f30837</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-metadata-6000.cbor</code></td>
+<td><code>ebbf313cec741838103bf917f66789794e8a3a473ce49be8e04c8e6a5ad010cc</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-16384.cbor</code></td>
+<td><code>090eff8204fbb7f78d7312da8a62a4a327549e289beac3007b65e2c83d7ba8ee</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-metadata-16384.cbor</code></td>
+<td><code>3f9e4bb589a44f44f8b99f61b95c22e43504da00565c8c8043a939062ff0d94e</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-levels-250.cbor</code></td>
+<td><code>802bec4f83fdf663fabd78d1d3a14aaf15f47d751c6c5a256e92ab150247568a</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-levels-251.cbor</code></td>
+<td><code>237910c2bec5a57c591d44aebe5b763bcf13eeaac4e53eab789e9ebcece0ddca</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-metadata-levels-254.cbor</code></td>
+<td><code>6460d9ebee7fa7dfd340d45ca199e2c47b92710262db5302dba8ecb23f74169f</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-metadata-levels-255.cbor</code></td>
+<td><code>4bd31b4c643b65ac1c2db9a7e7508c230e7b8cceebda4ad796a53d55ce29828e</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-native-levels-253.cbor</code></td>
+<td><code>c0c26a6dc7ac61759ac610e9cad926422326a1a124c630d4d5e031f9fa8a25de</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-native-levels-10001.cbor</code></td>
+<td><code>e939308db092e0249ce44c9a7be57886abde7997162376c40360a84195a21f8e</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-levels-251-tag-25.cbor</code></td>
+<td><code>c9fd160c32362f7c29b595e2ce4993380f1e5a19f139084b4df21af603735d4d</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-levels-251-tag-0.cbor</code></td>
+<td><code>0c9e8239b1d89651d9683b8b7a0663af993017cbb41005f6f87ad0ada0e44d35</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-reference-levels-249-tag-25.cbor</code></td>
+<td><code>12d3b8f59925224c4c24280f1a74e292c5e1815ebebfe746854f9500afe85e4d</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-reference-levels-251-tag-25.cbor</code></td>
+<td><code>ccc3e322af637d4feeee6fc3f21d59b2ae9c73f0f895504de0973a54acc001ab</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-reference-levels-9929-tag-25.cbor</code></td>
+<td><code>4f2ac5f6c353cdcae84929807f49023d12d3f103015145168d6f706e27ff9269</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-6000-tag-25.cbor</code></td>
+<td><code>6f8e42196a07b31bd2031436cbec3ba409b320df57e7215bc2fbdbd4decffa0d</code></td>
+</tr>
+<tr>
+<td><code>inputs/deep-datum-16384-tag-25.cbor</code></td>
+<td><code>c79b56b0567ca04fb06fdfc1b3f5ec04952e9dd7fcc53c1da148b711cb1653b6</code></td>
+</tr>
+</tbody>
+</table>
+<p>The four fixtures are public mainnet transactions (their names are the
+start of their transaction IDs); every other input is derived from
+<code>0a0f9d4c3b15</code> by the tools above. No keys are involved.</p>
+<h2 id="not-verified">Not verified</h2>
+<ul>
+<li><strong>250 MHz.</strong> Times are measured at 32 and 64 MHz only.</li>
+<li><strong>RAM size from the datasheet.</strong> 640 KiB comes from the probe-rs target
+  description and from the firmware using memory up to the top of that
+  range; the ST datasheet was not consulted. The flash size and device
+  identity are read from the chip.</li>
+<li><strong>Worst cases other than nesting.</strong> Stack and heap hold for the inputs
+  above. Transactions full of certificates, governance proposals, or many
+  tiny assets were not tried and may cost more.</li>
+<li><strong>Allocator.</strong> The heap high-water is for a first-fit allocator with
+  nothing else allocating; another allocator, or a firmware that
+  allocates around the decoder, changes it.</li>
+<li><strong>The rest of the firmware.</strong> USB, display, secure-element channel and
+  signing add their own flash and RAM; not measured here. The firmware
+  ran as a plain application loaded by the debugger, without Secure
+  Manager or TrustZone.</li>
+<li><strong>Thresholds without the bound.</strong> The nesting depth where the board
+  stopped (between 1,047 and 4,541 levels) and where the Pi's fuel ran out
+  (between 4,541 and 7,541) were not located precisely; the bound now
+  refuses both long before.</li>
+<li><strong>Worst case under the limit.</strong> At 256 levels the board was measured
+  with lists of one element (datum, metadatum) and a chain of <code>all</code>
+  scripts. A transaction that is both 256 levels deep and wide at every
+  level, up to 16,384 bytes, was not tried.</li>
+<li><strong>Byron addresses.</strong> An address's bytes are CBOR too, decoded by
+  pallas into fixed-shape types (unknown attributes are refused), so
+  they cannot nest without bound and the check does not open them. Read
+  in the pallas 1.4 source, not tested.</li>
+<li><strong>The Pi itself.</strong> The Pi path is the signer's sandbox and the native
+  <code>conway_preview</code>, run on the development host; the refusal text on the
+  Pi's screen follows from its display code, not from a run on a Pi.</li>
+<li><strong>The Pi's time at 16 million fuel.</strong> Fuel is the same on any host;
+  the 2.0 to 2.8 ms per exhausted call are the development host's. On a
+  Pi it will be longer, by a factor not measured.</li>
+<li><strong>The walk's costliest shape.</strong> 288 fuel per byte is the most found
+  over about thirty hand-made shapes, not a proven maximum; the budget
+  allows up to 366.</li>
+<li><strong>Not in CI.</strong> CI runs <code>just ci</code>, which builds neither this firmware nor
+  the port; a pallas upgrade can break the port unnoticed.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>

@@ -1,0 +1,2091 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://paolino.github.io/air-gap-signer/dev/kit-display/">
+      
+      
+        <link rel="prev" href="../shared-review-model/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.0">
+    
+    
+      
+        <title>Kit Display - Air-Gapped Signer</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.618322db.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#the-review-on-the-stm32-kits-display" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Air-Gapped Signer" class="md-header__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Air-Gapped Signer
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Kit Display
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Air-Gapped Signer" class="md-nav__button md-logo" aria-label="Air-Gapped Signer" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Air-Gapped Signer
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/paolino/air-gap-signer" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    GitHub
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_2" id="__nav_2_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Architecture
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Architecture
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/overview/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/usb-protocol/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    USB Protocol
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/wasm-sandbox/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WASM Sandbox
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/signing-spec/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Signing Spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/secure-element/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Secure Element
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/review/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transaction Review
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/formalization/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lean Formalization
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../architecture/comparison/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Comparison
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Development
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Development
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting Started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../phases/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../prototype-rig/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototype Rig
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-cardano-key-signing/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Cardano Key Signing
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-footprint/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Footprint
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../stm32-decoder-firmware/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    STM32 Decoder Firmware
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../streaming-decoder/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming Decoder
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../shared-review-model/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Shared Review Model
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kit Display
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kit Display
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#who-this-is-for" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Who this is for
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#results" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Results
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Results">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#stray-counter-readings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Stray counter readings
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-kits-display" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The kit's display
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="The kit&#39;s display">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bus-timing-at-250-mhz" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Bus timing at 250 MHz
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-clock" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The clock
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#what-the-screen-shows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What the screen shows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-the-code-lives" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where the code lives
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-the-drawing-is-verified-without-eyes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How the drawing is verified without eyes
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How the drawing is verified without eyes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-reading-back-cannot-see" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What reading back cannot see
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-demo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The demo
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#orientation-and-page-changes-without-tearing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Orientation, and page changes without tearing
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#test-first-order" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Test-first order
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#not-verified-by-this-design" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Not verified by this design
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../getting-started/" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Development
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="the-review-on-the-stm32-kits-display">The review on the STM32 kit's display</h1>
+<p>Status: built and measured, design approved after two reviews (<a href="https://github.com/paolino/air-gap-signer/issues/72">issue 72</a>).
+The STM32 controller must show the transaction review as the Pi signer
+shows it (<a href="https://github.com/paolino/air-gap-signer/blob/main/hardware/front-board/README.md">front board</a>).
+This is the second of five steps: 71 the review model (done,
+<a href="../shared-review-model/">One review model</a>), 72 the kit's display, 73
+controls and PIN, 74 confirm and sign, 75 the USB link.</p>
+<h2 id="who-this-is-for">Who this is for</h2>
+<ul>
+<li><strong>A reviewer of a transaction</strong>, holding the STM32H573I-DK: at power-on
+  the kit's 1.54-inch screen shows the first page of a transaction's
+  review, with the same characters, colours and marks, at the same
+  places, as the Pi's screen shows for that transaction.</li>
+<li><strong>Whoever checks parity without looking at the glass</strong>: a host test
+  says whether the kit's pixels equal the Pi's, page by page; a board run
+  reads the display controller's memory back and says whether what
+  reached the controller equals the host's rendering, pixel for pixel.
+  What only eyes can check is listed, with what the operator looks for
+  on the demo page.</li>
+<li><strong>Whoever writes issues 73 to 75</strong>: the driver takes a screen through
+  the model's <code>Screen</code> trait and draws it; it knows nothing of the review.</li>
+</ul>
+<h2 id="results">Results</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Measured</th>
+<th>How</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Same pixels as the Pi</td>
+<td>every distinct screen of the board's walks over the 243 reviewed corpus inputs at 21 × 11 (641,038 presses, 165,973 distinct screens) and a sheet of every glyph in every colour: the kit's <code>draw_band</code> equals the Pi's <code>draw_review</code>, all 57,600 pixels, in bands of 24, 1, 7 and 240 rows</td>
+<td>host test, release, about 27 s; seen failing against a band drawing that draws nothing, a glyph moved one pixel, a colour off by one, a stripe one pixel narrow, a band that drops its last row</td>
+</tr>
+<tr>
+<td>The Pi's grid</td>
+<td>21 × 11, from the Pi's own font code (the model's documents had said 22 × 11); the model's equivalence test now also runs 21 × 11: 731,965 presses there, every screen equal</td>
+<td>host tests</td>
+</tr>
+<tr>
+<td>What reached the controller</td>
+<td>38,038 screens drawn on the board and read back from the controller's memory through its own full window, 0 mismatches, every digest equal to the host's drawing: 22,043 on the first image (<code>inputs.txt</code>), 15,995 on the second (<code>inputs-review-corpora.txt</code>)</td>
+<td>board runs 8 to 11, <code>compare-draws.sh</code>; seen failing on a copy with one digest character changed, one with a mismatch, one with a crossing</td>
+</tr>
+<tr>
+<td>Read-back instrument</td>
+<td>every RGB 565 value written and read back equal, at the read timing and at twice its data phase; one changed pixel found where it was changed; a band left out found in exactly its 5,760 pixels</td>
+<td><code>CONTROL</code> lines, every run</td>
+</tr>
+<tr>
+<td>Page changes</td>
+<td>every page written as the refresh passes row 239: 0 crossings on all 22,043 pages of the first image (run 10) and all 15,995 of the second (run 11), smallest margin 78 lines on both; before the counter fix below, a few pages of each crossed (runs 8 and 9). A page started at the tearing signal's rise, or 3 ms into the shown rows, crosses (the check can fail)</td>
+<td>line counter after each band; <code>CONTROL</code> lines</td>
+</tr>
+<tr>
+<td>The line counter</td>
+<td>its readings disagree now and then (2,496 times in the first image's 22,043 pages, pairs such as 192 then 224, 221 then 216): a reading taken while the counter changes. A reading counts only when two consecutive readings agree within a line; on the second image (1,363 disagreements) 2 waits had a single reading saying the refresh had passed row 239 when it had not: each would have started a page early.</td>
+<td><a href="#stray-counter-readings">Stray counter readings</a></td>
+</tr>
+<tr>
+<td>On the glass</td>
+<td>the operator, on the cycling demo: "Perfect": the header along the top edge, reading left to right; pages change without a seam; black background</td>
+<td>the operator's look, 2026-12-06</td>
+</tr>
+<tr>
+<td>Time to draw a page</td>
+<td>the 201 committed mainnet transactions (board run 9, 15,721 pages): 5.58 ms on average (1,395,042 cycles: the model's screen, the ten bands rendered and written), each transaction's average between 5.25 and 7.06 ms, the slowest page 8.44 ms (2,110,636 cycles); up to 20.7 ms (5,176,405 cycles, run 10) on the largest built reviews, where the model's screen itself is costly</td>
+<td><code>DRAW</code> lines, 250 MHz</td>
+</tr>
+<tr>
+<td>Latency of a press</td>
+<td>at most 47.7 ms (11,917,507 cycles): the press, the wait for the refresh to pass row 239 (up to one frame, 16.5 ms) and the drawing, against the 100 ms target</td>
+<td><code>DRAW</code> lines</td>
+</tr>
+<tr>
+<td>Slowest press of the walks</td>
+<td>43.8 ms (10,943,208 cycles; issue 71: 170.9 ms, 10,937,651 cycles, at 64 MHz)</td>
+<td><code>WALK</code> lines</td>
+</tr>
+<tr>
+<td>Memory added</td>
+<td>in RAM, the band 11,520 B and the kept screen 604 B, both static; no heap, 0 allocations; stack at most 6,104 B while drawing and checking; code 141,976 B in all on the measured image, 142,092 B at the final commit (120,508 B before, with the model's walks), glyph coverage 10,743 B, their placement 582 B, the colour tables 2,048 B</td>
+<td><code>LAYOUT</code>, <code>DRAW</code> lines, <code>llvm-size</code></td>
+</tr>
+<tr>
+<td>Clock</td>
+<td>250 MHz: 10⁹ cycles between two report lines took 3.94 to 4.01 s by the host's time stamps over runs 6 to 10</td>
+<td><code>SPIN</code> lines</td>
+</tr>
+</tbody>
+</table>
+<h3 id="stray-counter-readings">Stray counter readings</h3>
+<p>The first full run of the first image with the page start of
+<a href="#orientation-and-page-changes-without-tearing">Orientation</a> (run 8)
+read every screen back equal, and its tearing check counted crossings:
+43 bands on 7 of its 19 inputs with 1,000 pages; the second image (run 9)
+7 inputs, 4 or 5 bands each. Their margins (−32 to −85 lines) fit a page
+started with the refresh inside the shown rows, near row 60, not at
+240, while the counter read right after the wait, from which the margins
+are computed, agreed with the bands' readings. The likely cause: the
+wait took a single counter reading of 240 or more as the refresh passing
+row 239.</p>
+<p>The counter's readings were then made to agree: two consecutive readings
+within a line, or the second following the first through the wrap to 0,
+at most five readings. The first image again (run 10): 0 crossings on all
+22,043 pages, and 2,496 disagreements caught on the way, the first of
+each input printed (192 then 224, 221 then 216, 57 then 56, 1 then 14):
+values a reading gives while the counter's bits change. With the fix, no
+page of the first image tore. The second image again (run 11), the
+firmware now also counting, in the wait for row 240, a single reading
+that said the refresh had passed row 239 while the agreed reading said it
+had not: 0 crossings on all 15,995 pages, 1,363 disagreements, and 2 such
+waits (in <code>1a2518ef…</code> and <code>41c7465d…</code>), each a page that would have
+started early. Before the fix the same image had crossings on 7
+inputs (run 9): the stray readings in the wait are measured, and with them
+filtered no page tore on either image.</p>
+<h2 id="the-kits-display">The kit's display</h2>
+<p>Sources: ST's user manual UM3143 Rev 2
+(https://www.st.com/resource/en/user_manual/um3143-discovery-kit-with-stm32h573ii-mcu-stmicroelectronics.pdf),
+sections 14.1 and 15.9, tables 26 and 27; ST's board support for this kit,
+<code>stm32h573i_discovery_lcd.c</code> and <code>.h</code>
+(https://github.com/STMicroelectronics/stm32h573i-discovery-bsp, commit
+<code>92b219d</code>), and its controller driver <code>st7789h2.c</code>
+(https://github.com/STMicroelectronics/stm32-st7789h2, commit <code>b261566</code>);
+Sitronix's ST7789V datasheet v1.3
+(https://newhavendisplay.com/content/datasheets/ST7789V.pdf), sections
+7.4.1, 8.8.10, 8.8.11, 9.1.5 to 9.1.8, 9.1.23, 9.1.28 and 9.2.1; ST's
+reference manual RM0481 Rev 6
+(https://www.st.com/resource/en/reference_manual/rm0481-stm32h52333xx-stm32h56263xx-and-stm32h573xx-armbased-32bit-mcus-stmicroelectronics.pdf),
+chapter 23 (the FMC). The manual does not name the controller; ST's board
+support probes it as an ST7789H2 (register <code>0xDA</code>, a dummy read, then
+<code>0x85</code>), and the manual's description (240 × 320 × 18 bits of display
+memory, 262,000 colours) is the ST7789's. A datasheet for the H2 variant
+was not found; the ST7789V's timing and data formats are used, and the
+board's identification read is checked at start-up.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Panel</td>
+<td>1.54-inch TFT, 240 × 240 pixels, white LED backlight, capacitive touch panel (not used)</td>
+<td>UM3143 14.1</td>
+</tr>
+<tr>
+<td>Controller</td>
+<td>ST7789H2, its own display memory (240 × 320 × 18 bits)</td>
+<td>UM3143 14.1; ST board support</td>
+</tr>
+<tr>
+<td>Interface</td>
+<td>8080-style 16-bit parallel bus, driven by the STM32's external memory controller (FMC, bank 1, chip select 1) as a 16-bit SRAM; the FMC runs on the bus clock (HCLK)</td>
+<td>UM3143 table 26; ST board support; RM0481 23.4</td>
+</tr>
+<tr>
+<td>Addresses</td>
+<td>command at <code>0x6000_0000</code>, data at <code>0x6000_0002</code> (FMC address line A0 is the controller's data/command line)</td>
+<td>ST board support <code>LCD_REGISTER_ADDR</code>, <code>LCD_DATA_ADDR</code></td>
+</tr>
+<tr>
+<td>Data lines D0–D15</td>
+<td>PD14, PD15, PD0, PD1, PE7–PE15, PD8, PD9, PD10, alternate function 12</td>
+<td>UM3143 table 26; ST board support</td>
+</tr>
+<tr>
+<td>Control lines</td>
+<td>chip select PC7 (alternate function 9), read PD4, write PD5, data/command PF0 (alternate function 12)</td>
+<td>same</td>
+</tr>
+<tr>
+<td>Other lines</td>
+<td>reset PH13 (low 1 ms, then 120 ms), panel power PC6 (low turns it on), backlight PI3 (high turns it on), tearing signal PD3 (an input: see <a href="#orientation-and-page-changes-without-tearing">Orientation</a>)</td>
+<td>UM3143 tables 26 and 27; ST board support <code>ST7789H2_PowerUp</code></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Initialisation</strong>, ST's sequence (<code>ST7789H2_Init</code>, then <code>DisplayOn</code>):
+sleep in, software reset and 200 ms, sleep out and 120 ms; memory access
+order <code>0x00</code> (the memory's own order: since the operator's look, see
+<a href="#orientation-and-page-changes-without-tearing">Orientation</a>; ST's board
+support sends <code>0x60</code>, the picture turned 90° clockwise); pixel format <code>0x55</code> (16 bits per pixel, the value the datasheet
+names; ST sends <code>0x05</code>, which differs only in the bits for the unused RGB
+interface); display inversion on; columns and rows 0 to 239; ST's porch,
+gate, voltage, frame rate and gamma values unchanged; tearing signal on, blanking only (parameter 0);
+display on.</p>
+<p><strong>Start-up checks</strong>, printed as <code>LCD</code> lines; the firmware stops with a
+message if one differs:</p>
+<table>
+<thead>
+<tr>
+<th>Read</th>
+<th>Expected</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0xDA</code> (dummy read, then the value)</td>
+<td><code>0x85</code></td>
+<td>the controller is the ST7789H2</td>
+</tr>
+<tr>
+<td><code>0x0A</code>, power mode</td>
+<td><code>0x9C</code></td>
+<td>booster on, sleep out, normal mode (not partial), display on, idle off</td>
+</tr>
+<tr>
+<td><code>0x0B</code>, memory access order</td>
+<td><code>0x00</code></td>
+<td>the order sent, RGB order bit 0</td>
+</tr>
+<tr>
+<td><code>0x0C</code>, pixel format</td>
+<td><code>0x05</code></td>
+<td>16 bits per pixel on the bus; the controller reads the unused RGB interface's bits back as 0 although <code>0x55</code> was written (measured on the board)</td>
+</tr>
+<tr>
+<td><code>0x0D</code>, image mode</td>
+<td><code>0x20</code></td>
+<td>inversion on, vertical scrolling off, gamma curve 1</td>
+</tr>
+</tbody>
+</table>
+<p>These show the controller accepted the start-up commands; they cannot show
+what the panel does with them (<a href="#what-reading-back-cannot-see">What reading back cannot see</a>).</p>
+<h3 id="bus-timing-at-250-mhz">Bus timing at 250 MHz</h3>
+<p>The ST7789V's limits (7.4.1), in 4 ns cycles of the 250 MHz bus clock:
+write cycle 66 ns, each write strobe half 15 ns, data and address hold
+after a write 10 ns; reading display memory, read cycle 450 ns, read
+strobe low 355 ns and high 90 ns between two reads, chip select low at
+least 355 ns before the read strobe rises, and the controller may drive
+the data lines up to 80 ns after the read strobe rises. ST's board
+support uses one timing for both (address setup 10, data phase 7 cycles):
+a 28 ns read strobe, far below 355 ns. FMC access mode A cannot space two
+reads by 90 ns: its read hold phase is at most 3 cycles and it inserts no
+turnaround between two reads.</p>
+<p>The driver uses <strong>access mode D</strong>, read and write timings apart
+(<code>FMC_BCR1.EXTMOD</code> set; reads in <code>FMC_BTR1</code>, writes in <code>FMC_BWTR1</code>).
+In mode D the read strobe is low only in the data phase, after the
+address setup and address hold phases, and the turnaround phase
+(<code>BUSTURN</code> + 1 cycles) follows each transaction on the bank, with the
+chip select going high (RM0481 23.4.1, 23.6.4 figures 142 and 143, and
+the <code>FMC_BTRx</code> description):</p>
+<table>
+<thead>
+<tr>
+<th>Phase, cycles</th>
+<th style="text-align: right;">Read (<code>FMC_BTR1</code>)</th>
+<th style="text-align: right;">Write (<code>FMC_BWTR1</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>address setup</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">4</td>
+</tr>
+<tr>
+<td>address hold</td>
+<td style="text-align: right;">15</td>
+<td style="text-align: right;">2</td>
+</tr>
+<tr>
+<td>data</td>
+<td style="text-align: right;">90</td>
+<td style="text-align: right;">7</td>
+</tr>
+<tr>
+<td>data hold</td>
+<td style="text-align: right;">3</td>
+<td style="text-align: right;">3 (field value 2)</td>
+</tr>
+<tr>
+<td>turnaround</td>
+<td style="text-align: right;">16 (field value 15)</td>
+<td style="text-align: right;">1 (field value 0)</td>
+</tr>
+<tr>
+<td><strong>one transfer</strong></td>
+<td style="text-align: right;"><strong>139 cycles, 556 ns</strong></td>
+<td style="text-align: right;"><strong>17 cycles, 68 ns</strong></td>
+</tr>
+</tbody>
+</table>
+<p>So: read strobe low 360 ns (≥ 355); high between two reads at least
+3 + 16 + 15 + 15 = 49 cycles, 196 ns (≥ 90); chip select low to read strobe
+rising 480 ns (≥ 355, measured that way in the datasheet's figure 1);
+read cycle 556 ns (≥ 450); chip select and address held 12 ns after the strobe rises. Write strobe low 28 ns, high 40 ns, cycle
+68 ns, data and address held 12 ns. <strong>After the last read</strong> of a
+read-back the driver spins 64 cycles (256 ns, against 80 ns) before its
+next write, so the controller has released the data lines whatever the
+write's own phases do. Identification and status reads (<code>0xDA</code>,
+<code>0x0A</code>–<code>0x0D</code>) use the same read timing, within their own looser limits.</p>
+<p><strong>Bus order.</strong> The default memory map makes <code>0x6000_0000</code> normal memory,
+where the processor may merge or reorder accesses: a command write and a
+data write could reach the bus in one 32-bit transfer. The driver maps
+<code>0x6000_0000</code>–<code>0x6000_001F</code> as an MPU region of device memory (no
+gathering, no reordering, no early write acknowledgement) and disables
+the FMC's write FIFO (<code>FMC_BCR1.WFDIS</code>), so every access reaches the bus
+alone, in program order, and a write has completed on the bus before the
+next read begins. Every access is a volatile 16-bit access.</p>
+<p><strong>Pixels.</strong> Written as RGB 5-6-5, one transfer per pixel (8.8.10); the
+controller stores 6 bits per colour, red and blue with a bit added, green
+as written (9.2.1). Read back, it always gives 18 bits per pixel, and the
+datasheet asks for the 18-bit format (<code>0x66</code>) while reading (9.1.23):
+after a dummy read, three transfers carry two pixels, each colour in the
+top six bits of a byte (8.8.11). The driver sets <code>0x66</code> to read and <code>0x55</code>
+after. <strong>Back to 16 bits</strong>: red and blue drop their lowest bit, green
+keeps all 6, as ST's <code>ST7789H2_GetPixel</code> does (masks <code>0xF800</code>, <code>0x07E0</code>,
+<code>0x001F</code>).</p>
+<h2 id="the-clock">The clock</h2>
+<p>The firmware runs today at 64 MHz from the internal oscillator. The
+model's slowest press on the largest reviews was 170.9 ms there, over the
+100 ms target (<a href="../shared-review-model/#time-per-press">Time per press</a>),
+and drawing a page adds to every press.</p>
+<p><strong>Decision: 250 MHz</strong>, the chip's rated maximum, with the setting the
+key-signing firmware already measured on this board through
+<code>embassy-stm32</code>: the internal 64 MHz oscillator through PLL1 (divide by
+16, multiply by 125, divide by 2), voltage scale 0, five flash wait
+states, instruction cache on; measured there at 249.7 MHz
+(<a href="../stm32-cardano-key-signing/">STM32 Cardano key signing</a>). This
+firmware writes the registers itself, in this order (RM0481 chapters 7,
+10 and 11):</p>
+<ol>
+<li>the internal oscillator undivided (64 MHz) and the instruction cache
+   on, as today;</li>
+<li>voltage scale 0 (<code>PWR_VOSCR.VOS</code> = 3), then wait for <code>PWR_VOSSR.VOSRDY</code>
+   and <code>ACTVOSRDY</code>;</li>
+<li>flash latency 5 and programming delay 2 (<code>FLASH_ACR.LATENCY</code> = 5,
+   <code>WRHIGHFREQ</code> = 2, for 210 to 250 MHz at voltage scale 0, RM0481
+   table 48), read back until both read as written;</li>
+<li>PLL1 from the internal oscillator, divide by 16 (a 4 MHz input,
+   <code>PLL1RGE</code> = 2), the wide range oscillator (<code>PLL1VCOSEL</code> = 0, 500 MHz),
+   multiply by 125 (<code>PLL1N</code> = 124), divide by 2 (<code>PLL1P</code> = 1), output P
+   enabled; turn it on and wait for <code>PLL1RDY</code>;</li>
+<li>the system clock from PLL1's P output (<code>RCC_CFGR1.SW</code> = 3), wait for
+   <code>SWS</code> = 3; the bus prescalers stay at 1.</li>
+</ol>
+<p>The <code>CLOCK</code> line prints <code>RCC_CR</code>, <code>RCC_CFGR1</code>, <code>RCC_PLL1CFGR</code>,
+<code>RCC_PLL1DIVR</code>, <code>PWR_VOSSR</code>, <code>FLASH_ACR</code> and <code>ICACHE_CR</code> read back. The
+cycle constants become times at 250 MHz: the report's final wait
+(<code>drain</code>) becomes 250,000,000 cycles (one second, as today's 64,000,000
+at 64 MHz), and the clock check spins 1,000,000,000 cycles (4 s) between
+its two lines, so the host's time stamps give the frequency within about
+2.5 %; the clock is a named constant both use.</p>
+<p><strong>What changes for the decoder's figures.</strong> Every figure the firmware
+reports is in processor cycles; times are cycles divided by the clock.
+At 250 MHz the flash needs five wait states instead of the reset setting,
+so code that misses the instruction cache costs more cycles: cycle counts
+can grow, and times shrink about four times. The decoder's published
+figures (<a href="../stm32-decoder-footprint/">Decoder footprint</a>) stay as
+measured, labelled with their 64 MHz clock. The board runs of this ticket
+report the decoder's measurements (<code>MEASURE</code>) and the model's walks
+(<code>WALK</code>) again at 250 MHz, and
+<a href="../stm32-decoder-firmware/">Decoder firmware on the STM32H573</a> and
+<a href="../shared-review-model/#on-the-board">One review model</a> give both
+clocks' figures side by side.</p>
+<h2 id="what-the-screen-shows">What the screen shows</h2>
+<p><strong>The same as the Pi, pixel for pixel.</strong> The kit's panel is the Pi's
+size (240 × 240), so the kit draws with the Pi's font, at the Pi's size,
+in the Pi's colours, at the Pi's positions: what <code>FbDisplay::show_review</code>
+draws (<code>crates/signer-pi/src/display.rs</code>).</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Pi (<code>display.rs</code>, <code>frame.rs</code>)</th>
+<th>Kit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Font</td>
+<td>DejaVu Sans Mono, 18 px, anti-aliased by <code>fontdue</code> 0.9.5</td>
+<td>the same glyphs, rasterised by the same <code>fontdue</code> from the same font file, ahead of time</td>
+</tr>
+<tr>
+<td>Cell</td>
+<td>11 × 21 px (advance, line height)</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Grid</td>
+<td><strong>21 columns × 11 rows</strong> (header and 10 rows)</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Header</td>
+<td>amber (250, 190, 40)</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Pending row</td>
+<td>red (255, 110, 100)</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Waived row (not pending)</td>
+<td>grey (120, 120, 120)</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Other rows, and every row of a value's page</td>
+<td>near-white (240, 240, 240) on black</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Selected row</td>
+<td>a 4-pixel amber stripe at the right edge, beside the row</td>
+<td>the same</td>
+</tr>
+<tr>
+<td>Colour blending</td>
+<td><code>blend</code>: each channel mixed by the glyph's coverage, rounded, packed to RGB 5-6-5</td>
+<td>the same arithmetic</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The grid is 21 × 11, not 22 × 11.</strong> The model's documents and its board
+walks called 22 × 11 the Pi's grid. Run on the Pi's own code,
+<code>TextFont::mono(18.0)</code> gives an advance of 11 px, glyphs that ink up to
+11 px right of their cell and 22 px below its top, so <code>FbDisplay</code> fits
+(240 − 4 − 11) / 11 + 1 = <strong>21</strong> columns and (240 − 22) / 21 + 1 = 11 rows.
+The Pi's flow tests already use (21, 11). So the kit draws at 21 × 11.
+The model's equivalence test now compares 21 × 11 too, beside its four
+grids: at main's code, 247 reviews, 731,965 presses at 21 × 11 and 32,948
+on the synthetic shapes built for 21 columns, every screen, outcome and
+count equal to the old review (shown able to fail at this grid: with the
+old review one column wider, the first screen differs). This ticket also
+moves the board's walks to 21 × 11 and adds 21 × 11 to the host's walk
+report beside 22 × 11.</p>
+<p><strong>The marks</strong>, as the model writes them: <code>selected</code>, <code>pending</code> and
+<code>waived</code> per row; a pending row is drawn red whether or not it is also
+waived, as on the Pi. Every character a row holds is printable ASCII,
+<code>…</code> or <code>›</code> (the <code>Screen</code> contract): 97 glyphs. A character outside them
+is a broken contract: <code>Page</code> counts it, draws nothing for it, and the
+firmware reports the count (0 expected).</p>
+<p><strong>Rejected</strong>: an 8 × 16 bitmap font (30 × 15 characters): sharper on a
+small panel, but a different grid from the Pi's, so the pages would
+differ; and drawing text without anti-aliasing: different pixels from
+the Pi's.</p>
+<h2 id="where-the-code-lives">Where the code lives</h2>
+<pre class="mermaid"><code>flowchart LR
+    model["review_model::Review&lt;br/&gt;(issue 71)"] --&gt;|"view(&amp;mut Page)"| page["review_display::Page&lt;br/&gt;one screen's characters and marks"]
+    page --&gt;|"draw_band(y0, band)"| band["band of 24 pixel rows&lt;br/&gt;11,520 B"]
+    band --&gt;|"16-bit writes"| lcd["firmware lcd.rs&lt;br/&gt;FMC + ST7789H2"]
+    lcd --&gt; gram[("controller's display memory")]
+    gram --&gt; glass["panel"]
+    gram --&gt;|"read back, own window"| check["compare with draw_band,&lt;br/&gt;digest"]</code></pre>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Where</th>
+<th>What</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>The drawing</td>
+<td>new crate <code>crates/review-display</code>: <code>no_std</code>, no <code>alloc</code>, no dependencies</td>
+<td><code>Page</code>, a <code>Screen</code> that keeps one screen: up to 16 rows of up to 32 characters (glyph numbers) and their marks, 604 B on the board; the glyph table; the Pi's colours; <code>BAND_ROWS</code> = 24; <code>draw_band(&amp;Page, y0, &amp;mut [u16])</code>, which writes the pixel rows <code>y0 .. y0 + band.len() / 240</code> of the page as the Pi draws them (background, header, rows in order, then each selected row's stripe), clipped to the band</td>
+</tr>
+<tr>
+<td>The glyph table</td>
+<td><code>crates/review-display/src/glyphs.bin</code> and <code>glyphs.rs</code>, committed</td>
+<td>the 97 glyphs' coverage, one byte per pixel, 10,743 B, and per glyph its offset (16 bits), width, height, left bearing and top (8 bits each): 582 B; from <code>crates/signer-pi/assets/DejaVuSansMono.ttf</code> at 18 px by <code>fontdue</code>; a test regenerates both with the workspace's <code>fontdue</code> (the Pi's) and requires them equal</td>
+</tr>
+<tr>
+<td>The driver</td>
+<td><code>firmware/stm32-decoder/src/lcd.rs</code></td>
+<td>pins, FMC, MPU region, reset, initialisation and start-up checks, a window of pixel rows, writing a band, reading a window back; no review, no layout</td>
+</tr>
+<tr>
+<td>The clock</td>
+<td><code>firmware/stm32-decoder/src/clock.rs</code></td>
+<td>250 MHz, as above</td>
+</tr>
+<tr>
+<td>Two images</td>
+<td>the firmware crate becomes a library and two binaries: today's report (<code>stm32-decoder</code>, with the drawing added) and <code>kit-demo</code></td>
+<td>see <a href="#the-demo">The demo</a></td>
+</tr>
+</tbody>
+</table>
+<p><strong>No framebuffer.</strong> A page is drawn in ten bands of 24 pixel rows through
+one band buffer (11,520 B), each band rendered from the kept screen and
+written to the controller, which holds the frame in its own memory. The
+screen kept is the model's output for one page, a few hundred bytes, not
+pixels. Text rows are 21 pixels apart and ink from 2 to 22 pixels below
+a row's top, so every band edge (24, 48, …, 216) cuts through a row of
+text: a glyph crossing an edge is drawn in both bands, clipped, in the
+Pi's order, so each pixel ends as the Pi's last write left it. A full
+framebuffer (115,200 B) would fit in the 640 KiB, and was rejected: it
+buys nothing the controller's memory does not already hold, and the
+comparison below re-renders bands anyway.</p>
+<p><strong>Memory on the board</strong>, besides issue 71's figures: band 11,520 B, the
+kept screen 604 B, both static; flash: glyph coverage 10,743 B, their
+placement 582 B, the colour tables 2,048 B, and the driver. Measured and
+reported by the firmware (<code>LAYOUT</code>, stack per draw).</p>
+<p><strong>Rejected</strong>: putting the drawing in the firmware (the host could not run
+it, so no host rendering to compare with); making the Pi draw through the
+new crate too (one implementation instead of two, but the Pi's font size
+is a run-time option from 8 to 60 px, and the review shares the Pi's
+<code>Frame</code> with messages and the PIN keyboard: the Pi keeps its drawing, and
+the parity test below holds the two together); generating the glyphs in
+a build script (the firmware has its own lock file, so its <code>fontdue</code>
+could differ from the Pi's without notice).</p>
+<p><strong>Changes outside the new crate and the firmware</strong>, to approve:</p>
+<ul>
+<li><code>crates/signer-pi/src/display.rs</code>: <code>show_review</code>'s drawing moved
+  unchanged into a public <code>draw_review(&amp;mut Frame, &amp;TextFont, &amp;ReviewColours, &amp;View)</code>
+  that <code>show_review</code> calls before writing the frame out, so a test can
+  draw a page without a framebuffer device; nothing on the Pi's screen
+  changes. Its comment on <code>open</code> now says 21 columns (done).</li>
+<li><code>crates/signer-pi/src/bin/signer-pi.rs</code> and <code>bin/demo.rs</code>: the <code>--size</code>
+  help said "18 gives 22 characters per row"; it gives 21 (done).</li>
+<li><code>crates/review-model/examples/walk_report.rs</code>: 21 × 11 added to its
+  grids, for the board comparison.</li>
+<li>root <code>Cargo.toml</code> and <code>Cargo.lock</code>: the new workspace member; <code>fontdue</code>
+  and <code>signer-pi</code> as its dev-dependencies.</li>
+<li><code>justfile</code>: recipes to build, test, run on the board and flash the demo.</li>
+</ul>
+<h2 id="how-the-drawing-is-verified-without-eyes">How the drawing is verified without eyes</h2>
+<pre class="mermaid"><code>flowchart TB
+    subgraph host["host, every CI run"]
+        pi["Pi: draw_review&lt;br/&gt;(fontdue at run time)"] --&gt;|"57,600 pixels"| eq1{"equal?"}
+        kit["kit: draw_band, ten bands of 24 rows&lt;br/&gt;(glyph table)"] --&gt;|"57,600 pixels"| eq1
+        kit --&gt; hd["digest per input"]
+    end
+    subgraph board["board run"]
+        fill["fill 0..239 with blue"] --&gt; bk["draw_band + lcd writes"]
+        bk --&gt; mem[("controller memory")]
+        mem --&gt;|"read 0..239 window, 18 to 16 bits"| eq2{"equal to draw_band?"}
+        mem --&gt; bd["digest per input"]
+    end
+    hd --&gt; eq3{"equal?&lt;br/&gt;compare-draws.sh"}
+    bd --&gt; eq3</code></pre>
+<ol>
+<li><strong>Kit equals Pi, on the host.</strong> For every distinct screen of the walks
+   of <code>review_model::walk</code> (the board's limits) over the 279 inputs of the
+   decoder corpora at 21 × 11, and for a sheet of every glyph in every
+   colour, the Pi's <code>draw_review</code> draws into a 240 × 240 RGB 5-6-5 frame,
+   and the kit's <code>draw_band</code> draws the same screen <strong>in the firmware's
+   bands</strong> (<code>BAND_ROWS</code>, ten calls at <code>y0</code> = 0, 24, …, 216) assembled into
+   a frame; the two are compared pixel for pixel. The same screens are
+   also drawn in bands of 1, 7 and 240 rows and must give the same frame,
+   so no band height hides a clipping or offset error. Shown able to fail
+   first: against the stub that draws nothing (the red of test-first),
+   then against a glyph moved one pixel, a colour off by one, a stripe one
+   pixel narrow, and a band that drops its last row.</li>
+<li><strong>Controller equals host, on the board.</strong> Before each screen it checks,
+   the firmware fills the whole window <code>0..239 × 0..239</code> with pure blue
+   (<code>0x001F</code>), a value no page can hold (a host test enumerates every
+   pixel value the colour tables, the background and the stripe can
+   produce, and requires blue absent); it draws the screen in its bands;
+   then it sets the window <code>0..239 × 0..239</code> again, independently of the
+   bands' write windows, reads the 57,600 pixels back, compares each with
+   <code>draw_band</code>'s pixel (18 to 16 bits as above) and counts mismatches,
+   printing the first one's position and both values; and it digests the
+   pixels read back (BLAKE2s-256, per input). A band never written, or
+   written to the wrong rows, leaves blue where the page has none. The
+   host prints the digest of the same screens drawn by <code>draw_band</code> in the
+   same 24-row bands (<code>cargo run -p review-display --example draw_report</code>),
+   and <code>firmware/stm32-decoder/scripts/compare-draws.sh</code> compares the two
+   reports. Together: what reached the controller equals the host's
+   rendering, which equals the Pi's.</li>
+<li><strong>The instrument is checked on the board, every run</strong> (<code>CONTROL</code> lines):
+   all 65,536 RGB 5-6-5 values written and read back, each must come back
+   itself (so the reduction to 16 bits loses nothing and the read timing
+   samples every line); the same 65,536 values read back once more with
+   the read data phase doubled (180 cycles), which must give the same
+   values (the timing is not marginal); one page compared against an
+   expectation with one pixel changed must report one mismatch at that
+   pixel; one page drawn with its last band left out must report
+   mismatches (blue) in exactly that band's rows. The compare script is
+   shown failing on copies of a board report with one digest character
+   changed.</li>
+</ol>
+<h3 id="what-reading-back-cannot-see">What reading back cannot see</h3>
+<p>Reading back observes the controller's memory, which is what the panel
+is fed from, through the same window and access order as the writes. It
+cannot see what happens between the memory and the glass. Each of these
+leaves every check above green:</p>
+<table>
+<thead>
+<tr>
+<th>Failure</th>
+<th>Why read-back misses it</th>
+<th>What catches it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>upside down or mirrored (memory access order)</td>
+<td>the order applies to reading as to writing</td>
+<td>the operator</td>
+</tr>
+<tr>
+<td>red and blue swapped (<code>MADCTL</code> bit 3, or the panel wired BGR)</td>
+<td>the swap happens between memory and the panel's drivers (9.1.28)</td>
+<td><code>0x0B</code> shows the bit sent; the operator sees the colours</td>
+</tr>
+<tr>
+<td>a shared 80-row offset (window in rows 80..319 of the 240 × 320 memory)</td>
+<td>writes and reads use the same window</td>
+<td>the operator: 80 rows of unwritten memory, 80 rows of page missing</td>
+</tr>
+<tr>
+<td>colours inverted on the glass</td>
+<td>inversion is applied after memory</td>
+<td><code>0x0D</code> shows inversion on; the operator sees a black background</td>
+</tr>
+<tr>
+<td>display off, sleep in, partial mode or vertical scrolling</td>
+<td>the memory stays readable in each</td>
+<td><code>0x0A</code> and <code>0x0D</code>; the operator</td>
+</tr>
+<tr>
+<td>panel power off (<code>PC6</code>), backlight off (<code>PI3</code>)</td>
+<td>the controller's memory is unaffected</td>
+<td>the operator</td>
+</tr>
+<tr>
+<td>gamma or common voltage wrong (washed out, low contrast)</td>
+<td>values in memory are right</td>
+<td>the operator</td>
+</tr>
+<tr>
+<td>the panel not refreshed from memory, or a tear while drawing</td>
+<td>read-back reads memory, not the panel</td>
+<td>the operator</td>
+</tr>
+</tbody>
+</table>
+<p><strong>The operator's look</strong>, on the demo page (<code>0a0f9d4c3b15</code>, first page),
+beside the same transaction on the Pi's screen if one is at hand. The page
+shows, row by row (printed by
+<code>cargo run -p review-display --example page_text -- interpreters/cardano-tx/tests/fixtures/0a0f9d4c3b15.cbor</code>,
+from the same <code>Page</code> and colour choice the kit draws with):</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a> 0  amber  `REVIEW        33 left`
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a> 1  white  `era: conway`, amber stripe at the right edge
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a> 2  white  `fee: 0.327115 ADA`
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a> 3  red    `valid_until: 2026…74)`
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a> 4  red    `inputs`
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a> 5  red    `  _0: 4ef8149…8e763#4`
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a> 6  red    `  _1: a358f85…d6d12#1`
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a> 7  red    `outputs`
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a> 8  red    `  _0`
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a> 9  red    `  _1`
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>10  red    `  _2`
+</code></pre></div>
+<p>What to check:</p>
+<ul>
+<li>the header at the very top, in amber, reading left to right, the right
+  way up;</li>
+<li>the stripe at the right edge level with <code>era: conway</code>;</li>
+<li>the red rows salmon, not blue; the amber amber, not light blue;</li>
+<li>a black background, not white or grey;</li>
+<li>the last row (<code>_2</code>) about 1 mm above the bottom edge, with nothing but
+  black below it and no band of noise anywhere;</li>
+<li>bright, sharp text, the contrast of the Pi's screen.</li>
+</ul>
+<p><strong>Which screens the board draws.</strong> Reading a page back takes 86,401 reads
+of 556 ns, 48 ms; filling and drawing about 8 ms more; digesting the
+115,200 bytes read about 9 ms. So the board cannot draw and check all
+640,672 screens of the walks at 21 × 11 (about 10 hours). Counted on the
+host at 21 × 11: the full walks (every row, page and group of every
+input) are 331,630 screens, 315,635 in the first image, whose 19 largest
+walks exceed 1,000 screens each. <strong>Decision</strong>: every screen of each
+input's full walk, up to its first 1,000, is filled, drawn, timed and
+read back: 22,043 screens on the first image (all of its 22 walks of at
+most 1,000, 3,043 screens, and the first 1,000 of the 19 others) and
+15,995 on the second (all of them; the longest full walk there is 813):
+38,038 screens. Measured: the first image's run took 43 minutes, the
+second's 28, issue 71's walks included (about 115 ms a checked screen:
+the fill, the wait for the refresh, the page, the read-back and the
+digest). The other presses of the walks run as issue 71's walks do,
+their screens digested as text, not drawn. Both runs have a 60-minute
+limit (<code>BOARD_TIMEOUT</code>, default 3600).</p>
+<p><strong>Timed</strong>, per input over the drawn screens: the cycles to draw a page
+(render and write, from the model's <code>view</code> to the last pixel written),
+slowest and mean; the press and its drawing together (the latency a
+reviewer sees, against the 100 ms target); the stack used. Issue 71's
+slowest press over all presses is reported too, so the worst latency is
+bounded by the slowest press plus the slowest draw. Written as <code>DRAW</code>
+lines beside the <code>WALK</code> lines.</p>
+<h2 id="the-demo">The demo</h2>
+<pre class="mermaid"><code>sequenceDiagram
+    participant Power as power on
+    participant Fw as kit-demo
+    participant Model as review model
+    participant Lcd as controller
+    Power-&gt;&gt;Fw: reset
+    Fw-&gt;&gt;Fw: clock 250 MHz, lcd init, start-up checks
+    Fw-&gt;&gt;Model: decode the demo transaction, Review::new(21 x 11)
+    loop every two seconds, for ever
+        Fw-&gt;&gt;Model: the next press of the full walk
+        Model-&gt;&gt;Fw: view(&amp;mut Page)
+        Fw-&gt;&gt;Lcd: once the refresh passes row 239, ten bands
+    end</code></pre>
+<p><code>kit-demo</code> decodes one transaction compiled into it, at power-on, and
+shows its review, walking it by itself (see
+<a href="#orientation-and-page-changes-without-tearing">Orientation</a>): no check
+fill, one press every two seconds. <strong>The transaction</strong>:
+<code>0a0f9d4c3b15</code>, a mainnet Conway transaction of the decoder's fixtures,
+whose first page has a header with a count, a selected row, plain and
+pending rows, and both <code>…</code> and a cut value; nothing is waived on a first
+page. <strong>Choosing another</strong> until issue 73 brings the buttons: name it when
+building, <code>just stm32-kit-demo &lt;name&gt;</code> (any name of <code>inputs.txt</code> or
+<code>inputs-review-corpora.txt</code>), which builds and flashes the image; the board
+shows it at the next reset. The blue button is left to issue 73.</p>
+<h2 id="orientation-and-page-changes-without-tearing">Orientation, and page changes without tearing</h2>
+<p>Design change, after the operator watched the first full board run
+(2026-12-06). What the glass showed: the text reads correctly and is not
+mirrored; amber header, red pending rows and the amber stripe as listed
+above; a black background; no offset band; the backlight on. Two things
+to change: <strong>the picture must turn 90° counterclockwise</strong> (the operator,
+facing the screen; under <code>0x60</code> the top of the text pointed at the
+board's Ethernet-socket edge), and at every change of page the sentinel
+blue and the new page met along a <strong>diagonal</strong> edge.</p>
+<p><strong>The turn: memory access order <code>0x00</code></strong> (<code>MY</code> = 0, <code>MX</code> = 0, <code>MV</code> = 0,
+<code>ML</code> = 0, RGB order). The ST7789V's figure 33 (8.12) shows where each
+order puts the host's image in display memory: under <code>0x60</code> (<code>MV</code> = 1,
+<code>MX</code> = 1) the host's first row goes down the memory's right-hand column,
+the host's top-left corner to the memory's top-right: the memory's own
+picture turned 90° clockwise. Turning that 90° counterclockwise gives the
+memory's own order, <code>0x00</code>: the host's row <code>y</code> is memory row <code>y</code>, its
+column <code>x</code> memory column <code>x</code>. Rows 0 to 239 of the 240 × 320 memory, as
+ST's board support uses for <code>0x00</code>.</p>
+<p><strong>Why the seam was diagonal.</strong> The panel refreshes its memory a row at a
+time, in memory row order (9.1.28, <code>ML</code> = 0: top to bottom). Under <code>0x60</code>
+a page written row by row of the image was written column by column of
+the memory, so the write swept across the rows the refresh swept down,
+and the two met on a diagonal. Under <code>0x00</code> the write runs down the memory
+rows in the refresh's own direction; what is left is timing.</p>
+<p><strong>The refresh, measured.</strong> The panel's line counter (<code>GSCAN</code>, <code>0x45</code>: a
+dummy read, then the counter's high and low bytes; 9.1.36) counts from
+the first line of vertical sync and wraps through 0 inside blanking. The
+tearing signal on PD3 (a digital input; <code>TEON</code> parameter 0, blanking only,
+8.15.1) rises at the end of the last active line and falls at the first,
+row 0. Sync is not set by the porch register (<code>PORCTRL</code> sets only the back
+and front porches, 9.2.3), so nothing is computed from settings: at
+start-up the firmware measures over a full frame <code>te_rise</code> and <code>te_fall</code>
+(the counter when the signal rises, low then high, and when it falls),
+<code>total_lines</code> (the largest counter value over the frame, plus one) and
+<code>frame_cycles</code> (rise to rise). It stops with a message unless the signal
+rose and fell within two frames' time, <code>te_rise</code> differs from <code>te_fall</code>,
+<code>total_lines</code> is at least 320 (the controller's gate lines) and the frame
+lasts 15 to 20 ms. On the board: <code>te_rise</code> 333, <code>te_fall</code> 1, 334 lines,
+4,133,268 cycles a frame (16.5 ms, 49.5 µs a line).</p>
+<p><strong>When a page is written.</strong> The signal is high for only 2 lines, so a
+write started at its rise reaches row 0 too late: band 0 takes about
+0.6 ms, 12 lines. What gives room is the rest of the controller's 320
+gate lines: memory rows 240 to 319 are scanned but not shown on this
+240-row panel. The refresh's row is <code>row = (line − te_fall) mod
+total_lines</code> (row 0 at the fall; 240 and up are unshown rows, then the
+porches). <strong>A page's write starts as the refresh passes row 239</strong>: the
+firmware reads the counter until <code>row</code> goes from below 240 to 240 or
+more, each phase bounded by two frames' time (on expiry the page is
+written untimed and counted, <code>no_signal</code>). From row 240 the refresh needs
+94 lines (334 − 240), 4.65 ms, to come round to row 0, while a band takes
+0.55 to 0.79 ms against the refresh's 1.19 ms for 24 rows: the write
+starts ahead and pulls away.</p>
+<pre class="mermaid"><code>sequenceDiagram
+    participant Fw as firmware
+    participant Lcd as controller
+    participant Scan as panel refresh
+    Fw-&gt;&gt;Fw: view(&amp;mut Page)
+    loop until the row passes 239
+        Fw-&gt;&gt;Lcd: read the line counter
+    end
+    loop ten bands of 24 rows
+        Fw-&gt;&gt;Lcd: draw_band, window, write
+        Fw-&gt;&gt;Lcd: read the line counter: the band's margin
+    end
+    Note over Scan: reaches row 0 after the shown rows were written</code></pre>
+<p><strong>The tear-free condition, for any start</strong>
+(<code>review_display::refresh::band_margin</code>, tested on the host over the
+measured panel): from the row <code>row0</code> the refresh is on when the write
+starts, it next reaches band <code>k</code> (rows <code>24k</code> to <code>24k + 23</code>) after <code>d =
+(24k − row0) mod total_lines</code> lines, or at once if <code>row0</code> is inside the
+band. After band <code>k</code> is written the firmware reads the row again: <code>passed
+= (row − row0) mod total_lines</code> lines have gone by, counted only within
+three quarters of a frame's cycles of the start (12.4 ms), so no lap of
+the counter can alias; past that it is a crossing. The guard times the
+bands only, from the start of the write: the model's screen is computed
+before it (a whole page, screen included, took at most 7.93 ms on the
+smoke run and 8.44 ms on the mainnet transactions; the 20.7 ms of the
+largest built reviews is their screen, outside the guard). Band <code>k</code> is tear-free if <code>passed &lt; d</code>, with a margin of
+<code>d − passed</code> lines. From row 240, band 0 has <code>d</code> = 94 lines against about
+12 passed.</p>
+<p><strong>The check shown able to fail.</strong> On the host, the rule over the measured
+panel: starts at rows 240 to 245 never cross, a start at the signal's
+rise (row 332, <code>d</code> = 2 for band 0) and one 3 ms into the shown rows (row
+61: the refresh reaches band 3 after 11 lines, while bands 0 to 3 take
+about 48) do; the test fails against a rule that never reports a tear
+and against one that misses a start inside a band. On the board, every
+run (<code>CONTROL</code> lines): a page written past row 239 (<code>after-row-239</code>) must
+not cross, one written at the rise (<code>at-rise</code>) and one 3 ms after the fall
+(<code>late</code>) must. The checking image reports per input the crossings (0
+expected), the smallest margin and the longest wait (<code>DRAW</code> lines);
+<code>compare-draws.sh</code> checks the three controls and 0 crossings on the
+pages of the walks, and fails on a copy of a report with one crossing.</p>
+<p><strong>What else changes</strong>: the expected <code>0x0B</code> is <code>0x00</code>; reading back keeps
+its own full window <code>0..239 × 0..239</code>, in the same order as the writes,
+and the host rendering and digests are unchanged (the image's rows and
+columns are the same; only where the controller puts them differs). The
+memory access order is invisible to reading back, as before: the operator
+checks the turn by eye. The check fill stays in the checking image only:
+the blue there is the check, flashing by design. The demo and the product
+never fill. Waiting for the refresh adds up to one frame, 16.5 ms, to a
+press, reported in the press with its drawing.</p>
+<p><strong>The demo</strong> draws without the fill and, until issue 73's buttons, walks
+the demo transaction by itself: the full walk of <code>review_model::walk</code>
+(every row, page and group, accepting and undoing), one press every two
+seconds, over and over, printing each page's margins. The operator judges
+the turn and the page changes by eye on it.</p>
+<p><strong>Not verified by this change</strong>: that the panel shows memory row 0 when
+the counter says so. The counter and the signal are the controller's; the
+glass is the operator's look at the cycling demo.</p>
+<h2 id="test-first-order">Test-first order</h2>
+<ol>
+<li><code>review-display</code> with <code>draw_band</code> drawing nothing and the glyph table
+   empty; the parity test, the glyph regeneration test, the band-height
+   test, the blue-is-unreachable test and the host report committed, all
+   failing (recorded).</li>
+<li>The glyph table and <code>draw_band</code>; the tests green; the failing controls.</li>
+<li>The driver's board check (<code>LCD</code>, <code>CONTROL</code> and <code>DRAW</code> lines, the
+   compare script) committed, run on the board failing against the
+   firmware with the drawing stubbed (recorded).</li>
+<li>The driver; the two board images; the demo flashed; <code>NOTE board shows</code>.</li>
+</ol>
+<h2 id="not-verified-by-this-design">Not verified by this design</h2>
+<ul>
+<li>Everything in <a href="#what-reading-back-cannot-see">What reading back cannot see</a>
+  but the start-up registers: orientation and mirroring, red and blue
+  order on the panel, a shared window offset, inversion on the glass,
+  display off, sleep, partial mode or scrolling as the panel shows them,
+  panel power, backlight, gamma and common voltage, refresh: the
+  operator's look at the demo page, once.</li>
+<li>That every crossing of runs 8 and 9 came from a stray reading in the
+  wait: stray readings that would have started a page early are measured
+  (2 on run 11, against crossings on 7 inputs on run 9: random events,
+  counts of the same order), and with them filtered no page tore on either
+  image; a one-to-one match was not made.</li>
+<li>The page changes on the glass were judged by the operator on the
+  cycling demo, once: "Perfect".</li>
+<li>On the board, the full walks of the 19 largest inputs are drawn and
+  read back up to their first 1,000 screens; the other presses' screens
+  are not drawn. The host's parity test covers every distinct screen.</li>
+<li>The touch panel is not used.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.indexes", "navigation.sections", "navigation.path", "toc.integrate", "content.code.copy"], "search": "../../assets/javascripts/workers/search.7a47a382.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.e71a0d61.min.js"></script>
+      
+    
+  </body>
+</html>
