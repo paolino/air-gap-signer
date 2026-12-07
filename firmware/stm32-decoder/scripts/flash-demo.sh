@@ -5,7 +5,8 @@
 #
 #   flash-demo.sh <kit-demo.elf>
 #
-# BOARD_HOST (default sesimbra) names the host the board hangs off. The
+# BOARD_HOST (default sesimbra) names the host the board hangs off;
+# ATTACH_SECONDS (default 10) how long its report is followed. The
 # board is shared: every use holds /tmp/air-gap-signer-board.lock on that
 # host. probe-rs writes only the flash pages the firmware occupies; it never
 # touches option bytes.
@@ -14,6 +15,7 @@ set -euo pipefail
 elf=$1
 host=${BOARD_HOST:-sesimbra}
 chip=STM32H573II
+attach=${ATTACH_SECONDS:-10}
 
 remote=/tmp/kit-demo-$$.elf
 scp -q "$elf" "$host:$remote"
@@ -21,5 +23,5 @@ ssh "$host" "set -e; probe_rs=\$(nix build --no-link --print-out-paths nixpkgs#p
   flock /tmp/air-gap-signer-board.lock sh -c \"\
     \$probe_rs download --chip $chip --disable-progressbars $remote && \
     \$probe_rs reset --chip $chip && \
-    { timeout 10 \$probe_rs attach --chip $chip --no-location $remote || true; }\"; \
+    { timeout $attach \$probe_rs attach --chip $chip --no-location $remote || true; }\"; \
   rm -f $remote"

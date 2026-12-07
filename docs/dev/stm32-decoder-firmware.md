@@ -76,11 +76,19 @@ board.
 - **Display.** Since issue 72 the firmware drives the kit's display
   (`src/lcd.rs`) and draws the review on it, checked by reading the
   controller's memory back: [The review on the STM32 kit's display](kit-display.md).
-- **Two images.** A library (`src/lib.rs`: clock, display driver, a
-  page drawn band by band) and two binaries: the report
-  (`stm32-decoder`, this page) and the kit's demo (`kit-demo`, `just
-  stm32-kit-demo <name>`), which shows one transaction's review at
-  power-on, walking it by itself.
+- **Four images.** A library (`src/lib.rs`: clock, display driver, a page
+  drawn band by band, the stack painting, and since issue 73 the kit's
+  controls, `src/controls.rs`, and the panel the shared loops draw on,
+  `src/panel.rs`) and four binaries: the report (`stm32-decoder`, this
+  page); the kit's demo (`kit-demo`, `just stm32-kit-demo <name> [pin]`),
+  one transaction's review paged with the controls, the PIN practice first
+  with `pin`; the switch traces replayed against the host (`kit-replay`,
+  `just stm32-replay-on-board`); and the wiring check and bounce
+  measurement (`kit-controls-check`, `just stm32-controls-check`): see
+  [The controls and the PIN on the STM32 kit](kit-controls.md).
+- **Interrupts.** The report image and `kit-controls-check` (which reads
+  the controls in a tight loop) enable none; `kit-demo` and `kit-replay`
+  run the SysTick interrupt every millisecond to sample the controls.
 - **Its own workspace.** The crate has its own `Cargo.lock` and build
   directory, outside the repository's workspace.
 

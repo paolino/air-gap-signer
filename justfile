@@ -38,15 +38,26 @@ stm32-decoder-on-board report="stm32-decoder-report.log": build-stm32-decoder bu
     firmware/stm32-decoder/scripts/compare-walks.sh {{report}}
     firmware/stm32-decoder/scripts/compare-draws.sh {{report}}
 
-# Flash the kit's demo: at power-on the board shows the first page of the transaction named (from inputs.txt or inputs-review-corpora.txt)
-stm32-kit-demo name="0a0f9d4c3b15":
+# Replay the switch traces on the board (the shared code on the M33, then the demo's loops in real time with every page drawn) and compare with the host's transcript (BOARD_HOST, default sesimbra; BOARD_TIMEOUT seconds, default 3600)
+stm32-replay-on-board report="stm32-replay-report.log":
+    cd firmware/stm32-decoder && cargo build --locked --release --bin kit-replay
+    firmware/stm32-decoder/scripts/run-walks-on-board.sh firmware/stm32-decoder/target/thumbv8m.main-none-eabihf/release/kit-replay {{report}}
+    firmware/stm32-decoder/scripts/compare-replay.sh {{report}}
+
+# Flash the kit's demo: the review of the transaction named (from inputs.txt or inputs-review-corpora.txt), paged with the kit's controls; with `pin`, the PIN practice trial first
+stm32-kit-demo name="0a0f9d4c3b15" pin="":
     #!/usr/bin/env bash
     set -euo pipefail
     cd firmware/stm32-decoder
     list=inputs.txt
     grep -q "^{{name}} " $list || list=inputs-review-corpora.txt
-    STM32_DECODER_INPUTS=$list STM32_KIT_DEMO={{name}} cargo build --locked --release --bin kit-demo
+    {{ if pin == "pin" { "STM32_KIT_PIN=1" } else { "" } }} STM32_DECODER_INPUTS=$list STM32_KIT_DEMO={{name}} cargo build --locked --release --bin kit-demo
     scripts/flash-demo.sh target/thumbv8m.main-none-eabihf/release/kit-demo
+
+# Flash the wiring check and the bounce measurement: the screen asks for each control in turn (ATTACH_SECONDS, default 10, of its report are printed)
+stm32-controls-check:
+    cd firmware/stm32-decoder && cargo build --locked --release --bin kit-controls-check
+    firmware/stm32-decoder/scripts/flash-demo.sh firmware/stm32-decoder/target/thumbv8m.main-none-eabihf/release/kit-controls-check
 
 # Run all tests
 test: build-wasm

@@ -1,141 +1,48 @@
-//! `Buttons` on the TFT bonnet's GPIO lines.
+//! `Buttons` on the TFT bonnet's GPIO lines. Which press counts is decided
+//! by `panel_input::press`, shared with the STM32 kit; this module maps the
+//! bonnet's GPIO lines to its line bits and reads the kernel's edges.
 
-use signer_hal::{ButtonEvent, HalError};
-use std::time::Duration;
+use signer_hal::HalError;
 
-/// fbtft refreshes the panel at most every 1/fps (40 ms at the overlay's
-/// 25 fps) and a full 240×240 transfer takes about as long again; 100 ms
-/// is the existing settling allowance, without panel acknowledgement.
-pub const SETTLE: Duration = Duration::from_millis(100);
-/// A switch must settle for this long before a press counts.
-pub const DEBOUNCE: Duration = Duration::from_millis(20);
-/// How often to look again while a control is still held.
-pub const POLL: Duration = Duration::from_millis(10);
+pub use panel_input::press::{DEBOUNCE, POLL, REPEAT_DELAY, REPEAT_EVERY, SETTLE};
 
-/// The GPIO line of each mapped control. The joystick press (4) is
+/// The GPIO line of each mapped control, in the order `pin_contacts`
+/// reports them (the recovery keyboard's order). The joystick press (4) is
 /// unmapped.
 pub const LINES: [u32; 6] = [5, 6, 17, 22, 23, 27];
 
-/// The event a falling edge on `line` produces, if any.
-pub fn event_for(line: u32) -> Option<ButtonEvent> {
-    match line {
-        5 => Some(ButtonEvent::Confirm),
-        6 => Some(ButtonEvent::Mode),
-        17 => Some(ButtonEvent::Up),
-        22 => Some(ButtonEvent::Down),
-        23 => Some(ButtonEvent::Open),
-        27 => Some(ButtonEvent::Back),
-        _ => None,
-    }
+/// Each GPIO line's `panel-input` bit.
+pub const BITS: [(u32, u8); 6] = {
+    use panel_input::{CONFIRM, DOWN, LEFT, MODE, RIGHT, UP};
+    [
+        (5, CONFIRM),
+        (6, MODE),
+        (17, UP),
+        (22, DOWN),
+        (23, RIGHT),
+        (27, LEFT),
+    ]
+};
+
+/// The `panel-input` bit of a GPIO line.
+pub fn bit_for(line: u32) -> Option<u8> {
+    BITS.iter().find(|&&(l, _)| l == line).map(|&(_, bit)| bit)
 }
 
-/// A raw switch transition on the kernel's monotonic clock.
-#[derive(Clone, Copy)]
-struct Edge {
-    line: u32,
-    down: bool,
-    at: Duration,
+/// The GPIO line of a `panel-input` bit.
+pub fn line_for(bit: u8) -> Option<u32> {
+    BITS.iter().find(|&&(_, b)| b == bit).map(|&(line, _)| line)
 }
 
-trait EdgeSource {
-    fn now(&self) -> Result<Duration, HalError>;
-    fn edge_within(&mut self, timeout: Duration) -> Result<Option<Edge>, HalError>;
-    fn released(&self) -> Result<bool, HalError>;
-    fn pressed(&self, line: u32) -> Result<bool, HalError>;
+/// `pin_contacts` (bits in [`LINES`] order) as `panel-input` levels.
+pub fn levels_of_contacts(contacts: u8) -> u8 {
+    LINES.iter().enumerate().fold(0, |levels, (i, &line)| {
+        levels | ((contacts >> i) & 1) << bit_for(line).unwrap_or(panel_input::CENTRE)
+    })
 }
 
-pub const REPEAT_DELAY: Duration = Duration::from_millis(400);
-pub const REPEAT_EVERY: Duration = Duration::from_millis(120);
-const ABORT_POLL: Duration = Duration::from_millis(200);
-
-#[derive(Clone, Copy)]
-struct Held {
-    line: u32,
-    delay: Duration,
-}
-
-/// Qualify a neutral interval before opening input. Recheck the levels after
-/// taking the timestamp so a control held across the boundary cannot qualify.
-fn arm(source: &mut impl EdgeSource) -> Result<Duration, HalError> {
-    loop {
-        if !source.released()? {
-            source.edge_within(ABORT_POLL)?;
-            continue;
-        }
-        if source.edge_within(DEBOUNCE)?.is_none() {
-            let at = source.now()?;
-            if source.released()? {
-                return Ok(at);
-            }
-        }
-    }
-}
-
-fn wait_fresh(source: &mut impl EdgeSource) -> Result<(u32, ButtonEvent), HalError> {
-    loop {
-        let armed = arm(source)?;
-        let mut candidate = None;
-        loop {
-            let timeout = if candidate.is_some() {
-                DEBOUNCE
-            } else {
-                ABORT_POLL
-            };
-            match source.edge_within(timeout)? {
-                // The kernel can deliver a transition after the screen change.
-                // Its occurrence time determines which screen owns it.
-                Some(edge) if edge.at <= armed => break,
-                Some(edge) => {
-                    if candidate.is_some_and(|line| line != edge.line) {
-                        break; // Two controls overlapped. Wait for neutral.
-                    }
-                    candidate = edge.down.then_some(edge.line);
-                }
-                None => {
-                    if let Some(line) = candidate {
-                        if let Some(event) = event_for(line) {
-                            if source.pressed(line)? {
-                                return Ok((line, event));
-                            }
-                        }
-                        break;
-                    }
-                }
-            }
-        }
-    }
-}
-
-fn wait_with_repeat<S: EdgeSource>(
-    source: &mut S,
-    held: &mut Option<Held>,
-    settle: impl FnOnce(&mut S, Duration),
-) -> Result<ButtonEvent, HalError> {
-    if let Some(previous) = held.take() {
-        if source.pressed(previous.line)?
-            && source.edge_within(previous.delay)?.is_none()
-            && source.pressed(previous.line)?
-        {
-            *held = Some(Held {
-                delay: REPEAT_EVERY,
-                ..previous
-            });
-            return Ok(if previous.line == 17 {
-                ButtonEvent::UpHeld
-            } else {
-                ButtonEvent::DownHeld
-            });
-        }
-    }
-    settle(source, SETTLE);
-    let (line, event) = wait_fresh(source)?;
-    if matches!(event, ButtonEvent::Up | ButtonEvent::Down) {
-        *held = Some(Held {
-            line,
-            delay: REPEAT_DELAY,
-        });
-    }
-    Ok(event)
+fn unmapped(what: impl std::fmt::Display) -> HalError {
+    HalError::Button(format!("unmapped control {what}"))
 }
 
 #[cfg(target_os = "linux")]
@@ -146,8 +53,11 @@ mod gpio {
     use super::*;
     use gpiocdev::line::{Bias, EdgeDetection, EdgeKind, EventClock, Value, Values};
     use gpiocdev::Request;
+    use panel_input::press::{wait_with_repeat, Edge, EdgeSource, Held};
     use rustix::time::{clock_gettime, ClockId};
-    use std::time::Instant;
+    use std::time::{Duration, Instant};
+
+    const ABORT_POLL: Duration = Duration::from_millis(200);
 
     pub type Abort = Box<dyn FnMut() -> Option<HalError>>;
 
@@ -198,7 +108,9 @@ mod gpio {
     }
 
     impl EdgeSource for GpioButtons {
-        fn now(&self) -> Result<Duration, HalError> {
+        type Error = HalError;
+
+        fn now(&mut self) -> Result<Duration, HalError> {
             Duration::try_from(clock_gettime(ClockId::Monotonic))
                 .map_err(|_| HalError::Button("invalid monotonic clock".into()))
         }
@@ -217,7 +129,7 @@ mod gpio {
                 {
                     let event = self.request.read_edge_event().map_err(gpio_error)?;
                     return Ok(Some(Edge {
-                        line: event.offset,
+                        line: bit_for(event.offset).ok_or_else(|| unmapped(event.offset))?,
                         at: Duration::from_nanos(event.timestamp_ns),
                         down: event.kind == EdgeKind::Falling,
                     }));
@@ -228,13 +140,14 @@ mod gpio {
             }
         }
 
-        fn pressed(&self, line: u32) -> Result<bool, HalError> {
+        fn pressed(&mut self, bit: u8) -> Result<bool, HalError> {
+            let line = line_for(bit).ok_or_else(|| unmapped(bit))?;
             let mut values = Values::from_offsets(&[line]);
             self.request.values(&mut values).map_err(gpio_error)?;
             Ok(values.get(line) == Some(Value::Inactive))
         }
 
-        fn released(&self) -> Result<bool, HalError> {
+        fn released(&mut self) -> Result<bool, HalError> {
             let mut values = Values::from_offsets(&LINES);
             self.request.values(&mut values).map_err(gpio_error)?;
             Ok(LINES
@@ -244,7 +157,7 @@ mod gpio {
     }
 
     impl signer_hal::Buttons for GpioButtons {
-        fn wait_event(&mut self) -> Result<ButtonEvent, HalError> {
+        fn wait_event(&mut self) -> Result<signer_hal::ButtonEvent, HalError> {
             let mut held = self.held.take();
             let event =
                 wait_with_repeat(self, &mut held, |_, duration| std::thread::sleep(duration));
@@ -255,4 +168,21 @@ mod gpio {
 }
 
 #[cfg(test)]
-mod tests;
+mod tests {
+    use super::*;
+    use panel_input::press::event_for;
+    use signer_hal::ButtonEvent::*;
+
+    #[test]
+    fn the_bonnets_six_lines_give_the_review_events_they_gave_before() {
+        assert_eq!(
+            LINES.map(|line| bit_for(line).and_then(event_for)),
+            [Confirm, Mode, Up, Down, Open, Back].map(Some)
+        );
+        assert_eq!(bit_for(4), None);
+        assert_eq!(bit_for(9), None);
+        for (line, bit) in BITS {
+            assert_eq!(line_for(bit), Some(line));
+        }
+    }
+}

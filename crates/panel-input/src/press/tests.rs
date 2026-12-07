@@ -1,7 +1,10 @@
+//! The Pi's press tests (`signer-pi/src/buttons/tests.rs` before the move),
+//! with the lines named by their `panel-input` bit.
 use super::*;
 use std::collections::VecDeque;
+use std::vec::Vec;
 
-type Transition = (u64, u32, bool);
+type Transition = (u64, u8, bool);
 
 /// The first time is when the contact moved; delivery may lag behind.
 /// Level reads always reflect the physical timeline, even during a wait.
@@ -40,14 +43,24 @@ impl Rig {
     fn press(&mut self, held: &mut Option<Held>) -> ButtonEvent {
         wait_with_repeat(self, held, |rig, d| rig.time += d).unwrap()
     }
+
+    fn level(&self, line: u8) -> bool {
+        self.physical
+            .iter()
+            .rev()
+            .find(|&&(t, l, _)| ms(t) <= self.time && l == line)
+            .is_some_and(|&(_, _, down)| down)
+    }
 }
 
 impl EdgeSource for Rig {
-    fn now(&self) -> Result<Duration, HalError> {
+    type Error = core::convert::Infallible;
+
+    fn now(&mut self) -> Result<Duration, Self::Error> {
         Ok(self.time)
     }
 
-    fn edge_within(&mut self, wait: Duration) -> Result<Option<Edge>, HalError> {
+    fn edge_within(&mut self, wait: Duration) -> Result<Option<Edge>, Self::Error> {
         assert!(self.time < ms(5000), "timed out waiting for a fresh press");
         let until = self.time + wait;
         if self
@@ -63,17 +76,12 @@ impl EdgeSource for Rig {
         Ok(None)
     }
 
-    fn pressed(&self, line: u32) -> Result<bool, HalError> {
-        Ok(self
-            .physical
-            .iter()
-            .rev()
-            .find(|&&(t, l, _)| ms(t) <= self.time && l == line)
-            .is_some_and(|&(_, _, down)| down))
+    fn pressed(&mut self, line: u8) -> Result<bool, Self::Error> {
+        Ok(self.level(line))
     }
 
-    fn released(&self) -> Result<bool, HalError> {
-        Ok(LINES.iter().all(|&l| !self.pressed(l).unwrap()))
+    fn released(&mut self) -> Result<bool, Self::Error> {
+        Ok(LINES.iter().all(|&l| !self.level(l)))
     }
 }
 
@@ -82,10 +90,10 @@ fn only_the_six_review_controls_are_mapped() {
     use ButtonEvent::*;
     assert_eq!(
         LINES.map(event_for),
-        [Confirm, Mode, Up, Down, Open, Back].map(Some)
+        [Up, Open, Down, Back, Mode, Confirm].map(Some)
     );
-    assert_eq!(event_for(4), None);
-    assert_eq!(event_for(9), None);
+    assert_eq!(event_for(CENTRE), None);
+    assert_eq!(event_for(7), None);
 }
 
 #[test]
@@ -93,11 +101,11 @@ fn a_press_started_before_arming_and_delivered_late_cannot_confirm() {
     // Confirm starts and ends before arming at 120 ms. A short bounce after
     // arming would look like a new Confirm without the original timestamp.
     let mut rig = Rig::new(&[
-        (114, 5, true),
-        (118, 5, false),
-        (125, 5, true),
-        (160, 5, false),
-        (220, 6, true),
+        (114, CONFIRM, true),
+        (118, CONFIRM, false),
+        (125, CONFIRM, true),
+        (160, CONFIRM, false),
+        (220, MODE, true),
     ]);
     rig.queue[0].0 = ms(123);
     rig.queue[1].0 = ms(124);
@@ -107,7 +115,11 @@ fn a_press_started_before_arming_and_delivered_late_cannot_confirm() {
 #[test]
 fn queued_presses_and_controls_held_across_the_screen_are_discarded() {
     for start in [0, 50, 115, 120] {
-        let mut rig = Rig::new(&[(start, 5, true), (180, 5, false), (220, 23, true)]);
+        let mut rig = Rig::new(&[
+            (start, CONFIRM, true),
+            (180, CONFIRM, false),
+            (220, RIGHT, true),
+        ]);
         assert_eq!(rig.press(&mut None), ButtonEvent::Open);
     }
 }
@@ -115,11 +127,11 @@ fn queued_presses_and_controls_held_across_the_screen_are_discarded() {
 #[test]
 fn a_fresh_bouncing_press_is_accepted_once_after_settling() {
     let mut rig = Rig::new(&[
-        (140, 5, true),
-        (144, 5, false),
-        (150, 5, true),
-        (198, 5, false),
-        (350, 6, true),
+        (140, CONFIRM, true),
+        (144, CONFIRM, false),
+        (150, CONFIRM, true),
+        (198, CONFIRM, false),
+        (350, MODE, true),
     ]);
     let mut held = None;
     assert_eq!(rig.press(&mut held), ButtonEvent::Confirm);
@@ -130,13 +142,13 @@ fn a_fresh_bouncing_press_is_accepted_once_after_settling() {
 #[test]
 fn brief_pulses_and_overlapping_presses_do_not_confirm() {
     let mut rig = Rig::new(&[
-        (140, 5, true),
-        (144, 5, false),
-        (180, 5, true),
-        (185, 23, true),
-        (215, 5, false),
-        (220, 23, false),
-        (250, 6, true),
+        (140, CONFIRM, true),
+        (144, CONFIRM, false),
+        (180, CONFIRM, true),
+        (185, RIGHT, true),
+        (215, CONFIRM, false),
+        (220, RIGHT, false),
+        (250, MODE, true),
     ]);
     assert_eq!(rig.press(&mut None), ButtonEvent::Mode);
 }
@@ -144,8 +156,8 @@ fn brief_pulses_and_overlapping_presses_do_not_confirm() {
 #[test]
 fn only_held_up_and_down_repeat_and_stop_on_release() {
     use ButtonEvent::*;
-    for (line, tap, repeat) in [(22, Down, DownHeld), (17, Up, UpHeld)] {
-        let mut rig = Rig::new(&[(140, line, true), (705, line, false), (900, 6, true)]);
+    for (line, tap, repeat) in [(DOWN, Down, DownHeld), (UP, Up, UpHeld)] {
+        let mut rig = Rig::new(&[(140, line, true), (705, line, false), (900, MODE, true)]);
         let mut held = None;
         assert_eq!(rig.press(&mut held), tap);
         let pressed = rig.time;
@@ -155,8 +167,13 @@ fn only_held_up_and_down_repeat_and_stop_on_release() {
         assert_eq!(rig.time - pressed, REPEAT_DELAY + REPEAT_EVERY);
         assert_eq!(rig.press(&mut held), Mode);
     }
-    for (line, expected) in [(5, Confirm), (6, Mode), (23, Open), (27, Back)] {
-        let mut rig = Rig::new(&[(140, line, true), (800, line, false), (850, 17, true)]);
+    for (line, expected) in [
+        (CONFIRM, Confirm),
+        (MODE, Mode),
+        (RIGHT, Open),
+        (LEFT, Back),
+    ] {
+        let mut rig = Rig::new(&[(140, line, true), (800, line, false), (850, UP, true)]);
         let mut held = None;
         assert_eq!(rig.press(&mut held), expected);
         assert_eq!(rig.press(&mut held), Up);
@@ -165,7 +182,7 @@ fn only_held_up_and_down_repeat_and_stop_on_release() {
 
 #[test]
 fn a_quick_direction_tap_does_not_wait_through_the_repeat_delay() {
-    let mut rig = Rig::new(&[(140, 22, true), (170, 22, false), (320, 6, true)]);
+    let mut rig = Rig::new(&[(140, DOWN, true), (170, DOWN, false), (320, MODE, true)]);
     let mut held = None;
     assert_eq!(rig.press(&mut held), ButtonEvent::Down);
     assert_eq!(rig.press(&mut held), ButtonEvent::Mode);

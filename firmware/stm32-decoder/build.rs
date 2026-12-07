@@ -4,7 +4,8 @@
 //! names: the measurements of transactions expected to stop the firmware
 //! use their own lists, so that the product image always runs to the end.
 //! The demo shows the transaction `STM32_KIT_DEMO` names, or
-//! `0a0f9d4c3b15` when the list holds it, or the list's first.
+//! `0a0f9d4c3b15` when the list holds it, or the list's first; with
+//! `STM32_KIT_PIN` set, it first runs the PIN practice trial.
 
 use std::{env, fs, path::PathBuf};
 
@@ -15,6 +16,7 @@ fn main() {
     println!("cargo:rerun-if-changed=memory.x");
     println!("cargo:rerun-if-env-changed=STM32_DECODER_INPUTS");
     println!("cargo:rerun-if-env-changed=STM32_KIT_DEMO");
+    println!("cargo:rerun-if-env-changed=STM32_KIT_PIN");
     let list = env::var("STM32_DECODER_INPUTS").unwrap_or_else(|_| "inputs.txt".into());
     println!("cargo:rerun-if-changed={list}");
 
@@ -62,7 +64,10 @@ fn main() {
     };
     fs::write(
         out.join("demo.rs"),
-        format!("static DEMO: &str = {demo:?};\n"),
+        format!(
+            "static DEMO: &str = {demo:?};\nstatic PIN_TRIAL: bool = {};\n",
+            env::var_os("STM32_KIT_PIN").is_some()
+        ),
     )
     .unwrap();
 }

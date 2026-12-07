@@ -2031,6 +2031,9 @@ dependencies = [
 name = "panel-input"
 version = "0.1.0"
 dependencies = [
+ "panel-input",
+ "review-display",
+ "review-model",
  "zeroize",
 ]
 

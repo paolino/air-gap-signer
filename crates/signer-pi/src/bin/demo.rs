@@ -127,15 +127,9 @@ mod linux {
         }
     }
 
-    const SAMPLE: &str = r#"{
-  "network": "preprod",
-  "fee": "171485",
-  "outputs": [
-    {"address": "addr_test1qz2fxv2umyhttkxyxp8x0dlpdt3k6cwng5pxj3jhsydzer3jcu5d8ps7zex2k2xt3uqxgjqnnj83ws8lhrn648jjxtwq2ytjqp", "lovelace": "5000000"},
-    {"address": "addr_test1vrgp3znqfq5lr4qyq0vcsy7vjdv5sr2ywdcgfgq2yqgfvjqj5ndw7", "lovelace": "94828515"}
-  ],
-  "validity_end": 87654321
-}"#;
+    /// The sample review, shared with the STM32 kit's demo and the switch
+    /// trace replays.
+    const SAMPLE: &str = include_str!("../../../panel-input/traces/sample-review.json");
 
     fn run<B: Buttons>(
         display: &mut FbDisplay,

@@ -1,6 +1,7 @@
 //! Migrate the practice object without spending or exporting a payment signature.
 use super::*;
 use crate::display::show_pin_count;
+use panel_input::settle::Settle;
 use panel_input::{EntryEvent, PinEntry, Sequence};
 use se05x::se05x::commands::{
     CheckObjectExists, CloseSession, CreateSession, EddsaSign, VerifySessionUserId, WriteEcKey,
@@ -142,10 +143,7 @@ pub(super) fn sign_verified(
 
 // pin_contacts follows the order of GPIO LINES. PinEntry uses direction bits 0..3.
 fn direction_mask(contacts: u8) -> u8 {
-    const BITS: [u8; 6] = [6, 5, 0, 2, 1, 3]; // #5, #6, up, down, right, left
-    BITS.iter()
-        .enumerate()
-        .fold(0, |mask, (i, bit)| mask | (((contacts >> i) & 1) << bit))
+    crate::buttons::levels_of_contacts(contacts)
 }
 
 pub(super) fn enter(
@@ -154,20 +152,16 @@ pub(super) fn enter(
 ) -> Result<Option<Sequence>, Error> {
     show_pin_count(hal, prompt, 0)?;
     let mut entry = PinEntry::default();
-    let mut previous = None;
-    let mut since = std::time::Instant::now();
+    let mut settle = Settle::default();
+    let start = std::time::Instant::now();
     loop {
         let contacts = direction_mask(hal.pin_contacts()?);
-        if previous != Some(contacts) {
-            previous = Some(contacts);
-            since = std::time::Instant::now();
-        }
         // Count a press and its release only after settling. Pass chords
         // immediately so even a brief overlap invalidates the movement.
-        if contacts.count_ones() <= 1 && since.elapsed() < crate::buttons::DEBOUNCE {
+        let Some(contacts) = settle.sample(contacts, start.elapsed()) else {
             std::thread::sleep(crate::buttons::POLL);
             continue;
-        }
+        };
         match entry.sample(contacts) {
             EntryEvent::Pending => std::thread::sleep(crate::buttons::POLL),
             EntryEvent::Progress(count) => show_pin_count(hal, prompt, count)?,

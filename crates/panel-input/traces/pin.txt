@@ -1,0 +1,204 @@
+# PIN traces for the practice trial (`--panel-trial`): set nine moves,
+# repeat them until they match. Entry starts 100 ms after its prompt and the
+# full count stays 500 ms. Only counts are reported, never moves.
+
+trace pin held-on-entry-is-ignored-until-released
+expect progress1@320
+50 D
+150 .
+200 U
+300 .
+end 800
+
+trace pin a-brief-chord-voids-the-move
+expect progress1@520
+200 U
+205 UR
+207 U
+300 .
+400 U
+500 .
+end 1000
+
+trace pin a-position-held-exactly-20-ms-counts-and-19-does-not
+expect progress1@240
+200 U
+220 .
+300 R
+319 .
+end 800
+
+trace pin mode-restarts-the-entry
+expect progress1@320,progress2@520,restart@720,progress1@1020
+200 U
+300 .
+400 R
+500 .
+600 M
+700 .
+900 D
+1000 .
+end 1500
+
+# What a page being drawn must not lose: a move held 21 ms that begins 1 ms
+# after a move's event, while the count is drawn (seen late, it stands
+# under 20 ms and is lost); a 2 ms chord inside a move 1 ms after a move's
+# event (unseen, the move counts).
+trace pin drawing-a-move-held-21-ms-right-after-a-move
+expect progress1@320,progress2@362
+200 U
+300 .
+321 R
+342 .
+end 800
+
+trace pin drawing-a-brief-chord-right-after-a-move
+expect progress1@320
+200 U
+300 .
+321 D
+322 DR
+324 D
+400 .
+end 800
+
+# The secrecy pair: the same timing, different moves.
+
+trace pin secrecy-a
+expect progress1@320,progress2@520,progress3@720,progress4@920,progress5@1120,progress6@1320,progress7@1520,progress8@1720,complete@1920,progress1@2720,progress2@2920,progress3@3120,progress4@3320,progress5@3520,progress6@3720,progress7@3920,progress8@4120,complete@4320,match@4820
+200 U
+300 .
+400 R
+500 .
+600 D
+700 .
+800 L
+900 .
+1000 U
+1100 .
+1200 R
+1300 .
+1400 D
+1500 .
+1600 L
+1700 .
+1800 U
+1900 .
+2600 U
+2700 .
+2800 R
+2900 .
+3000 D
+3100 .
+3200 L
+3300 .
+3400 U
+3500 .
+3600 R
+3700 .
+3800 D
+3900 .
+4000 L
+4100 .
+4200 U
+4300 .
+end 5000
+
+trace pin secrecy-b
+expect progress1@320,progress2@520,progress3@720,progress4@920,progress5@1120,progress6@1320,progress7@1520,progress8@1720,complete@1920,progress1@2720,progress2@2920,progress3@3120,progress4@3320,progress5@3520,progress6@3720,progress7@3920,progress8@4120,complete@4320,match@4820
+200 L
+300 .
+400 D
+500 .
+600 R
+700 .
+800 U
+900 .
+1000 L
+1100 .
+1200 D
+1300 .
+1400 R
+1500 .
+1600 U
+1700 .
+1800 L
+1900 .
+2600 L
+2700 .
+2800 D
+2900 .
+3000 R
+3100 .
+3200 U
+3300 .
+3400 L
+3500 .
+3600 D
+3700 .
+3800 R
+3900 .
+4000 U
+4100 .
+4200 L
+4300 .
+end 5000
+
+# Set, a wrong repeat, then the right one.
+trace pin a-mismatch-asks-again
+expect progress1@320,progress2@520,progress3@720,progress4@920,progress5@1120,progress6@1320,progress7@1520,progress8@1720,complete@1920,progress1@2720,progress2@2920,progress3@3120,progress4@3320,progress5@3520,progress6@3720,progress7@3920,progress8@4120,complete@4320,progress1@5120,progress2@5320,progress3@5520,progress4@5720,progress5@5920,progress6@6120,progress7@6320,progress8@6520,complete@6720,match@7220
+200 U
+300 .
+400 R
+500 .
+600 D
+700 .
+800 L
+900 .
+1000 U
+1100 .
+1200 R
+1300 .
+1400 D
+1500 .
+1600 L
+1700 .
+1800 U
+1900 .
+2600 L
+2700 .
+2800 D
+2900 .
+3000 R
+3100 .
+3200 U
+3300 .
+3400 L
+3500 .
+3600 D
+3700 .
+3800 R
+3900 .
+4000 U
+4100 .
+4200 L
+4300 .
+5000 U
+5100 .
+5200 R
+5300 .
+5400 D
+5500 .
+5600 L
+5700 .
+5800 U
+5900 .
+6000 R
+6100 .
+6200 D
+6300 .
+6400 L
+6500 .
+6600 U
+6700 .
+end 7500

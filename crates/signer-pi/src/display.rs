@@ -18,10 +18,12 @@ pub fn show_pin_count(
     prompt: &str,
     accepted: usize,
 ) -> Result<(), HalError> {
-    use panel_input::PIN_LENGTH;
-    display.show_message(&format!("{accepted}/{PIN_LENGTH} moves. {prompt}"))?;
-    if accepted == PIN_LENGTH {
-        std::thread::sleep(std::time::Duration::from_millis(500));
+    let mut text = String::new();
+    panel_input::write_pin_count(&mut text, accepted, prompt)
+        .map_err(|e| HalError::Display(e.to_string()))?;
+    display.show_message(&text)?;
+    if accepted == panel_input::PIN_LENGTH {
+        std::thread::sleep(panel_input::PIN_COMPLETE_PAUSE);
     }
     Ok(())
 }
