@@ -69,14 +69,16 @@ while read -r line; do
   grep -qE "^DRAWTIME $name " "$tmp/report" || fail "no drawing times for $name"
 done < <(sed -n 's/^MASKED REPLAY /REPLAY /p' "$tmp/report")
 
-# The PIN pair. Within a block: the replay line without the trace's name,
-# the digest of the pages drawn, and any TRACE line.
+# The PIN pair. Within a block, every line but the two that carry the
+# trace's name or cycle counts (its STATS and RESIDUE lines), the replay
+# line without the trace's name: anything else printed during a PIN entry
+# is compared too.
 block() {
   awk -v v="$1" -v n="$2" '
     $1 == "SECRECY-BEGIN" && $2 == v && $3 == n { keep = 1; next }
     $1 == "SECRECY-END" && $2 == v && $3 == n { keep = 0 }
-    keep && $1 == "SECRECY" { $4 = ""; print }
-    keep && ($1 == "DRAWN" || $1 == "TRACE") { print }
+    keep && $1 == "SECRECY" { $4 = ""; print; next }
+    keep && $1 != "SECRECY-STATS" && $1 != "RESIDUE" { print }
   ' "$tmp/report"
 }
 for v in plain screen-leak trace-log; do
@@ -109,6 +111,7 @@ deepest=$(grep -oE ' queue_deepest=[0-9]+' "$tmp/report" | cut -d= -f2 | sort -n
 event=$(grep -E '^PASS2-STATS ' "$tmp/report" | grep -oE ' slowest_event_cycles=[0-9]+' | cut -d= -f2 | sort -n | tail -1)
 draw=$(grep -E '^PASS2-STATS ' "$tmp/report" | grep -oE ' slowest_draw_cycles=[0-9]+' | cut -d= -f2 | sort -n | tail -1)
 crossings=$(grep -E '^PASS2-STATS ' "$tmp/report" | grep -oE ' tear_crossings=[0-9]+' | cut -d= -f2 | awk '{s += $1} END {print s + 0}')
+[ "$crossings" -eq 0 ] || fail "$crossings tear crossings in real time"
 echo "SAME $traces traces on both passes; masked $masked differ; PIN pair alike, both controls told apart"
 echo "queue deepest $deepest; slowest event to its page $event cycles; slowest page $draw cycles; tear crossings $crossings"
 grep -E '^PASS[12]-DONE ' "$tmp/report"

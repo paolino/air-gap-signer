@@ -131,14 +131,18 @@ fn main() -> ! {
     for line in text.split('\n') {
         rprintln!("REVIEW-TEXT {}", line);
     }
+    // Where a host replay of the paging resumes: the source's clock, the
+    // levels after the last change it took, and every change it already
+    // holds; from here on each change is printed as it is taken.
     let mut buf = [0; 7];
-    let now = source.now_ms();
-    let levels = source.levels_now().unwrap_or(0);
     rprintln!(
         "REVIEW-START now={} levels={}",
-        now,
-        letters(levels, &mut buf)
+        source.now_ms(),
+        letters(source.taken(), &mut buf)
     );
+    for c in source.held() {
+        rprintln!("TRACE {} {}", c.at, letters(c.levels, &mut buf));
+    }
     source.changes().log = true;
     let bits = &mut BITS[..state_bytes(text.len())];
     let stop = review_demo(&mut source, text, COLS, ROWS, bits, &mut panel, &mut Events);

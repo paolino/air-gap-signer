@@ -184,3 +184,15 @@ fn changes_taken_leave_nothing_behind() {
     s.clear();
     assert_eq!(s.residue(), 1);
 }
+
+#[test]
+fn what_is_held_and_taken_is_where_a_replay_resumes() {
+    let mut s = Source::new(Known::new(&[(10, U), (20, 0), (900, R)], 1000), 0, 0);
+    s.advance(ms(30));
+    assert!(s.pressed(UP).is_ok());
+    assert_eq!(s.taken(), 0);
+    let held: Vec<_> = s.held().map(|c| (c.at, c.levels)).collect();
+    assert_eq!(held, [(10, U), (20, 0), (900, R)]);
+    s.skip_to_now().unwrap();
+    assert_eq!((s.taken(), s.held().count()), (0, 1));
+}

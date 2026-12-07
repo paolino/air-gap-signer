@@ -244,11 +244,13 @@ The longest the main loop stays away from the queue is one press's work:
 the model's slowest press (43.8 ms measured on the board, kit-display
 page), the wait for the refresh (at most 16.5 ms) and the slowest page
 (20.7 ms): 81 ms, at most 81 entries; the queue holds 512. Should it ever
-overflow, the entry is dropped and counted, and the press qualifier is
-re-armed: it then waits for all controls released before accepting
-anything, so an overflow can lose a press but never invent one. The board
-replay reports the overflow count (must be 0) and the deepest the queue
-got.
+overflow, the entry is dropped and counted, and the source starts again
+from the levels as they are, dropping what it held. An overflow can lose
+a press but not invent one: the qualifier takes a press only from a down
+edge followed by 20 ms without another, and only if the line still reads
+down at the end, which after a restart reads the levels as they are. The
+board replay reports the overflow count (must be 0) and the deepest the
+queue got (7 of 512 in run 3).
 
 **Cost**: one interrupt per millisecond of three register reads and a
 compare, expected under a microsecond each (measured and reported). A

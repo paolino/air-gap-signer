@@ -198,7 +198,9 @@ impl Sampler {
         Some(c)
     }
 
-    /// Start again at millisecond 0, the levels read at once.
+    /// Start again at millisecond 0. The pins start from the levels they
+    /// read now; a replayed trace starts from none down, its change at
+    /// millisecond 0 queued like any other, as the host offers it.
     fn restart(&mut self, feed: Feed) {
         self.ring = [ZERO; QUEUE];
         self.head = 0;
@@ -210,8 +212,14 @@ impl Sampler {
         self.trace_next = 0;
         self.trace_level = 0;
         self.feed = feed;
-        self.last = self.read();
         self.last_move = 0;
+        match feed {
+            Feed::Pins => self.last = self.read(),
+            Feed::Trace => {
+                self.last = 0;
+                self.sample();
+            }
+        }
     }
 }
 
@@ -240,7 +248,9 @@ pub fn sample_pins() -> u8 {
     })
 }
 
-/// Read `trace` as if from the pins, from millisecond 0 on, in real time.
+/// Read `trace` as if from the pins, from millisecond 0 on, in real time;
+/// its source starts from none down, as the host's does (a change at 0 is
+/// queued).
 pub fn sample_trace(trace: &Trace) {
     free(|cs| {
         let mut s = SAMPLER.borrow(cs).borrow_mut();
@@ -332,6 +342,7 @@ impl Changes for BoardChanges {
 pub fn sample_nothing() {
     free(|cs| {
         let mut s = SAMPLER.borrow(cs).borrow_mut();
+        s.trace = [ZERO; MAX_CHANGES];
         s.trace_len = 0;
         s.restart(Feed::Trace);
     });

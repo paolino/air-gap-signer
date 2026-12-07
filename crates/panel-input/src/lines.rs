@@ -208,6 +208,17 @@ impl<C: Changes> Source<C> {
         Ok(self.taken)
     }
 
+    /// The levels after the last change taken: where a replay of the
+    /// changes still held must start.
+    pub fn taken(&self) -> u8 {
+        self.taken
+    }
+
+    /// The changes held and not yet taken, oldest first.
+    pub fn held(&self) -> impl Iterator<Item = Change> + '_ {
+        (0..self.len).map(move |i| self.held[(self.head + i) % BUFFER])
+    }
+
     /// Slots holding anything: changes still to come, or residue.
     pub fn residue(&self) -> usize {
         self.held

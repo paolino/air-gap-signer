@@ -15,6 +15,7 @@
 //! STEP <control> count=<n>/10
 //! PRESS <control> n=<k> press_edges=<n> press_bounce_us=<µs> release_edges=<n> release_bounce_us=<µs> held_ms=<ms> [drawn_during=press|release]
 //! WIRING expected=<control> closed=<letters>
+//! ROLLED expected=<control> closed=<letters>   (another contact before letting go: not counted)
 //! BOUNCE <control> presses=<n> largest_press_bounce_us=<µs> largest_release_bounce_us=<µs> most_edges=<n>
 //! CHECK-DONE
 //! ```
@@ -213,6 +214,19 @@ fn main() -> ! {
                 drawn_during = " drawn_during=release";
             }
             let release = transition(press.levels);
+            if release.levels != 0 {
+                // Rolled onto another contact instead of letting go: not a
+                // press of this control, and not its bounce.
+                let mut buf = [0; 7];
+                let closed = letters(release.levels, &mut buf);
+                rprintln!("ROLLED expected={} closed={}", name, closed);
+                note = Line::new();
+                let _ =
+                    core::fmt::Write::write_fmt(&mut note, format_args!("{} also closed", closed));
+                alarm = true;
+                released(release.levels);
+                continue;
+            }
             count += 1;
             note = Line::new();
             alarm = false;
