@@ -1,0 +1,2 @@
+# Paging the Pi demo's sample review (traces/sample-review.json) at the
+# kit's grid, 21 columns by 11 rows.

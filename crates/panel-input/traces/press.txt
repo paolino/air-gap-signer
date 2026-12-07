@@ -1,0 +1,98 @@
+# The Pi's press tests (crates/panel-input/src/press/tests.rs) as sampler
+# traces: the milliseconds a contact moved, the controls down from then on.
+# The test of a press delivered late has no trace form: a sampler stamps
+# each change with the millisecond it reads it.
+
+trace review queued-presses-and-controls-held-across-the-screen-are-discarded-from-0
+expect Open@240
+0 C
+180 .
+220 R
+end 1000
+
+trace review queued-presses-and-controls-held-across-the-screen-are-discarded-from-50
+expect Open@240
+50 C
+180 .
+220 R
+end 1000
+
+trace review queued-presses-and-controls-held-across-the-screen-are-discarded-from-115
+expect Open@240
+115 C
+180 .
+220 R
+end 1000
+
+trace review queued-presses-and-controls-held-across-the-screen-are-discarded-from-120
+expect Open@240
+120 C
+180 .
+220 R
+end 1000
+
+trace review a-fresh-bouncing-press-is-accepted-once-after-settling
+expect Confirm@170,Mode@370
+140 C
+144 .
+150 C
+198 .
+350 M
+end 1000
+
+trace review brief-pulses-and-overlapping-presses-do-not-confirm
+expect Mode@270
+140 C
+144 .
+180 C
+185 CR
+215 R
+220 .
+250 M
+end 1000
+
+trace review a-held-down-repeats-and-stops-on-release
+expect Down@160,DownHeld@560,DownHeld@680,Mode@920
+140 D
+705 .
+900 M
+end 1500
+
+trace review a-held-up-repeats-and-stops-on-release
+expect Up@160,UpHeld@560,UpHeld@680,Mode@920
+140 U
+705 .
+900 M
+end 1500
+
+trace review a-held-right-does-not-repeat
+expect Open@160,Up@870
+140 R
+800 .
+850 U
+end 1500
+
+trace review a-held-confirm-does-not-repeat
+expect Confirm@160,Up@870
+140 C
+800 .
+850 U
+end 1500
+
+trace review a-quick-direction-tap-does-not-wait-through-the-repeat-delay
+expect Down@160,Mode@340
+140 D
+170 .
+320 M
+end 1000
+
+# What a page being drawn must not lose: a held down released and pressed
+# again 1 ms and 3 ms after a repeat, while the repeat's page is drawn.
+# Seen, the chain stops; unseen, the repeats go on.
+trace review drawing-held-down-released-and-pressed-again
+expect Down@160,DownHeld@560
+140 D
+561 .
+563 D
+1200 .
+end 2000

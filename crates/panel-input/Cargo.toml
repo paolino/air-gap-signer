@@ -3,7 +3,17 @@ name = "panel-input"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Four-direction joystick PIN entry shared by the bench and the signer panel"
+description = "The signer's controls: PIN entry, the review's press qualifier and the settling rule, shared by the Pi and the STM32 kit"
 
 [dependencies]
 zeroize = { version = "1", default-features = false }
+review-model = { path = "../review-model" }
+
+[features]
+# Replaying switch traces through the shared code, on the host and on the
+# board, with the review and the practice trial the kit's demo runs.
+replay = []
+
+[dev-dependencies]
+panel-input = { path = ".", features = ["replay"] }
+review-display = { path = "../review-display" }

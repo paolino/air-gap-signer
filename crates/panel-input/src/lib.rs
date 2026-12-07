@@ -1,11 +1,36 @@
 #![no_std]
-//! Eyes-free PIN entry shared by the Pi and the front-panel controller.
+//! The signer's controls, shared by the Pi and the STM32 kit: eyes-free PIN
+//! entry, the review's press qualifier ([`press`]), the PIN's settling rule
+//! ([`settle`]) and, for the kit, the source that turns a sampler's
+//! time-stamped level changes into both ([`lines`]).
+//!
+//! Lines are named by their bit in a sample of the controls' levels: up,
+//! right, down, left, the switch's centre (unused), Mode and Confirm.
 use zeroize::Zeroizing;
+pub mod lines;
+pub mod press;
+#[cfg(feature = "replay")]
+pub mod replay;
+pub mod settle;
 pub mod token_pin;
+
+#[cfg(test)]
+extern crate std;
+
+pub const UP: u8 = 0;
+pub const RIGHT: u8 = 1;
+pub const DOWN: u8 = 2;
+pub const LEFT: u8 = 3;
+pub const CENTRE: u8 = 4;
+pub const MODE: u8 = 5;
+pub const CONFIRM: u8 = 6;
 
 /// Prototype sequence length.
 pub const PIN_LENGTH: usize = 9;
-const MODE: u8 = 1 << 5;
+const MODE_MASK: u8 = 1 << MODE;
+
+/// How long the full count stays on screen before the next prompt.
+pub const PIN_COMPLETE_PAUSE: core::time::Duration = core::time::Duration::from_millis(500);
 
 pub type Sequence = Zeroizing<[u8; PIN_LENGTH]>;
 
@@ -40,7 +65,7 @@ impl PinEntry {
             return EntryEvent::Pending;
         }
         match core::mem::take(&mut self.contacts) {
-            MODE => {
+            MODE_MASK => {
                 *self = Self::default();
                 return EntryEvent::Restart;
             }
@@ -57,6 +82,34 @@ impl PinEntry {
             _ => {}
         }
         EntryEvent::Pending
+    }
+}
+
+/// The count screen's text, as the Pi shows it: how many moves are in,
+/// never which.
+pub fn write_pin_count(
+    out: &mut impl core::fmt::Write,
+    accepted: usize,
+    prompt: &str,
+) -> core::fmt::Result {
+    write!(out, "{accepted}/{PIN_LENGTH} moves. {prompt}")
+}
+
+pub const PRACTICE_SET: &str = "Practice only. Set 9 joystick actions. Mode restarts.";
+pub const PRACTICE_REPEAT: &str = "Repeat the 9 actions to open the sample review.";
+pub const PRACTICE_NO_MATCH: &str = "No match. Repeat your 9 practice actions. Mode restarts.";
+
+/// The practice trial: set a sequence, then repeat it until it matches.
+pub fn verify_practice_sequence<E>(
+    mut enter: impl FnMut(&str) -> Result<Sequence, E>,
+) -> Result<(), E> {
+    let enrolled = enter(PRACTICE_SET)?;
+    let mut prompt = PRACTICE_REPEAT;
+    loop {
+        if enter(prompt)? == enrolled {
+            return Ok(());
+        }
+        prompt = PRACTICE_NO_MATCH;
     }
 }
 
@@ -104,5 +157,26 @@ mod tests {
         complete(&mut entry);
         pending(&mut entry, &[1, 0]);
         complete(&mut entry);
+    }
+
+    #[test]
+    fn mismatch_requires_another_complete_entry() {
+        let correct = [1, 1, 2, 4, 8, 4, 1, 2, 8];
+        let mut entries = [correct, [2; PIN_LENGTH], correct].into_iter();
+        let mut prompts = std::vec::Vec::new();
+        verify_practice_sequence(|prompt| {
+            prompts.push(std::string::String::from(prompt));
+            Ok::<_, ()>(Sequence::new(entries.next().unwrap()))
+        })
+        .unwrap();
+        assert_eq!(prompts, [PRACTICE_SET, PRACTICE_REPEAT, PRACTICE_NO_MATCH]);
+        assert!(entries.next().is_none());
+    }
+
+    #[test]
+    fn the_count_text_is_the_pis() {
+        let mut s = std::string::String::new();
+        write_pin_count(&mut s, 3, "Go.").unwrap();
+        assert_eq!(s, "3/9 moves. Go.");
     }
 }
