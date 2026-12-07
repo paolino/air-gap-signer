@@ -1,13 +1,29 @@
 # The controls and the PIN on the STM32 kit
 
-Status: design, second review ([issue 73](https://github.com/paolino/air-gap-signer/issues/73)).
-Nothing below is built or measured yet; every figure quoted is either from
-ST's documents or from earlier measured pages, and says which.
+Status: built; the board replay measured; the operator's sessions (wiring
+check, bounce, paging and PIN by hand) still to come
+([issue 73](https://github.com/paolino/air-gap-signer/issues/73), design
+approved after two reviews). Figures not in [Results](#results) are from
+ST's documents or earlier measured pages, and say which.
 This is the third of five steps towards parity between the Pi signer and
 the STM32 controller: 71 the review model (done,
 [One review model](shared-review-model.md)), 72 the kit's display (done,
 [The review on the STM32 kit's display](kit-display.md)), 73 controls and
 PIN, 74 confirm and sign, 75 the USB link.
+
+## Results
+
+| | Measured | How |
+|---|---|---|
+| The Pi's code, shared | the Pi's press qualifier and its key trial's settling rule moved into `panel-input`; the Pi calls them from there (its 77 tests pass, the old copy deleted in the same change); the PIN trial (`verify_practice_sequence`) and the count's text moved too | `cargo test --workspace` |
+| Traces on the host | 55 traces: 23 written (12 review traces from the Pi's press tests, 2 paging the sample review to Confirmed and through a held down's repeats, 9 PIN traces; 3 of them need the drawing to lose nothing) and 32 generated from seeds; every written trace gives the events it expects, milliseconds included | `tests/replay.rs`; seen failing against stubs, and against four broken versions: a press not settled for 20 ms, a press older than the arming accepted, chords made to wait, the previous levels offered a millisecond early |
+| The Pi's polling | the same PIN moves, restarts and match as the board's feed on every PIN trace whose positions all stand at least 31 ms | `tests/replay.rs` |
+| The same code on the M33 | all 55 transcript lines equal to the host's, milliseconds included; the slowest trace 1,423,364 cycles; stack 16,368 B | board run 3, pass 1 |
+| In real time, every page drawn | all 55 lines equal to the host's, milliseconds included; no change lost; the queue at most 7 changes deep (of 512); the slowest event to its page written 5,514,982 cycles (22.1 ms, the wait for the refresh included), the slowest page 5,446,134 cycles (21.8 ms); 0 tear crossings, the smallest margin 80 lines; stack 17,528 B | board run 3, pass 2, `compare-replay.sh` |
+| Drawing loses nothing | with the sampler blind while drawing, all 3 traces that need the drawing give other results (the held down repeats on; a 21 ms move is lost; a 2 ms chord is missed and the move counts); each change fell inside a drawing (pages drawn 320–328 ms and 320–338 ms around moves at 321 ms, 560–576 ms around a release at 561 ms) | board run 3, `MASKED`, `DRAWTIME` lines |
+| The PIN stays secret | the pair of PINs with the same timing gives the same report and the same pages drawn, on the host and through the demo's loop on the board; a screen showing the last move, and the changes logged, are both told apart; after every matched trial the queue and the source hold nothing; the scan sees 9 changes in a queue still holding them | `tests/replay.rs`; board run 3, `SECRECY`, `RESIDUE` lines |
+| The comparison can fail | `compare-replay.sh` refuses a report with one millisecond changed, a line missing, empty, changes lost, the blind replay equal to the host, a leak not told apart, residue after a match, an empty host transcript; on the board, run 1 (the source dropping every change) fails it | `handoffs` of the issue's run; board run 1 |
+| Bounce, the wiring, by hand | to come: the operator's sessions | |
 
 ## Who this is for
 
@@ -385,8 +401,21 @@ starts the review again. Built with the PIN practice
 (`just stm32-kit-demo <name> pin`), it first runs the Pi's practice trial:
 nine moves to set, the same nine to repeat, "No match" until they match,
 the count drawn after each move as on the Pi ("3/9 moves. …"). The
-automatic two-second walk of issue 72 is removed from the demo; the walk
-stays in the report image.
+loops are `panel_input::replay::review_demo` and `practice_trial`, the
+same functions the real-time replay runs. The review is still the
+transaction the demo is built with (`0a0f9d4c3b15` unless named), decoded
+on the board as in issue 72. The automatic two-second walk of issue 72 is
+removed from the demo; the walk stays in the report image.
+
+While the review is paged, and never during the PIN, the demo reports its
+review text (`REVIEW-TEXT`, one line per line of it), the source's clock
+and levels when paging starts (`REVIEW-START`), each change it takes
+(`TRACE <ms> <letters>`) and each event and outcome (`EVENT <ms> <event>`);
+during the PIN only `PIN <ms> progress <n>`, `restart`, `complete` and
+`match`. `cargo run -p panel-input --features replay --example replay_log
+-- <log>` replays the recorded changes through `review_demo` on the host
+and requires the same events at the same milliseconds (shown failing on a
+log with one event a millisecond late).
 
 ## Pi switch traces, replayed on the board
 
@@ -553,14 +582,15 @@ in a terminal.
 |---|---|---|---|
 | Wiring | wires the six controls and ground as the table and picture say, with the kit unplugged | — | 15 min |
 | Wiring check and bounce | plugs the kit in; with nothing pressed, reads the screen; presses each control ten times at about one per second as the header asks | six rows, highlighted once a press settles; the count; any wrong wire named on the screen in red; "Done" and the largest bounce per control | 3 min |
-| Paging the review by hand | with the demo flashed, pages the sample review: down through every row, right on each address to read it whole, left back, Confirm once nothing is left | each press moves one row or opens one entry; nothing skipped or doubled; "Confirmed" at the end | 3 min |
+| Paging the review by hand | with the demo flashed, pages its review: down through the rows, right to open entries and read them whole, left back, held up and down to run through a list, Confirm once nothing is left or when the time is up | each press moves one row or opens one entry; nothing skipped or doubled; "Confirmed" at the end | 3 min |
 | PIN entry | sets nine moves of their choice (not a real PIN), repeats them wrongly once, then rightly | "0/9 moves" counting up, "No match", then the review | 2 min |
 
 The board's RTT log of the paging session carries `TRACE` lines (the
 sampler's changes from the operator's real presses) and `EVENT` lines.
 The host replays those recorded changes through the shared code and must
-produce the same events at the same milliseconds: real switch traces,
-recorded on the board, replayed to the same results on the host. The
+produce the same events at the same milliseconds (`replay_log`): real
+switch traces, recorded on the board, replayed to the same results on the
+host. The
 operator's own report ("each press moved one row") is what only eyes can
 add.
 
@@ -571,9 +601,9 @@ add.
 | Press qualifier | `crates/panel-input/src/press.rs`, from `crates/signer-pi/src/buttons.rs` | moved: `EdgeSource` (error type generic), `arm`, `wait_fresh`, `wait_with_repeat`, the constants, the bit-to-event table; tests moved from `buttons/tests.rs` |
 | Settling rule | `crates/panel-input/src/settle.rs`, from `key_trial/pin_enrollment.rs` | moved; the key trial and `--panel-trial` call it |
 | Changes to edges | `crates/panel-input/src/lines.rs` | new: the queue's entries as an `EdgeSource` and as settled contacts, on the source's own clock, over a small trait the board and the replay implement (take a change, the wall clock's millisecond) |
-| Replay | `crates/panel-input/src/replay.rs` (feature `replay`), `tests/replay.rs`, `traces/` | new: trace parser, seeded generator, transcript, the Pi's polling for the PIN comparison; host tests |
+| Replay | `crates/panel-input/src/replay.rs` (feature `replay`), `tests/replay.rs`, `traces/`, `examples/replay_transcript.rs`, `examples/replay_log.rs` | new: trace parser, seeded generator, the demo's two loops (`review_demo`, `practice_trial`), transcript, the Pi's polling for the PIN comparison; host tests; the host transcript the board is compared with; the replay of a demo's recorded changes |
 | Pi | `crates/signer-pi/src/buttons.rs`, `bin/demo/joystick_pin.rs`, `key_trial/pin_enrollment.rs`, `bin/demo.rs` | use the moved code; one GPIO-to-bit table for the qualifier and the two PIN trials; `pin_contacts` and the recovery keyboard unchanged; the sample review to a JSON file |
-| Board | `firmware/stm32-decoder/src/controls.rs`; `src/bin/kit-controls-check.rs`, `kit-replay.rs`; `kit-demo.rs` | new: pins, SysTick sampler, queue, the board's source; the check and replay images; the demo made interactive; `scripts/compare-replay.sh` |
+| Board | `firmware/stm32-decoder/src/controls.rs`, `src/panel.rs`, `src/stack.rs`; `src/bin/kit-controls-check.rs`, `kit-replay.rs`; `kit-demo.rs` | new: pins, SysTick sampler, queue, the board's source; the panel the loops draw on, timing each page and event; the stack painting moved out of the report image into the library; the check and replay images; the demo made interactive (`STM32_KIT_PIN` adds the trial); `scripts/compare-replay.sh`; `scripts/flash-demo.sh` follows the report for `ATTACH_SECONDS` |
 | Dependencies | `crates/panel-input/Cargo.toml` | `review-model` (for `ButtonEvent` and, under `replay`, `Review`); no new external crate. The firmware's queue is a fixed array behind the `critical-section` mutex `cortex-m` already provides |
 | Recipes | `justfile` | `stm32-controls-check`, `stm32-replay-on-board`, `stm32-kit-demo <name> [pin]` |
 
@@ -593,25 +623,32 @@ add.
 | Expected results | produced by the Pi's code on the host | recorded on a Pi (none attached) |
 | Secrecy evidence | equal output for different sequences, with two leaking controls | searching the output for the sequence (cannot list every encoding) |
 
-## Test-first order
+## Test-first order, as it went
 
-1. The trace files and `tests/replay.rs` against a `panel_input::replay`
-   that returns no events; the moved press tests against `press` before
-   the move (the Pi still on its own copy): red, recorded.
-2. The move (press, settle), the Pi switched to it, `lines` and `replay`;
-   the host tests green; the failing controls recorded.
-3. `compare-replay.sh` and the `kit-replay` image committed, run on the
-   board against a firmware whose source returns no changes: red,
-   recorded. Then the sampler; the board run green; time per event and
-   stack.
-4. `kit-controls-check` and the interactive `kit-demo`; the operator
-   sessions, each only after the parent's note that the wiring is done.
-5. This page updated to what was built and measured; the board left on
-   the demo; `NOTE board shows`.
+1. The trace files, `tests/replay.rs` and the moved press, settling and
+   source tests, against stubs: 19 of 27 unit tests and 5 of 8 replay
+   tests red, each at an assertion about the missing behaviour (the rest:
+   the parser, trace names, and the log control, which need no stub); a
+   guard added so the polling comparison cannot pass on nothing.
+2. The move (press, settle), the Pi switched to it and its copy deleted,
+   `lines` and `replay`: green; the four broken versions above red. One of
+   them (chords made to wait) first made the feed spin for ever instead of
+   failing: the feed asked the rule again at the same moment when it
+   declined; fixed so a declined reading waits for the next change.
+3. Planning the board pass found a gap the host could not show: a wait
+   past a trace's end ended it before the last changes had been recorded;
+   a test added (red without the fix), then the fix.
+4. `compare-replay.sh` checked on a synthetic report and ten broken
+   copies; `kit-replay` run on the board with its source dropping every
+   change (run 1): pass 1 equal, pass 2 different, red. Run 2 green but
+   for the drawing control's page times, printed inside its replay line;
+   fixed, run 3 green.
+5. `kit-controls-check` and the interactive `kit-demo` built; the operator
+   sessions wait for the parent's note that the wiring is done.
 
-**Board runs planned** (budget 12): `kit-replay` red then green (2), a
-repeat after any fix (1), the wiring check session (1), the paging and PIN
-session (1), the final demo flash (1): six, leaving six.
+**Board runs so far** (budget 12): 3 (red, green, green after the fix);
+planned: the wiring check session, the paging and PIN session, the final
+demo flash.
 
 ## Not verified by this design
 

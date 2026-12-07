@@ -483,24 +483,26 @@ sequenceDiagram
     Power->>Fw: reset
     Fw->>Fw: clock 250 MHz, lcd init, start-up checks
     Fw->>Model: decode the demo transaction, Review::new(21 x 11)
-    loop every two seconds, for ever
-        Fw->>Model: the next press of the full walk
+    loop each event from the kit's controls (issue 73)
+        Fw->>Model: Review::handle(event)
         Model->>Fw: view(&mut Page)
         Fw->>Lcd: once the refresh passes row 239, ten bands
     end
 ```
 
 `kit-demo` decodes one transaction compiled into it, at power-on, and
-shows its review, walking it by itself (see
-[Orientation](#orientation-and-page-changes-without-tearing)): no check
-fill, one press every two seconds. **The transaction**:
+shows its review (see
+[Orientation](#orientation-and-page-changes-without-tearing)), no check
+fill. Until issue 73 it walked the review by itself, one press every two
+seconds; since issue 73 it is paged with the kit's controls
+([The controls and the PIN on the STM32 kit](kit-controls.md)). **The transaction**:
 `0a0f9d4c3b15`, a mainnet Conway transaction of the decoder's fixtures,
 whose first page has a header with a count, a selected row, plain and
 pending rows, and both `…` and a cut value; nothing is waived on a first
-page. **Choosing another** until issue 73 brings the buttons: name it when
-building, `just stm32-kit-demo <name>` (any name of `inputs.txt` or
-`inputs-review-corpora.txt`), which builds and flashes the image; the board
-shows it at the next reset. The blue button is left to issue 73.
+page. **Choosing another**: name it when building, `just stm32-kit-demo <name>`
+(any name of `inputs.txt` or `inputs-review-corpora.txt`), which builds
+and flashes the image; the board shows it at the next reset. The blue
+button B1 is not used (see the controls page).
 
 ## Orientation, and page changes without tearing
 
