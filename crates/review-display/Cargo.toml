@@ -1,0 +1,19 @@
+[package]
+name = "review-display"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "The transaction review drawn as the Pi draws it, band by band into RGB 565 pixels, with no heap: shared by the host's checks and the STM32 kit's display"
+
+# The review model's `Screen`, and nothing else: no `alloc`.
+[dependencies]
+review-model = { path = "../review-model" }
+
+[dev-dependencies]
+review-model = { path = "../review-model", features = ["walk"] }
+signer-pi = { path = "../signer-pi" }
+signer-core = { path = "../signer-core" }
+cardano-tx = { path = "../../interpreters/cardano-tx" }
+fontdue = "0.9"
+blake2.workspace = true
+hex.workspace = true

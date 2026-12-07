@@ -10,9 +10,10 @@ use blake2::digest::consts::U32;
 use blake2::{Blake2b, Digest};
 use review_model::walk::{every_scenario, Ascii, Bytes, Only, Scenario, Transcript};
 
-/// The grids walked: the Pi's and the kit's 22 x 11, which the board walks
-/// too, and the kit's 30 x 15 with an 8 x 16 font, on the host only.
-const GRIDS: [(usize, usize); 2] = [(22, 11), (30, 15)];
+/// The grids walked: the Pi's and the kit's 21 x 11, which the board walks
+/// too; 22 x 11, at which the board walked first; and 30 x 15, a kit font
+/// of 8 x 16, on the host only.
+const GRIDS: [(usize, usize); 3] = [(21, 11), (22, 11), (30, 15)];
 const PAGES_MAX: usize = 64 * 1024;
 
 struct Digest32 {

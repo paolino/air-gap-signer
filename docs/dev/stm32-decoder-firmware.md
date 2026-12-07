@@ -62,12 +62,25 @@ board.
 - **Memory.** The decoder needs no heap. The firmware keeps a 16 KiB
   first-fit heap (`embedded-alloc` `LlffHeap`) and its counting allocator
   only to show that: a known 10,000-byte block measures 10,000, every
-  transaction 0. The stack takes the rest of the 640 KiB (467,744 bytes,
-  beside the review model's text buffer and entry state), with the stack
-  limit register set so an overflow faults.
+  transaction 0. The stack takes the rest of the 640 KiB (455,728 bytes,
+  beside the review model's text buffer and entry state and the display's
+  band of pixel rows), with the stack limit register set so an overflow
+  faults.
 - **Report.** Over the debug probe's RTT channel: chip identity and clock,
   then per transaction its cost and its review line, printed exactly as
   the Pi path's review tool prints it.
+- **Clock.** 250 MHz since issue 72 (`src/clock.rs`: PLL1 from the
+  internal oscillator, voltage scale 0, five flash wait states), checked
+  by the host from two report lines 10⁹ cycles apart; the decoder's
+  figures below were measured at 64 MHz and are labelled so.
+- **Display.** Since issue 72 the firmware drives the kit's display
+  (`src/lcd.rs`) and draws the review on it, checked by reading the
+  controller's memory back: [The review on the STM32 kit's display](kit-display.md).
+- **Two images.** A library (`src/lib.rs`: clock, display driver, a
+  page drawn band by band) and two binaries: the report
+  (`stm32-decoder`, this page) and the kit's demo (`kit-demo`, `just
+  stm32-kit-demo <name>`), which shows one transaction's review at
+  power-on, walking it by itself.
 - **Its own workspace.** The crate has its own `Cargo.lock` and build
   directory, outside the repository's workspace.
 
@@ -125,9 +138,11 @@ the footprint measurement's inputs.
 Since [issue 71](https://github.com/paolino/air-gap-signer/issues/71) the
 firmware also runs the review the signer shows (`crates/review-model`):
 each review the decoder accepts is written once more, into a 98,304-byte
-text buffer, and walked at 22 × 11 as the host walks it, with 18,432
+text buffer, and walked as the host walks it, with 18,432
 bytes of entry state; every screen goes into a digest, and the full
-walk's pages are printed when small. The stack left to the firmware is
+walk's pages are printed when small. Board runs 5 and 6 walked at
+22 × 11, then taken for the Pi's grid; the Pi draws 21 × 11
+([The grids](shared-review-model.md#how-screens-unchanged-is-proved)). The stack left to the firmware is
 467,744 bytes (from 589,744), the buffers taking the difference.
 
 ```sh
@@ -244,6 +259,37 @@ the Pi path's; the refusals carry the decoder's reason as the Pi prints it.
 | 1,125 colliding names | 1.12 s | 163.5 ms |
 | code in flash | 319,596 B | 68,280 B |
 
+### At 250 MHz (issue 72)
+
+Board run 10 (issue 72), image of `inputs.txt` built from commit
+`5000f6e`, the clock at 250 MHz (10⁹ cycles between two report lines took
+3.94 s by the host's time stamps). Every review and refusal line is still
+identical to the Pi path's (`compare-with-pi.sh`: 68 inputs, 907,239 bytes
+of review output, 0 allocations each), and the walks of the review model
+identical to the host's at the Pi's grid, 21 × 11.
+
+The cycles of the 68 inputs against board run 5's at 64 MHz above: on
+average 1.03 times as many (0.96 to 1.19: five flash wait states instead
+of the reset setting, where the instruction cache misses), so times are
+about 3.9 times shorter:
+
+| Transaction | Cycles at 64 MHz | Time | Cycles at 250 MHz | Time |
+|---|---:|---:|---:|---:|
+| `0a0f9d4c3b15` | 200,945 | 3.14 ms | 213,224 | 0.85 ms |
+| `size-limit-16384` | 2,502,987 | 39.11 ms | 2,518,454 | 10.07 ms |
+| `largest-review-16383` | 30,580,947 | 477.83 ms | 30,534,235 | 122.14 ms |
+| `compact-limit-16383` | 37,230,396 | 581.72 ms | 37,149,199 | 148.60 ms |
+| `fuel-attack-b3-canon-all1-heapsort-killer-n4186`, the slowest | 38,709,634 | 604.84 ms | 38,628,090 | 154.51 ms |
+| `not-a-transaction`, the largest ratio | 2,950 | 0.05 ms | 3,509 | 0.01 ms |
+
+The deepest stack of the decoder is 6,096 bytes on this image (5,808 at
+board run 5); the decoder's source is unchanged, and where the 288 bytes
+come from (the compiler's inlining in a larger image is a guess) was not
+investigated. The image measured: code 141,976 bytes, read-only data
+690,696 (the compiled-in transactions and the glyphs), zero-initialised
+data 192,904; at the final commit, which also counts the counter waits a
+single reading would have started early, 142,092, 690,720 and 192,908.
+
 ### Flash and RAM
 
 Sections of the image (`llvm-size`), bytes:
@@ -300,11 +346,12 @@ longer sort faster). Colliding and distinct names now take the same time
 
 ## Not verified
 
-- **The rest of the firmware.** USB, display, secure element and signing
-  are not in this image; their RAM is not counted. The review is printed,
-  not browsed: a display would write the page shown again from the receive
-  buffer (see the design page, Sinks).
-- **250 MHz.** Times are at 64 MHz with the instruction cache on.
+- **The rest of the firmware.** USB, secure element and signing are not
+  in this image; their RAM is not counted. The display is (issue 72).
+- **250 MHz.** The table of measurements above is at 64 MHz; at 250 MHz
+  the first image was measured again (above); the second image's decoder
+  figures were not set side by side (its review comparisons were: run 11,
+  202 walks identical, 15,995 screens read back equal).
 - **Shapes not tried.** The board ran the corpus above; the decoder's
   differential tests on the host cover every certificate kind, governance
   action and body field, but those hand-built transactions were not run on

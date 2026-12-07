@@ -10,6 +10,7 @@ members = [
     "crates/signer-link",
     "crates/signer-cli",
     "crates/review-model",
+    "crates/review-display",
     "interpreters/echo-hex",
     "interpreters/cardano-tx",
     "hardware/stm32-measurements/decoder-footprint/reference",
