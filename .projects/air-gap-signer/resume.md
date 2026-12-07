@@ -1,6 +1,6 @@
 # Resume
 
-State 2026-12-06 16:00 UTC: issues 59, 60, 64, 65, 67, 70, 71, 77 done and closed; issue 72 running (window air-gap-signer-t72-kit-display, PR 78).
+State 2026-12-07 09:05 UTC: issues 59, 60, 64, 65, 67, 70, 71, 72, 77 done and closed; no seats running; next issue 73.
 - Issue 59 (PR 62, 35a2c49): transactions nested deeper than 256 levels (whole transaction, embedded CBOR under any tag) are refused before decoding, identically on the Pi native path, the Pi WASM sandbox and the board.
 - Issue 60 (PR 63): decoder runs in firmware on the STM32H573, output identical to the Pi.
 - Issue 65 (PR 66, a904259): firmware measured at the nesting limit; cardano-keys board script runs without sudo.
@@ -17,6 +17,6 @@ Host note: `/code` was full during issue 64 (other seats' build trees); 30 GB fr
 
 Other open items: Lean contest branches (undecided); four old unmerged branches; issues without a milestone (6, 8, 13, 14, 21, 22, 31, 32, 36).
 
-Parity (operator 2026-12-06, "Isn't the goal parity between pi and stm ?", then "go"): the STM32 controller must behave as the Pi signer. Tickets in milestone 1, in order: 71 shared review model (PR 76, merged 1566da0: `crates/review-model`, no_std, no alloc; Pi and simulator moved to it; board walks identical to the host on 279 inputs, stack 6,760 B; up to 171 ms per press at 64 MHz on the largest reviews), 72 kit display (running), 73 controls and PIN, 74 confirm and sign (waits on key custody), 75 USB link on CN17. Issue 77 (nested waiver undo counted an unread value as read and Confirm approved; filed from the 71 writer's probe) fixed in PR 76.
+Parity (operator 2026-12-06, "Isn't the goal parity between pi and stm ?", then "go"): the STM32 controller must behave as the Pi signer. Tickets in milestone 1, in order: 71 shared review model (PR 76, merged 1566da0: `crates/review-model`, no_std, no alloc; Pi and simulator moved to it; board walks identical to the host on 279 inputs, stack 6,760 B; up to 171 ms per press at 64 MHz on the largest reviews), 72 kit display (PR 78, merged 774e068: `crates/review-display`, ST7789H2 over FMC at 250 MHz, turned 90° counterclockwise at the operator's request, each page written after refresh row 239 on two agreeing line-counter readings; 22,043 + 15,995 screens read back from the glass equal to the host's drawing, no torn page, smallest margin 78 rows; demo left cycling on the kit), 73 controls and PIN (next; its design fixes the pin assignment, then the operator wires an Adafruit 504 five-way switch and two 6 mm buttons, Mode and Confirm, on a breadboard; operator asked to be told when), 74 confirm and sign (waits on key custody), 75 USB link on CN17. Issue 77 (nested waiver undo counted an unread value as read and Confirm approved; filed from the 71 writer's probe) fixed in PR 76.
 
 Disk (machine owner NOTE-001, 2026-12-06): lane builds go to `/srv/lanes/air-gap-signer/<issue>-target`, never `/code`; `/code/air-gap-signer-input` (45 GiB, merged PR 49) removed.
