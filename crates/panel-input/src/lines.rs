@@ -171,7 +171,7 @@ impl<C: Changes> Source<C> {
             if wall >= t {
                 return Ok(());
             }
-            if self.changes.end().is_some_and(|end| end < t) {
+            if self.changes.end().is_some_and(|end| end < t && wall >= end) {
                 return Err(Ended);
             }
             core::hint::spin_loop();
@@ -361,7 +361,11 @@ impl<C: Changes> EdgeSource for Source<C> {
                 self.now = deadline;
                 return Ok(None);
             }
-            if self.changes.end().is_some_and(|end| end < deadline) {
+            if self
+                .changes
+                .end()
+                .is_some_and(|end| end < deadline && wall >= end)
+            {
                 return Err(Ended);
             }
             core::hint::spin_loop();

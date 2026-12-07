@@ -1,2 +1,52 @@
 # Paging the Pi demo's sample review (traces/sample-review.json) at the
 # kit's grid, 21 columns by 11 rows.
+
+# Every entry read and Confirm: two downs to the first output, right into
+# it, right on its address to read it whole, left twice back to the root;
+# the same for the second output; down to the cut validity entry, right
+# to read it, left; Confirm. Then Mode, the any-control restart.
+trace review sample-read-whole-and-confirmed
+expect Down@220,Down@520,Open@820,Open@1120,Back@1420,Back@1720,Down@2020,Open@2320,Open@2620,Back@2920,Back@3220,Down@3520,Open@3820,Back@4120,Confirm@4420,confirmed@4420,Mode@4720
+200 D
+280 .
+500 D
+580 .
+800 R
+880 .
+1100 R
+1180 .
+1400 L
+1480 .
+1700 L
+1780 .
+2000 D
+2080 .
+2300 R
+2380 .
+2600 R
+2680 .
+2900 L
+2980 .
+3200 L
+3280 .
+3500 D
+3580 .
+3800 R
+3880 .
+4100 L
+4180 .
+4400 C
+4480 .
+4700 M
+4780 .
+end 5500
+
+# A held down repeats from the root's first row and stops at its last;
+# released, a tap up moves one row back.
+trace review sample-held-down-repeats-then-a-tap-up
+expect Down@220,DownHeld@620,DownHeld@740,DownHeld@860,DownHeld@980,DownHeld@1100,Up@1520
+200 D
+1200 .
+1500 U
+1580 .
+end 2500

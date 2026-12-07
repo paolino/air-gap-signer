@@ -85,6 +85,7 @@ use review_model::walk::{
 };
 use review_model::{state_bytes, Outcome, Review, UnreadPage};
 use rtt_target::{rprintln, rtt_init, ChannelMode};
+use stm32_decoder::stack::{deepest_write as deepest_stack_write, paint as paint_stack};
 use stm32_decoder::{
     clock, draw_page, draw_page_from, lcd, read32, review_text, write32, Band, Start, TextSink,
 };
@@ -96,9 +97,6 @@ include!(concat!(env!("OUT_DIR"), "/inputs.rs"));
 /// measurement's own 10,000-byte control block; every transaction must
 /// report 0 allocations. The stack takes the rest of the RAM.
 const HEAP_BYTES: usize = 16 * 1024;
-
-/// Word written over the unused stack so that the deepest write shows.
-const PAINT: u32 = 0xC0DE_CAFE;
 
 /// A sink that counts the review's bytes.
 struct Count(usize);
@@ -680,28 +678,6 @@ static HEAP: Counting = Counting {
 extern "C" {
     /// Lowest address of the stack, set by the cortex-m-rt linker script.
     static mut _stack_end: u32;
-}
-
-/// Fill the stack below the caller's frame with `PAINT`.
-#[inline(never)]
-fn paint_stack() {
-    let bottom = core::ptr::addr_of_mut!(_stack_end) as usize;
-    // Leave a margin under this function's own frame.
-    let top = cortex_m::register::msp::read() as usize - 256;
-    let mut p = bottom;
-    while p < top {
-        unsafe { core::ptr::write_volatile(p as *mut u32, PAINT) };
-        p += 4;
-    }
-}
-
-/// The lowest stack address written since `paint_stack`.
-fn deepest_stack_write() -> usize {
-    let mut p = core::ptr::addr_of_mut!(_stack_end) as usize;
-    while unsafe { core::ptr::read_volatile(p as *const u32) } == PAINT {
-        p += 4;
-    }
-    p
 }
 
 /// What one call cost.

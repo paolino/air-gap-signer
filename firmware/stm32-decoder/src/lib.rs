@@ -5,6 +5,7 @@
 
 pub mod clock;
 pub mod lcd;
+pub mod stack;
 
 /// Write a 32-bit peripheral register.
 pub fn write32(addr: usize, value: u32) {

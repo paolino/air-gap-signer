@@ -4,8 +4,8 @@
 //! shown or reported.
 use panel_input::lines::{Change, Changes, Source};
 use panel_input::replay::{
-    generate, parse_traces, replay, Feed, Kind, Panel, Setting, Trace, GENERATED, SAMPLE_REVIEW,
-    TRACE_FILES,
+    generate, parse_traces, replay, Feed, Kind, Panel, Quiet, Setting, Trace, GENERATED,
+    SAMPLE_REVIEW, TRACE_FILES,
 };
 use review_model::{state_bytes, Review};
 use std::cell::Cell;
@@ -38,6 +38,7 @@ fn line_with<C: Changes>(trace: &Trace, changes: C, feed: Feed, panel: &mut impl
         &setting(feed),
         &mut bits,
         panel,
+        &mut Quiet,
         &mut out,
     )
     .unwrap();

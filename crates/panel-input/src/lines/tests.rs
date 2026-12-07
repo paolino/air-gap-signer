@@ -164,3 +164,12 @@ fn polling_every_ten_milliseconds_can_miss_a_short_position() {
         [(20, 0), (225, U), (247, 0)]
     );
 }
+
+#[test]
+fn a_wait_past_the_end_still_gets_the_changes_recorded_before_it() {
+    let mut s = Source::new(Known::new(&[(90, U)], 100).stepping(), 0, 0);
+    let e = s.edge_within(ms(500)).unwrap().unwrap();
+    assert_eq!((e.line, e.at), (UP, ms(90)));
+    assert!(s.pressed(UP).unwrap());
+    assert_eq!(s.edge_within(ms(500)), Err(Ended));
+}

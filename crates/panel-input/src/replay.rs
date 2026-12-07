@@ -621,14 +621,50 @@ pub struct Setting<'a> {
     pub feed: Feed,
 }
 
+/// An observer that notes nothing.
+pub struct Quiet;
+
+impl Observer for Quiet {
+    fn happened(&mut self, _: u32, _: Happened) {}
+}
+
+/// Two observers told the same things, in order.
+struct Both<'a, A, B>(&'a mut A, &'a mut B);
+
+impl<A: Observer, B: Observer> Observer for Both<'_, A, B> {
+    fn happened(&mut self, at: u32, what: Happened) {
+        self.0.happened(at, what);
+        self.1.happened(at, what);
+    }
+}
+
+/// Every trace, in the order both transcripts list them: the written ones
+/// file by file, then the generated review traces and the generated PIN
+/// traces, seeds 1 to [`GENERATED`].
+pub fn each_trace(mut f: impl FnMut(&Trace)) -> Result<(), ParseError> {
+    for file in TRACE_FILES {
+        for trace in parse_traces(file) {
+            f(&trace?);
+        }
+    }
+    for kind in [Kind::Review, Kind::Pin] {
+        for seed in 1..=GENERATED {
+            f(&generate(kind, seed));
+        }
+    }
+    Ok(())
+}
+
 /// Replay one trace through `source` and write its transcript line:
 /// `REPLAY <kind> <name> events=<e@ms,…> outcome=<o> screens=<n> digest=<hex>`.
+/// `extra` is told every event too (the board times them).
 pub fn replay<C: Changes, W: Write>(
     trace: &Trace,
     source: &mut Source<C>,
     setting: &Setting,
     bits: &mut [u8],
     panel: &mut impl Panel,
+    extra: &mut impl Observer,
     out: &mut W,
 ) -> fmt::Result {
     write!(out, "REPLAY {} ", trace.kind.name())?;
@@ -641,6 +677,7 @@ pub fn replay<C: Changes, W: Write>(
         outcome: "continue",
         failed: false,
     };
+    let mut both = Both(&mut events, extra);
     let stop = match trace.kind {
         Kind::Review => match review_demo(
             source,
@@ -649,13 +686,13 @@ pub fn replay<C: Changes, W: Write>(
             setting.rows,
             bits,
             &mut recorder,
-            &mut events,
+            &mut both,
         ) {
             Err(Stop::Review(_)) => "refused",
-            Err(Stop::Ended) => events.outcome,
+            Err(Stop::Ended) => both.0.outcome,
             Ok(never) => match never {},
         },
-        Kind::Pin => match practice_trial(source, setting.feed, &mut recorder, &mut events) {
+        Kind::Pin => match practice_trial(source, setting.feed, &mut recorder, &mut both) {
             Ok(()) => "match",
             Err(Ended) => "unfinished",
         },
