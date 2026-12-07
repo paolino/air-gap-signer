@@ -16,13 +16,13 @@ PIN, 74 confirm and sign, 75 the USB link.
 | | Measured | How |
 |---|---|---|
 | The Pi's code, shared | the Pi's press qualifier and its key trial's settling rule moved into `panel-input`; the Pi calls them from there (its 77 tests pass, the old copy deleted in the same change); the PIN trial (`verify_practice_sequence`) and the count's text moved too | `cargo test --workspace` |
-| Traces on the host | 55 traces: 23 written (12 review traces from the Pi's press tests, 2 paging the sample review to Confirmed and through a held down's repeats, 9 PIN traces; 3 of them need the drawing to lose nothing) and 32 generated from seeds; every written trace gives the events it expects, milliseconds included | `tests/replay.rs`; seen failing against stubs, and against four broken versions: a press not settled for 20 ms, a press older than the arming accepted, chords made to wait, the previous levels offered a millisecond early |
+| Traces on the host | 56 traces: 24 written (12 review traces from the Pi's press tests, 1 with a control down from the start, 2 paging the sample review to Confirmed and through a held down's repeats, 9 PIN traces; 3 of them need the drawing to lose nothing) and 32 generated from seeds; every written trace gives the events it expects, milliseconds included | `tests/replay.rs`; seen failing against stubs, and against four broken versions: a press not settled for 20 ms, a press older than the arming accepted, chords made to wait, the previous levels offered a millisecond early |
 | The Pi's polling | the same PIN moves, restarts and match as the board's feed on every PIN trace whose positions all stand at least 31 ms | `tests/replay.rs` |
-| The same code on the M33 | all 55 transcript lines equal to the host's, milliseconds included; the slowest trace 1,423,364 cycles; stack 16,368 B | board run 3, pass 1 |
-| In real time, every page drawn | all 55 lines equal to the host's, milliseconds included; no change lost; the queue at most 7 changes deep (of 512); the slowest event to its page written 5,514,982 cycles (22.1 ms, the wait for the refresh included), the slowest page 5,446,134 cycles (21.8 ms); 0 tear crossings, the smallest margin 80 lines; stack 17,528 B | board run 3, pass 2, `compare-replay.sh` |
-| Drawing loses nothing | with the sampler blind while drawing, all 3 traces that need the drawing give other results (the held down repeats on; a 21 ms move is lost; a 2 ms chord is missed and the move counts); each change fell inside a drawing (pages drawn 320–328 ms and 320–338 ms around moves at 321 ms, 560–576 ms around a release at 561 ms) | board run 3, `MASKED`, `DRAWTIME` lines |
-| The PIN stays secret | the pair of PINs with the same timing gives the same report and the same pages drawn, on the host and through the demo's loop on the board; a screen showing the last move, and the changes logged, are both told apart; after every matched trial the queue and the source hold nothing; the scan sees 9 changes in a queue still holding them | `tests/replay.rs`; board run 3, `SECRECY`, `RESIDUE` lines |
-| The comparison can fail | `compare-replay.sh` refuses a report with one millisecond changed, a line missing, empty, changes lost, the blind replay equal to the host, a leak not told apart, residue after a match, an empty host transcript; on the board, run 1 (the source dropping every change) fails it | `handoffs` of the issue's run; board run 1 |
+| The same code on the M33 | all 56 transcript lines equal to the host's, milliseconds included; the slowest trace 1,416,889 cycles; stack 16,280 B | board run 5, pass 1 |
+| In real time, every page drawn | all 56 lines equal to the host's, milliseconds included; no change lost; the queue at most 7 changes deep (of 512); the slowest event to its page written 5,559,890 cycles (22.2 ms, the wait for the refresh included), the slowest page 5,427,554 cycles (21.7 ms); 0 tear crossings; stack 17,528 B | board run 5, pass 2, `compare-replay.sh` (run 3 gave the same on the 55 traces it had) |
+| Drawing loses nothing | with the sampler blind while drawing, all 3 traces that need the drawing give other results (the held down repeats on; a 21 ms move is lost; a 2 ms chord is missed and the move counts); each change fell inside a drawing (pages drawn 320–328 ms and 320–338 ms around moves at 321 ms, 560–576 ms around a release at 561 ms) | board runs 3 and 5, `MASKED`, `DRAWTIME` lines |
+| The PIN stays secret | the pair of PINs with the same timing gives the same report and the same pages drawn, on the host and through the demo's loop on the board; a screen showing the last move, and the changes logged, are both told apart; after every matched trial the queue and the source hold nothing; the scan sees 9 changes in a queue still holding them | `tests/replay.rs`; board runs 3 and 5, `SECRECY`, `RESIDUE` lines |
+| The comparison can fail | `compare-replay.sh` refuses a report with one millisecond changed, a line missing, empty, changes lost, the blind replay equal to the host, a leak not told apart, residue after a match, an empty host transcript, a stray line during a PIN entry, a tear crossing; on the board, run 1 (the source dropping every change) and run 4 (a trace's change at millisecond 0 dropped) fail it | `handoffs` of the issue's run; board run 1 |
 | Bounce, the wiring, by hand | to come: the operator's sessions | |
 
 ## Who this is for
@@ -645,10 +645,23 @@ add.
    change (run 1): pass 1 equal, pass 2 different, red. Run 2 green but
    for the drawing control's page times, printed inside its replay line;
    fixed, run 3 green.
-5. `kit-controls-check` and the interactive `kit-demo` built; the operator
-   sessions wait for the parent's note that the wiring is done.
+5. `kit-controls-check` and the interactive `kit-demo` built.
+6. An early review found the real-time pass started a replayed trace from
+   the level it had at millisecond 0 while the source started from none:
+   a change at 0 was never seen, and the trace that began with one passed
+   by luck. A trace whose result depends on it was added (a control down
+   from the start holds the arming) and run on the board before the fix:
+   pass 2 gave `Open@180` where the host gives `Mode@270` (run 4). Fixed
+   (the change at 0 is queued like any other), run 5 green. The same
+   review's notes taken in: the demo logs the changes its source already
+   holds when paging starts; a press rolled onto a second contact is not
+   counted; the script compares every line printed during a PIN entry
+   and requires no tearing.
+7. The operator sessions wait for the parent's note that the wiring is
+   done.
 
-**Board runs so far** (budget 12): 3 (red, green, green after the fix);
+**Board runs so far** (budget 12): 5 (red, green, green after the fix,
+red and green for the change at 0);
 planned: the wiring check session, the paging and PIN session, the final
 demo flash.
 
