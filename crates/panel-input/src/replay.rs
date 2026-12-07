@@ -291,7 +291,9 @@ pub fn generate(kind: Kind, seed: u64) -> Trace<'static> {
     t.seed = Some(seed);
     let mut at = 0u32;
     let controls: &[u8] = match kind {
-        Kind::Review => &[UP, UP, DOWN, DOWN, DOWN, RIGHT, LEFT, MODE, CONFIRM, CONFIRM],
+        Kind::Review => &[
+            UP, UP, DOWN, DOWN, DOWN, RIGHT, LEFT, MODE, CONFIRM, CONFIRM,
+        ],
         Kind::Pin => &[UP, RIGHT, DOWN, LEFT, UP, RIGHT, DOWN, LEFT, MODE, CONFIRM],
     };
     while t.len + 24 < MAX_CHANGES && at < GENERATED_SPAN {
@@ -584,7 +586,11 @@ struct Events<'w, W> {
 
 impl<W: Write> Observer for Events<'_, W> {
     fn happened(&mut self, at: u32, what: Happened) {
-        let sep = if core::mem::take(&mut self.first) { "" } else { "," };
+        let sep = if core::mem::take(&mut self.first) {
+            ""
+        } else {
+            ","
+        };
         let r = match what {
             Happened::Button(e) => write!(self.out, "{sep}{e:?}@{at}"),
             Happened::Outcome(o) => {

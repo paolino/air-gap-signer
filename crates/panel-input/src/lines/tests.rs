@@ -16,7 +16,10 @@ struct Known {
 impl Known {
     fn new(changes: &[(u32, u8)], end: u32) -> Self {
         Self {
-            changes: changes.iter().map(|&(at, levels)| Change { at, levels }).collect(),
+            changes: changes
+                .iter()
+                .map(|&(at, levels)| Change { at, levels })
+                .collect(),
             next: 0,
             wall: end,
             step: false,
@@ -125,7 +128,10 @@ fn fed(changes: &[(u32, u8)], end: u32) -> Vec<(u32, u8)> {
 
 #[test]
 fn a_position_held_exactly_the_debounce_is_passed_on_at_its_end() {
-    assert_eq!(fed(&[(200, U), (220, 0)], 400), [(20, 0), (220, U), (240, 0)]);
+    assert_eq!(
+        fed(&[(200, U), (220, 0)], 400),
+        [(20, 0), (220, U), (240, 0)]
+    );
 }
 
 #[test]
@@ -153,5 +159,8 @@ fn polling_every_ten_milliseconds_can_miss_a_short_position() {
     assert_eq!(r, Err(Ended));
     out.dedup_by_key(|&mut (_, c)| c);
     assert_eq!(out, [(20, 0)]);
-    assert_eq!(fed(&[(205, U), (227, 0)], 400), [(20, 0), (225, U), (247, 0)]);
+    assert_eq!(
+        fed(&[(205, U), (227, 0)], 400),
+        [(20, 0), (225, U), (247, 0)]
+    );
 }

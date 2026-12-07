@@ -70,6 +70,7 @@ expect Open@160,Up@870
 140 R
 800 .
 850 U
+900 .
 end 1500
 
 trace review a-held-confirm-does-not-repeat
@@ -77,6 +78,7 @@ expect Confirm@160,Up@870
 140 C
 800 .
 850 U
+900 .
 end 1500
 
 trace review a-quick-direction-tap-does-not-wait-through-the-repeat-delay

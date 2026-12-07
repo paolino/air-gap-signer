@@ -32,12 +32,25 @@ fn line_with<C: Changes>(trace: &Trace, changes: C, feed: Feed, panel: &mut impl
     let mut source = Source::new(changes, 0, 0);
     let mut bits = vec![0; state_bytes(SAMPLE_REVIEW.len())];
     let mut out = String::new();
-    replay(trace, &mut source, &setting(feed), &mut bits, panel, &mut out).unwrap();
+    replay(
+        trace,
+        &mut source,
+        &setting(feed),
+        &mut bits,
+        panel,
+        &mut out,
+    )
+    .unwrap();
     out
 }
 
 fn line(trace: &Trace, feed: Feed) -> String {
-    line_with(trace, trace.replayed(), feed, &mut panel_input::replay::NoPanel)
+    line_with(
+        trace,
+        trace.replayed(),
+        feed,
+        &mut panel_input::replay::NoPanel,
+    )
 }
 
 fn field<'l>(line: &'l str, name: &str) -> &'l str {
@@ -50,12 +63,20 @@ fn field<'l>(line: &'l str, name: &str) -> &'l str {
 fn every_written_trace_gives_the_events_it_expects() {
     let traces = written();
     let expecting: Vec<_> = traces.iter().filter(|t| t.expect.is_some()).collect();
-    assert!(expecting.len() >= 20, "only {} traces expect events", expecting.len());
+    assert!(
+        expecting.len() >= 20,
+        "only {} traces expect events",
+        expecting.len()
+    );
     let mut wrong = Vec::new();
     for t in expecting {
         let l = line(t, Feed::Changes);
         if field(&l, "events") != t.expect.unwrap() {
-            wrong.push(format!("{}: expected {}\n  got {l}", t.name, t.expect.unwrap()));
+            wrong.push(format!(
+                "{}: expected {}\n  got {l}",
+                t.name,
+                t.expect.unwrap()
+            ));
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
@@ -98,13 +119,20 @@ fn generated_traces_are_reproducible_and_reach_repeats_chords_and_whole_entries(
             let b = generate(kind, seed);
             assert_eq!(a.changes(), b.changes());
             assert!(a.len > 10, "seed {seed} made {} changes", a.len);
-            chords += a.changes().iter().filter(|c| c.levels.count_ones() > 1).count();
+            chords += a
+                .changes()
+                .iter()
+                .filter(|c| c.levels.count_ones() > 1)
+                .count();
             let l = line(&a, Feed::Changes);
             repeats += l.matches("Held@").count();
             completes += l.matches("complete@").count();
         }
     }
-    assert!(repeats > 0 && chords > 0 && completes > 0, "{repeats} {chords} {completes}");
+    assert!(
+        repeats > 0 && chords > 0 && completes > 0,
+        "{repeats} {chords} {completes}"
+    );
 }
 
 fn without_times(events: &str) -> Vec<&str> {
@@ -121,7 +149,11 @@ fn the_pis_polling_gives_the_same_pin_moves_where_every_position_stands_31_ms() 
     let traces = written();
     let mut compared = 0;
     let mut moves = 0;
-    for t in traces.iter().chain(&generated).filter(|t| t.kind == Kind::Pin) {
+    for t in traces
+        .iter()
+        .chain(&generated)
+        .filter(|t| t.kind == Kind::Pin)
+    {
         if t.shortest_position() < 31 {
             continue;
         }
@@ -137,7 +169,10 @@ fn the_pis_polling_gives_the_same_pin_moves_where_every_position_stands_31_ms() 
         compared += 1;
         moves += fed.matches("progress").count();
     }
-    assert!(compared >= 5 && moves >= 20, "{compared} traces compared, {moves} moves");
+    assert!(
+        compared >= 5 && moves >= 20,
+        "{compared} traces compared, {moves} moves"
+    );
 }
 
 /// Changes that also tell a shared cell the last levels: what a careless

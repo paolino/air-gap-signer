@@ -115,7 +115,11 @@ fn a_press_started_before_arming_and_delivered_late_cannot_confirm() {
 #[test]
 fn queued_presses_and_controls_held_across_the_screen_are_discarded() {
     for start in [0, 50, 115, 120] {
-        let mut rig = Rig::new(&[(start, CONFIRM, true), (180, CONFIRM, false), (220, RIGHT, true)]);
+        let mut rig = Rig::new(&[
+            (start, CONFIRM, true),
+            (180, CONFIRM, false),
+            (220, RIGHT, true),
+        ]);
         assert_eq!(rig.press(&mut None), ButtonEvent::Open);
     }
 }
@@ -163,7 +167,12 @@ fn only_held_up_and_down_repeat_and_stop_on_release() {
         assert_eq!(rig.time - pressed, REPEAT_DELAY + REPEAT_EVERY);
         assert_eq!(rig.press(&mut held), Mode);
     }
-    for (line, expected) in [(CONFIRM, Confirm), (MODE, Mode), (RIGHT, Open), (LEFT, Back)] {
+    for (line, expected) in [
+        (CONFIRM, Confirm),
+        (MODE, Mode),
+        (RIGHT, Open),
+        (LEFT, Back),
+    ] {
         let mut rig = Rig::new(&[(140, line, true), (800, line, false), (850, UP, true)]);
         let mut held = None;
         assert_eq!(rig.press(&mut held), expected);

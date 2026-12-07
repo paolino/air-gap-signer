@@ -12,13 +12,25 @@ pub struct Settle {
 
 impl Settle {
     /// The contacts read at `now`, passed on if they have settled.
-    pub fn sample(&mut self, _contacts: u8, _now: Duration) -> Option<u8> {
-        None
+    pub fn sample(&mut self, contacts: u8, now: Duration) -> Option<u8> {
+        if self.previous != Some(contacts) {
+            self.previous = Some(contacts);
+            self.since = now;
+        }
+        if contacts.count_ones() <= 1 && now.saturating_sub(self.since) < DEBOUNCE {
+            return None;
+        }
+        Some(contacts)
     }
 
     /// When the last reading would first be passed on.
     pub fn passes_at(&self) -> Option<Duration> {
-        None
+        let contacts = self.previous?;
+        Some(if contacts.count_ones() <= 1 {
+            self.since + DEBOUNCE
+        } else {
+            self.since
+        })
     }
 }
 
