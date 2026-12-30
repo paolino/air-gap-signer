@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>ckeri</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body {
+        font: 16px/1.4 system-ui, sans-serif;
+        margin: 0;
+        padding: calc(env(safe-area-inset-top) + 1rem) 1rem 1rem;
+      }
+      h2 { font-size: 1rem; margin: 1.5rem 0 0.5rem; }
+      button { font: inherit; padding: 0.6rem 1rem; }
+      input { font: inherit; max-width: 100%; }
+      pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.8rem; }
+    </style>
+  </head>
+  <body>
+    <h1>ckeri</h1>
+    <h2>Event log</h2>
+    <input id="file" type="file" aria-label="KERI event log" />
+    <pre id="log">Loading…</pre>
+    <h2>Signer</h2>
+    <button id="connect">Read payment key</button>
+    <pre id="signer"></pre>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
