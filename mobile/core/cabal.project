@@ -1,0 +1,22 @@
+packages: .
+
+index-state: 2026-04-17T00:00:00Z
+
+-- ckeri's own event log parser, unmodified.
+source-repository-package
+  type: git
+  location: https://github.com/lambdasistemi/cardano-keri
+  tag: e06c2803d6a2be10f4bd8666b530668a35806c37
+  subdir: offchain/keri-event-log
+
+-- memory and basement for wasm32-wasi: the pins of lambdasistemi/cardano-ledger-wasm.
+source-repository-package
+  type: git
+  location: https://github.com/haskell-wasm/hs-memory.git
+  tag: a198a76c584dc2cfdcde6b431968de92a5fed65e
+
+source-repository-package
+  type: git
+  location: https://github.com/Jimbo4350/foundation.git
+  tag: b3cb78484fe6f6ce1dfcef59e72ceccc530e86ac
+  subdir: basement

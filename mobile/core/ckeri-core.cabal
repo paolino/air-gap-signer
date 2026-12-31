@@ -1,0 +1,20 @@
+cabal-version: 3.4
+name:          ckeri-core
+version:       0.1.0
+synopsis:      ckeri's KERI event log reader as a WebAssembly module
+license:       Apache-2.0
+build-type:    Simple
+
+executable ckeri-core
+  default-language: GHC2021
+  main-is:          Main.hs
+  build-depends:
+    , aeson
+    , base
+    , bytestring
+    , keri-event-log
+
+  -- A reactor: the host calls hs_init once, then the exports below.
+  ghc-options:
+    -Wall -O1 -no-hs-main -optl-mexec-model=reactor
+    -optl-Wl,--export=hs_init,--export=malloc,--export=free,--export=read_kel
